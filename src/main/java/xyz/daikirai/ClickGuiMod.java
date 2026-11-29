@@ -38,6 +38,8 @@ public class ClickGuiMod {
         // Sample the config folder before anything creates it: a fresh install has no
         // "keystrokes" directory and gets the welcome screen.
         xyz.daikirai.client.FirstRun.capture();
+        // The chosen UI face has to be known before the first screen rasterises a glyph.
+        xyz.daikirai.client.FontPreference.load();
         MinecraftForge.EVENT_BUS.register(new xyz.daikirai.client.FirstRun());
         ModuleManager.init();
         xyz.daikirai.script.ScriptReflection.init();

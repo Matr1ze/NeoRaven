@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
 import xyz.daikirai.client.FirstRun;
+import xyz.daikirai.client.FontPreference;
 import xyz.daikirai.gui.onyx.Icons;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -27,7 +28,23 @@ import xyz.daikirai.gui.onyx.render.UI;
  * setting — the screen is meant to be the shut-off tablet look.</p>
  *
  * <p>Both rows jump straight into the vanilla screens ({@code GuiLanguage} / {@code GuiOptions});
- * "Get started" hands over to the configured title screen.</p>
+ * "Get started" hands over to the configured title screen. The third row opens
+ * {@link FontSelectScreen}, the first-launch font picker.</p>
+ *
+ * <h3>Handoff contract</h3>
+ *
+ * <p>The visuals of this screen are expected to be replaced by an animation pass (see
+ * {@code docs/welcome-screen-handoff.md}). What that pass must keep:</p>
+ *
+ * <ul>
+ *   <li>the entry point — {@link FirstRun} swaps this screen in over the title screen, so all three
+ *       title-screen styles are covered;</li>
+ *   <li>a reachable path to {@link FontSelectScreen};</li>
+ *   <li>finishing with {@link FirstRun#dismissed()} before showing
+ *       {@code MenuStyle.current().screen()}, or the screen reopens on the next tick;</li>
+ *   <li>{@link #doesGuiPauseGame()} staying {@code false}, and the 640x396 design space so the two
+ *       screens keep sharing one scale/offset convention.</li>
+ * </ul>
  */
 public final class WelcomeScreen extends GuiScreen {
 
@@ -57,9 +74,12 @@ public final class WelcomeScreen extends GuiScreen {
     private static final float TEXT_LEFT = 330.0F;
     private static final float HEADLINE_Y = 188.0F;
     private static final float HEADLINE_LINE = 46.0F;
-    private static final float ROW_LANGUAGE = 284.0F;
-    private static final float ROW_ACCESSIBILITY = 324.0F;
-    private static final float ROW_HEIGHT = 34.0F;
+    // Three rows share the space the reference gives to two, so they sit a little tighter and the
+    // whole stack moves up to keep the "Get started" pill clear of the last one.
+    private static final float ROW_LANGUAGE = 262.0F;
+    private static final float ROW_ACCESSIBILITY = 298.0F;
+    private static final float ROW_FONT = 334.0F;
+    private static final float ROW_HEIGHT = 32.0F;
     private static final float BUTTON_RIGHT = 616.0F;
     private static final float BUTTON_Y = 366.0F;
 
@@ -228,7 +248,18 @@ public final class WelcomeScreen extends GuiScreen {
 
         drawRow(0, ROW_LANGUAGE + slide, "\ue894", languageLabel(), false);
         drawRow(1, ROW_ACCESSIBILITY + slide, "\ue853", "Accessibility", true);
+        drawRow(2, ROW_FONT + slide, "\ue8d2", fontLabel(), true);
         drawButton(slide);
+    }
+
+    /**
+     * Current font choice, shown inline so the row doubles as the summary of what the picker set.
+     * The Chinese part of this label is rendered by MiSans and the Latin part by Google Sans, which
+     * is exactly the rule the picker offers.
+     */
+    private String fontLabel() {
+        FontPreference.Face face = FontPreference.current();
+        return face == FontPreference.Face.MISANS ? "字体 · MiSans" : "字体 · Google Sans · MiSans";
     }
 
     private void drawRow(int index, float y, String glyph, String label, boolean chevron) {
@@ -274,9 +305,20 @@ public final class WelcomeScreen extends GuiScreen {
     // ------------------------------------------------------------------ //
 
     private boolean rowHit(int index) {
-        float y = index == 0 ? ROW_LANGUAGE : ROW_ACCESSIBILITY;
+        float y = rowY(index);
         return mx >= TEXT_LEFT - 10.0F && mx < BUTTON_RIGHT && my >= y - ROW_HEIGHT / 2.0F
                 && my < y + ROW_HEIGHT / 2.0F;
+    }
+
+    private static float rowY(int index) {
+        switch (index) {
+            case 0:
+                return ROW_LANGUAGE;
+            case 1:
+                return ROW_ACCESSIBILITY;
+            default:
+                return ROW_FONT;
+        }
     }
 
     private boolean mouseOver(float x, float y, float w, float h) {
@@ -313,6 +355,12 @@ public final class WelcomeScreen extends GuiScreen {
         if (rowHit(1)) {
             click();
             mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings));
+            return;
+        }
+        if (rowHit(2)) {
+            click();
+            // The picker returns here, so "Get started" stays the only way out of the flow.
+            mc.displayGuiScreen(new FontSelectScreen(this));
         }
     }
 
