@@ -335,6 +335,21 @@ public final class UI {
     /** Draws a texture quad with a tint (used by the island logo). */
     public void image(ResourceLocation texture, float x, float y, float w, float h,
                       float u0, float v0, float u1, float v1, int color) {
+        image(texture, x, y, w, h, u0, v0, u1, v1, color, true);
+    }
+
+    /**
+     * Draws a pixel-art texture (player skins) without smoothing. Player skins are shared with the
+     * world renderer, so sampling them with {@code GL_LINEAR} both blurs the face and bleeds the
+     * transparent texels of the hat layer into dark seam lines.
+     */
+    public void imageNearest(ResourceLocation texture, float x, float y, float w, float h,
+                             float u0, float v0, float u1, float v1, int color) {
+        image(texture, x, y, w, h, u0, v0, u1, v1, color, false);
+    }
+
+    private void image(ResourceLocation texture, float x, float y, float w, float h,
+                       float u0, float v0, float u1, float v1, int color, boolean smooth) {
         int c = applyAlpha(color);
         if (c >>> 24 == 0) {
             return;
@@ -344,13 +359,24 @@ public final class UI {
         // previous row), which reads as flickering artwork.
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
-        drawImage(x, y, w, h, u0, v0, u1, v1, c);
+        drawImage(x, y, w, h, u0, v0, u1, v1, c, smooth);
     }
 
     private void drawImage(float x, float y, float w, float h, float u0, float v0, float u1, float v1, int c) {
+        drawImage(x, y, w, h, u0, v0, u1, v1, c, true);
+    }
+
+    private void drawImage(float x, float y, float w, float h, float u0, float v0, float u1, float v1, int c,
+                           boolean smooth) {
         GlStateManager.enableTexture2D();
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        // The bound texture may be a player skin shared with the world renderer, so the filter this
+        // quad needs must not outlive it: restore min/mag afterwards or every player model turns
+        // blurry the first time a HUD draws an avatar.
+        int previousMinFilter = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
+        int previousMagFilter = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER);
+        int filter = smooth ? GL11.GL_LINEAR : GL11.GL_NEAREST;
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, filter);
         GL11.glColor4f((c >> 16 & 0xFF) / 255.0F, (c >> 8 & 0xFF) / 255.0F,
                 (c & 0xFF) / 255.0F, (c >>> 24) / 255.0F);
         GL11.glBegin(GL11.GL_QUADS);
@@ -363,6 +389,8 @@ public final class UI {
         GL11.glTexCoord2f(u1, v0);
         GL11.glVertex2f(x + w, y);
         GL11.glEnd();
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, previousMinFilter);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, previousMagFilter);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.resetColor();
         GlStateManager.disableTexture2D();
@@ -413,6 +441,10 @@ public final class UI {
             return;
         }
         GlStateManager.enableTexture2D();
+        // Same shared-texture rule as drawImage: the rounded path also wants smooth sampling, so
+        // put the caller's min/mag filters back before the texture is used by world rendering.
+        int previousMinFilter = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER);
+        int previousMagFilter = GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
 
@@ -432,6 +464,8 @@ public final class UI {
         imageVertex(x + w, y + h, centerX, centerY, u1, v1);
         imageVertex(x + w, y, centerX, centerY, u1, v0);
         GL11.glEnd();
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, previousMinFilter);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, previousMagFilter);
 
         Shader.unbind();
         GlStateManager.disableTexture2D();
