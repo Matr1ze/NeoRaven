@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiCustomizeSkin;
 import net.minecraft.client.gui.GuiLanguage;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.GuiScreenResourcePacks;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
@@ -318,6 +319,10 @@ public final class AndroidSettingsScreen extends GuiScreen {
         }
         if (row.kind == CYCLE) {
             gs().setOptionValue(row.option, 1);
+            if (row.option == GameSettings.Options.GUI_SCALE) {
+                ScaledResolution resolution = new ScaledResolution(mc);
+                setWorldAndResolution(mc, resolution.getScaledWidth(), resolution.getScaledHeight());
+            }
         }
     }
 
@@ -325,9 +330,6 @@ public final class AndroidSettingsScreen extends GuiScreen {
         float value = Material.clamp(normalized, 0.0F, 1.0F);
         if (row.sound != null) {
             gs().setSoundLevel(row.sound, value);
-            return;
-        }
-        if (row.option == GameSettings.Options.GUI_SCALE) {
             return;
         }
         gs().setOptionFloatValue(row.option, row.option.denormalizeValue(value));
@@ -347,7 +349,7 @@ public final class AndroidSettingsScreen extends GuiScreen {
         scrollSpring.target(scrollTarget);
         scrollSpring.update(dt);
         mx = mouseX / scale - ox;
-        my = mouseY / scale - oy;
+        my = canvasY(mouseY);
         updateDrag();
 
         float enter = Material.clamp(opening.value(), 0.0F, 1.0F);
@@ -358,7 +360,7 @@ public final class AndroidSettingsScreen extends GuiScreen {
         ui.push();
         ui.scale(scale, 0.0F, 0.0F);
         ui.translate(ox, oy);
-        ui.translate(0.0F, (1.0F - enter) * 26.0F);
+        ui.translate(0.0F, openingOffset());
         ui.alphaPush(Material.clamp(enter * 1.4F, 0.0F, 1.0F));
         drawRail();
         drawPane();
@@ -590,6 +592,14 @@ public final class AndroidSettingsScreen extends GuiScreen {
         return cardWidth - 40.0F;
     }
 
+    private float openingOffset() {
+        return (1.0F - Material.clamp(opening.value(), 0.0F, 1.0F)) * 26.0F;
+    }
+
+    private float canvasY(int mouseY) {
+        return mouseY / scale - oy - openingOffset();
+    }
+
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
         if (button != 0) {
@@ -599,7 +609,7 @@ public final class AndroidSettingsScreen extends GuiScreen {
             return;
         }
         float x = mouseX / scale - ox;
-        float y = mouseY / scale - oy;
+        float y = canvasY(mouseY);
         if (point(x, y, doneX, doneY, doneWidth, doneHeight)) {
             close();
             return;

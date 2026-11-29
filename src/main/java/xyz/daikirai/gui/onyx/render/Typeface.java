@@ -77,49 +77,11 @@ public final class Typeface {
         return new Style(optical, size, lineHeight, medium, null, secondary);
     }
 
-    /**
-     * System CJK fallback font. Google Sans Flex has no CJK coverage, so song titles or script
-     * names in Chinese/Japanese/Korean are drawn with this face instead of rendering as blanks.
-     *
-     * <p>Everything outside the music player is "English in Google Sans, everything else in
-     * MiSans Demibold": {@link Style#draw} switches to this face per character, so Latin stays
-     * Google Sans and any other script lands here. MiSans covers Han + kana, which the previous
-     * OPPO Sans face did not (Japanese lyrics used to fall through to the symbol face).</p>
-     *
-     * <p>Only the player's MiSans Medium is bundled in the jar; this fallback face is read from
-     * disk ({@code D:\Downloads} first), then Microsoft YaHei as the last resort.</p>
-     */
+    /** Use the bundled MiSans face even when the device has no system CJK fonts. */
     public static synchronized TtfFont fallback() {
-        if (fallbackLoaded) {
-            return fallback;
-        }
-        fallbackLoaded = true;
-        // 2048 keeps ~2000 CJK/kana glyphs resident; the old 1024 (≈500) filled up on a long
-        // server name list and then silently dropped characters.
-        String[] candidates = {
-                "D:\\Downloads\\MiSans-Demibold.ttf",
-                new java.io.File(net.minecraft.client.Minecraft.getMinecraft().mcDataDir,
-                        "keystrokes/fonts/MiSans-Demibold.ttf").getPath(),
-                "C:\\Windows\\Fonts\\msyh.ttc",
-                "C:\\Windows\\Fonts\\msyh.ttf",
-                "C:\\Windows\\Fonts\\Deng.ttf",
-                "C:\\Windows\\Fonts\\simhei.ttf",
-                "C:\\Windows\\Fonts\\simsunb.ttf",
-                "C:\\Windows\\Fonts\\SimsunExtG.ttf",
-                "/Library/Fonts/Arial Unicode.ttf",
-                "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
-        };
-        for (String path : candidates) {
-            java.io.File file = new java.io.File(path);
-            if (!file.isFile()) {
-                continue;
-            }
-            TtfFont loaded = TtfFont.loadFile(file, 9.0F, 4.0F, 2048);
-            if (loaded != null && (loaded.has('中') || loaded.has('あ') || loaded.has('한'))) {
-                fallback = loaded;
-                System.out.println("[onyx] CJK font: " + path);
-                break;
-            }
+        if (!fallbackLoaded) {
+            fallback = TtfFont.load("/assets/clickgui/font/misans-medium.ttf", 9.0F, 4.0F, 2048);
+            fallbackLoaded = true;
         }
         return fallback;
     }
@@ -294,7 +256,8 @@ public final class Typeface {
                 if (relative != 1.0F) {
                     net.minecraft.client.renderer.GlStateManager.scale(relative, relative, 1.0F);
                 }
-                run.draw(part, color);
+                // The run matrix scales glyphs, but the line's baseline belongs to the primary face.
+                run.draw(part, color, TtfFont.DRAW_BASELINE / relative);
                 net.minecraft.client.renderer.GlStateManager.popMatrix();
                 x += run.width(part) * relative;
                 i = j;

@@ -1,9 +1,9 @@
 package xyz.daikirai.gui.onyx.render;
 
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.texture.TextureUtil;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -32,6 +32,7 @@ import java.util.Map;
 public final class TtfFont {
 
     private static final int PADDING = 8;
+    static final float DRAW_BASELINE = PADDING - 1;
     private static final int MIP_LEVELS = 4;
     private static final Glyph EMPTY = new Glyph(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
     private static final Glyph NO_ATLAS = new Glyph(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
@@ -277,23 +278,23 @@ public final class TtfFont {
         if (texture != -1) {
             return;
         }
-        texture = TextureUtil.glGenTextures();
+        texture = GlStateManager.generateTexture();
         GlStateManager.bindTexture(texture);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12_MAX_LEVEL, MIP_LEVELS - 1);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, MIP_LEVELS - 1);
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
         for (int level = 0; level < MIP_LEVELS; level++) {
             int dimension = atlasSize >> level;
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_ALPHA, dimension, dimension, 0,
-                    GL11.GL_ALPHA, GL11.GL_UNSIGNED_BYTE, BufferUtils.createByteBuffer(dimension * dimension));
+            // Only packed, padded glyph rectangles are sampled. Allocate storage without a
+            // full-size Java buffer and upload white RGBA glyphs for desktop and GLES bridges.
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_RGBA, dimension, dimension, 0,
+                    GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
         }
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
     }
-
-    private static final int GL12_MAX_LEVEL = 0x813D;
 
     private void upload(BufferedImage image, int x, int y, int width, int height) {
         ensureTexture();
@@ -323,10 +324,13 @@ public final class TtfFont {
     }
 
     private void uploadLevel(int level, int x, int y, int width, int height, byte[] data) {
-        ByteBuffer buffer = BufferUtils.createByteBuffer(width * height);
-        buffer.put(data, 0, width * height).flip();
+        ByteBuffer buffer = BufferUtils.createByteBuffer(width * height * 4);
+        for (byte coverage : data) {
+            buffer.put((byte) 255).put((byte) 255).put((byte) 255).put(coverage);
+        }
+        buffer.flip();
         GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, level, x, y, width, height,
-                GL11.GL_ALPHA, GL11.GL_UNSIGNED_BYTE, buffer);
+                GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
     }
 
     private static byte[] downsample(byte[] source, int width, int height, int targetWidth, int targetHeight) {
@@ -349,6 +353,10 @@ public final class TtfFont {
 
     /** Draws a string at the current matrix origin (baseline at {@code 7 * scale}). */
     public void draw(String text, int color) {
+        draw(text, color, DRAW_BASELINE);
+    }
+
+    void draw(String text, int color, float baseline) {
         if (text == null || text.isEmpty() || color >>> 24 == 0) {
             return;
         }
@@ -372,7 +380,7 @@ public final class TtfFont {
                 Glyph glyph = glyph(text.charAt(i));
                 if (!glyph.isEmpty()) {
                     float x0 = caret + glyph.bearingX;
-                    float y0 = PADDING - 1 + glyph.bearingY;
+                    float y0 = baseline + glyph.bearingY;
                     float x1 = x0 + glyph.width;
                     float y1 = y0 + glyph.height;
                     GL11.glTexCoord2f(glyph.u0, glyph.v0);
