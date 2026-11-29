@@ -466,22 +466,22 @@ public final class UI {
         rounded(centerX - radius, centerY - radius, radius * 2.0F, radius * 2.0F, radius, color);
     }
 
-    /** Material drop shadow: two stacked, slightly offset rounded rectangles. */
+    /**
+     * Material drop shadow — deliberately draws nothing.
+     *
+     * <p>The previous implementation stacked two SDF rounded rectangles with {@code softness =
+     * spread} and {@code expansion = 0}. The feather is centred on the shape edge, so the outer half
+     * of every gradient fell outside the quad and was clipped: instead of a soft shadow it produced
+     * a hard dark band hugging the card, and on a bright sky that reads as a black border around
+     * every HUD capsule, panel and toast.</p>
+     *
+     * <p>The call sites are kept so all the layout maths stays untouched. A real elevation shadow
+     * belongs in a padded gaussian pass (the {@code onyx_shadow} program), not in this SDF path —
+     * without that padding the interior cannot be kept transparent and the halo comes straight
+     * back.</p>
+     */
     public void shadow(float x, float y, float w, float h, float radius, int elevation) {
-        float spread = Theme.shadowForLevel(elevation);
-        if (spread <= 0.0F) {
-            return;
-        }
-        int shadow = Theme.scheme().shadow;
-        shape(x - spread, y - spread, w + spread * 2.0F, h + spread * 2.0F,
-                radius + spread, radius + spread, radius + spread, radius + spread,
-                spread, 0.0F, Material.withAlpha(shadow, 0.055F), Material.withAlpha(shadow, 0.055F),
-                Material.withAlpha(shadow, 0.055F), Material.withAlpha(shadow, 0.055F));
-        float second = spread * 1.5F;
-        shape(x - second, y - second + spread * 0.5F, w + second * 2.0F, h + second * 2.0F,
-                radius + second, radius + second, radius + second, radius + second,
-                second, 0.0F, Material.withAlpha(shadow, 0.075F), Material.withAlpha(shadow, 0.075F),
-                Material.withAlpha(shadow, 0.075F), Material.withAlpha(shadow, 0.075F));
+        // Intentionally empty: see the javadoc above.
     }
 
     /** Fills a rounded rectangle with the (already blurred) backdrop, tinted by {@code tint}. */
