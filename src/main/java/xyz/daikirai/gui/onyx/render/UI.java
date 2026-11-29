@@ -164,9 +164,16 @@ public final class UI {
         GlStateManager.enableTexture2D();
         GlStateManager.disableDepth();
         GlStateManager.enableDepth();
+        // Leave the fixed-pipeline item contract behind: vanilla item passes (the enchantment
+        // glint mask in particular) read depth write/compare and the alpha test from here.
+        GlStateManager.depthMask(true);
+        GlStateManager.depthFunc(515);
         GlStateManager.disableAlpha();
         GlStateManager.enableAlpha();
+        GlStateManager.alphaFunc(516, 0.1F);
         GlStateManager.disableBlend();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
         this.alpha = 1.0F;
         this.pixel = 1.0F;
     }
