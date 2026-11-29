@@ -26,9 +26,16 @@ public final class HandOutlineModule extends VisualModule {
     public final SliderSetting padding = slider("Padding", 16, 0, 20, 1, " px");
     public final SliderSetting smoothing = slider("Smoothing", 30, 0, 32, .5, " px");
     public final SliderSetting speed = slider("Speed", 1, .1, 5, .05, "x");
-    public final ButtonSetting trail = toggle("Trail", true);
-    public final SliderSetting trailFade = slider("Trail fade", 91, 55, 98, 1, "%");
-    public final SliderSetting trailIntensity = slider("Trail intensity", 85, 10, 150, 1, "%");
+    /**
+     * Off by default, and deliberately renamed from {@code Trail}.
+     *
+     * <p>Profiles saved while the old option defaulted to on kept re-enabling it, and the accumulated
+     * wake is what reads as a bright smear across the screen. A new key ignores those stored values,
+     * so the wake only appears after the user turns it on deliberately.</p>
+     */
+    public final ButtonSetting trail = toggle("Motion trail", false);
+    public final SliderSetting trailFade = slider("Motion trail fade", 91, 55, 98, 1, "%");
+    public final SliderSetting trailIntensity = slider("Motion trail intensity", 85, 10, 150, 1, "%");
     private final HandOutlineRenderer renderer = new HandOutlineRenderer();
 
     public HandOutlineModule(int key) { super("HandOutline", key); instance = this; }
