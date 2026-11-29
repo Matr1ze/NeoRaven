@@ -46,10 +46,8 @@ public class ClickGuiMod {
         ClientConfig.load();
         xyz.daikirai.account.AccountManager.instance().load();
         MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.register(new xyz.daikirai.gui.compose.MenuStyleSwitch());
         MinecraftForge.EVENT_BUS.register(new RenderDispatcher());
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new xyz.daikirai.client.KeystrokesGui.Command());
-        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new xyz.daikirai.gui.compose.ComposePreviewScreen.Command());
         MinecraftForge.EVENT_BUS.register(new xyz.daikirai.client.Keystrokes());
         xyz.daikirai.client.Keystrokes.instance = new xyz.daikirai.client.Keystrokes();
         xyz.daikirai.client.Keystrokes.load();
@@ -92,7 +90,6 @@ public class ClickGuiMod {
         }
         // Runs in menus too, so the animated window title keeps typing before a world exists.
         xyz.daikirai.client.WindowTitle.tick();
-        xyz.daikirai.gui.compose.ComposePreviewScreen.Command.openIfRequested(mc);
         if (xyz.daikirai.util.PacketQueue.active) {
             xyz.daikirai.util.PacketQueue.tick();
         }

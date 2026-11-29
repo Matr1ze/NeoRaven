@@ -7,7 +7,6 @@ import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.PlayerControllerMP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.EntityRenderer;
-import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -24,11 +23,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.lwjgl.opengl.Display;
-import xyz.daikirai.gui.compose.StartupLoadingScreen;
 import xyz.daikirai.gui.onyx.menu.AndroidScreens;
 import xyz.daikirai.gui.onyx.render.GuiFont;
 import xyz.daikirai.gui.onyx.render.GuiOpenAnimation;
@@ -157,12 +154,6 @@ public class MixinMinecraft {
     @Inject(method = "createDisplay", at = @At("RETURN"))
     private void neoraven$splashPrepare(CallbackInfo ci) {
         xyz.daikirai.gui.onyx.menu.StartupAnimation.prepare();
-    }
-
-    @ModifyArg(method = "startGame", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/Minecraft;displayGuiScreen(Lnet/minecraft/client/gui/GuiScreen;)V"))
-    private GuiScreen neoraven$beforeFirstTitleScreen(GuiScreen screen) {
-        return screen instanceof GuiMainMenu ? new StartupLoadingScreen(screen) : screen;
     }
 
     @Redirect(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiScreen;handleInput()V"))

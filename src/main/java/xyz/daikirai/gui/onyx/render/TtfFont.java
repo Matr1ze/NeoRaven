@@ -18,7 +18,6 @@ import java.awt.image.DataBufferInt;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -39,8 +38,6 @@ public final class TtfFont {
 
     private final Map<Character, Glyph> glyphs = new HashMap<Character, Glyph>();
     private final Map<Character, Float> advances = new HashMap<Character, Float>();
-    private final BitSet checkedCoverage = new BitSet();
-    private final BitSet supportedCharacters = new BitSet();
     private final FontRenderContext renderContext = new FontRenderContext(null, true, true);
     private final Font font;
     private final float size;
@@ -170,18 +167,14 @@ public final class TtfFont {
     }
 
     public boolean has(char c) {
-        if (!checkedCoverage.get(c)) {
-            supportedCharacters.set(c, font.canDisplay(c));
-            checkedCoverage.set(c);
-        }
-        return supportedCharacters.get(c);
+        return font.canDisplay(c);
     }
 
     /** Measures without allocating or uploading a glyph atlas. */
     public float advance(char c) {
         Float advance = advances.get(Character.valueOf(c));
         if (advance == null) {
-            advance = Float.valueOf(has(c)
+            advance = Float.valueOf(font.canDisplay(c)
                     ? font.createGlyphVector(renderContext, new char[]{c}).getGlyphMetrics(0).getAdvanceX() * scale
                     : 0.0F);
             advances.put(Character.valueOf(c), advance);
@@ -209,7 +202,7 @@ public final class TtfFont {
     }
 
     private Glyph createGlyph(char c) {
-        if (!has(c)) {
+        if (!font.canDisplay(c)) {
             return EMPTY;
         }
         GlyphVector vector = font.createGlyphVector(renderContext, new char[]{c});

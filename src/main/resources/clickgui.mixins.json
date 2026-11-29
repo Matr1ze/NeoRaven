@@ -39,6 +39,7 @@
     "MixinRenderPlayer",
     "MixinGuiIngame",
     "MixinGuiIngameForge",
+    "MixinGuiMainMenu",
     "MixinGuiButton",
     "MixinGuiOptionSlider",
     "MixinGuiSlider",

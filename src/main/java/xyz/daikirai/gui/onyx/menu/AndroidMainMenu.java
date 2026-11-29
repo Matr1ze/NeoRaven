@@ -89,6 +89,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
     @Override
     public void initGui() {
         ClickGuiModule.sync();
+        MenuStyleSwitch.reset();
         sheetOpen = false;
         sheet.set(0.0F);
         lastFrame = 0L;
@@ -144,11 +145,10 @@ public final class AndroidMainMenu extends GuiMainMenu {
         drawDock();
         ui.pop();
         drawSheet();
+        if (!sheetOpen) {
+            MenuStyleSwitch.draw(ui, true, width, height, mouseX, mouseY, dt);
+        }
         ui.end();
-    }
-
-    public boolean showsMenuStyleSwitch() {
-        return !sheetOpen;
     }
 
     /** The tablet clock: real time, centred above the dock, and dimmed while the sheet is open. */
@@ -311,6 +311,9 @@ public final class AndroidMainMenu extends GuiMainMenu {
             }
             return;
         }
+        if (MenuStyleSwitch.click(mouseX, mouseY, width, height)) {
+            return;
+        }
         for (int i = 0; i < DOCK_ICONS.length; i++) {
             if (dockHit(i, x, y)) {
                 click();
@@ -333,6 +336,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
                 mc.displayGuiScreen(new AccountsScreen(this));
                 break;
             default:
+                MenuStyleSwitch.close();
                 sheetOpen = true;
                 break;
         }
@@ -371,6 +375,9 @@ public final class AndroidMainMenu extends GuiMainMenu {
             sheetOpen = false;
             return;
         }
+        if (MenuStyleSwitch.keyTyped(keyCode)) {
+            return;
+        }
         if (ClickGuiModule.instance != null && keyCode != 0
                 && keyCode == ClickGuiModule.instance.getKeycode()) {
             ClickGuiModule.instance.enable();
@@ -384,5 +391,6 @@ public final class AndroidMainMenu extends GuiMainMenu {
     @Override
     public void onGuiClosed() {
         sheetOpen = false;
+        MenuStyleSwitch.close();
     }
 }

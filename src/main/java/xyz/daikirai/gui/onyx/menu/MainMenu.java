@@ -46,10 +46,12 @@ public final class MainMenu extends GuiMainMenu {
         // Bottom left next to "Mods": the bottom right corner belongs to the style switcher.
         ui.text(Typeface.CAPTION,"Minecraft 1.8.9",200,height/scale-29,Material.withAlpha(s.onSurface,0.7F),UI.ALIGN_LEFT);
         ui.pop();
+        MenuStyleSwitch.draw(ui,false,width,height,mx,my,dt);
         ui.end();
     }
     @Override protected void mouseClicked(int x,int y,int button) {
         if(button!=0) return;
+        if(MenuStyleSwitch.click(x,y,width,height)) return;
         for(MenuButton b:buttons) if(b.hit(x/scale,y/scale)) {
             mc.getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"),1));
             MenuScreen.enterFrom(x,y); b.action.run(); return;
@@ -57,6 +59,7 @@ public final class MainMenu extends GuiMainMenu {
     }
     @Override protected void mouseReleased(int x,int y,int b) { }
     @Override protected void keyTyped(char c,int key) {
+        if(MenuStyleSwitch.keyTyped(key)) return;
         if(ClickGuiModule.instance!=null && key!=0 && key==ClickGuiModule.instance.getKeycode())
             ClickGuiModule.instance.enable();
     }
