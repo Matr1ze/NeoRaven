@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx.render;
 
+import xyz.daikirai.client.FontPreference;
+
 /**
  * The Material type scale used by the Onyx ClickGUI, ported from {@code theme.Util2} and
  * {@code render.font.Util}.
@@ -7,11 +9,18 @@ package xyz.daikirai.gui.onyx.render;
  * <p>Onyx bundled Google Sans Flex at five optical sizes; the ClickGUI only ever used 9pt and
  * 24pt, so those are the two families shipped with this port. Weight and pixel size map exactly
  * to the original records.</p>
+ *
+ * <p>Two faces are bundled and the split is fixed: Latin comes from Google Sans Flex, Chinese from
+ * MiSans. {@link FontPreference} only decides which of the two leads a run — see
+ * {@link #font(boolean, float)}. {@link #google} and {@link #misans} pin one face regardless of that
+ * preference, which is what the first-launch picker uses to show both at once.</p>
  */
 public final class Typeface {
 
     private static final String ROOT = "/assets/onyx/font/ttf/googlesansflex_";
     private static final String ICONS_PATH = "/assets/onyx/font/ttf/materialicons-regular.ttf";
+    /** The bundled CJK face: MiSans Medium, the same file the fallback and the music player use. */
+    private static final String MISANS_PATH = "/assets/clickgui/font/misans-medium.ttf";
 
     /** Material Icons glyphs (16px reference size, drawn through {@link UI#icon}). */
     public static final TtfFont ICONS = TtfFont.load(ICONS_PATH, 16.0F);
@@ -20,6 +29,7 @@ public final class Typeface {
     private static TtfFont medium9;
     private static TtfFont regular24;
     private static TtfFont medium24;
+    private static TtfFont misans24;
 
     /** Wallpaper clock: 24pt regular blown up to 42px (the atlas rasters at 96px, so it stays sharp). */
     public static final Style DISPLAY = new Style(24.0F, 42.0F, 48.0F, false);
@@ -139,7 +149,42 @@ public final class Typeface {
     private Typeface() {
     }
 
+    /**
+     * The face that leads a run of text, honouring {@link FontPreference}.
+     *
+     * <p>In {@code AUTO} this is Google Sans, and anything it cannot draw (Chinese) falls through to
+     * MiSans via {@link #runFont}. In {@code MISANS} the lead face is MiSans itself, so Latin and
+     * Chinese share one skeleton.</p>
+     */
     private static TtfFont font(boolean medium, float optical) {
+        if (FontPreference.current() == FontPreference.Face.MISANS) {
+            return misansFace(optical > 16.0F);
+        }
+        return googleSans(medium, optical);
+    }
+
+    /**
+     * Drops the cached faces so the next draw re-resolves them for a newly chosen
+     * {@link FontPreference.Face}.
+     *
+     * <p>The shared MiSans CJK fallback survives on purpose: it is the same file in both modes, and
+     * re-rasterising it would upload another 2048² atlas for nothing.</p>
+     */
+    public static synchronized void invalidate() {
+        regular9 = null;
+        medium9 = null;
+        regular24 = null;
+        medium24 = null;
+        misans24 = null;
+    }
+
+    /**
+     * The bundled Google Sans Flex face, ignoring {@link FontPreference}.
+     *
+     * <p>Public so a screen can show the Latin face even while the user runs the all-MiSans
+     * option — the first-launch picker previews both.</p>
+     */
+    public static TtfFont googleSans(boolean medium, float optical) {
         if (optical > 16.0F) {
             if (medium) {
                 if (medium24 == null) {
@@ -162,6 +207,43 @@ public final class Typeface {
             regular9 = TtfFont.load(ROOT + "9pt-regular.ttf", 9.0F);
         }
         return regular9;
+    }
+
+    /** The bundled MiSans face for the 9pt optical sizes: the shared CJK instance. */
+    public static TtfFont misansFace() {
+        return misansFace(false);
+    }
+
+    /**
+     * MiSans at the optical size the caller needs.
+     *
+     * <p>The small sizes reuse {@link #fallback()} instead of loading the 8 MB face again. Large
+     * text gets its own 24pt instance with a 2048 atlas: CJK needs the explicit size or the packer
+     * starts dropping glyphs once a screen shows a lot of distinct characters.</p>
+     */
+    private static TtfFont misansFace(boolean large) {
+        if (!large) {
+            TtfFont shared = fallback();
+            return shared != null ? shared : TtfFont.load(MISANS_PATH, 9.0F);
+        }
+        if (misans24 == null) {
+            misans24 = TtfFont.load(MISANS_PATH, 24.0F, 2.0F, 2048);
+            if (misans24 == null) {
+                misans24 = TtfFont.load(MISANS_PATH, 9.0F, 4.0F, 2048);
+            }
+        }
+        return misans24;
+    }
+
+    /** A style pinned to Google Sans; Chinese inside it still falls back to MiSans. */
+    public static Style google(float size, float lineHeight, boolean medium) {
+        return fromFont(googleSans(medium, medium ? 24.0F : 9.0F), size, lineHeight);
+    }
+
+    /** A style pinned to MiSans, for Chinese copy that must stay MiSans in every mode. */
+    public static Style misans(float size, float lineHeight) {
+        // Same optical split as font(): rasterising the 9pt face up to 22px would blur the strokes.
+        return fromFont(misansFace(size > 16.0F), size, lineHeight);
     }
 
     /** One entry of the type scale (Onyx's {@code OpticalWeightRecord}). */
