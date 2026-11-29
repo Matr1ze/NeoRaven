@@ -38,6 +38,8 @@ import java.io.IOException;
 public class MixinMinecraft {
     /** Frame rate used while the window is unfocused or minimized. */
     private static final int HIDDEN_FPS = 20;
+    /** Ceiling for the title screen and any open screen, whatever Max Framerate says. */
+    private static final int MENU_FPS = 120;
 
     @Shadow public GuiScreen currentScreen;
 
@@ -203,25 +205,20 @@ public class MixinMinecraft {
     }
 
     /**
-     * Lifts 1.8.9's hard 30 fps clamp for "no world, but a screen is open".
+     * Caps menus and screens so they cannot drive the render loop at "unlimited" speed.
      *
      * <p>Vanilla's {@code Minecraft#getLimitFramerate()} is
      * {@code theWorld == null && currentScreen != null ? 30 : gameSettings.limitFramerate}, and the
-     * render loop feeds it to {@code Display.sync}. That is exactly the title screen: the rewritten
-     * menu - and everything opened from it, the world list, the settings sheet and the ClickGUI -
-     * was drawn once every 33.3 ms while the same client runs at several hundred fps in-world. The
-     * menu therefore looked laggy, and the dock springs, the closing sheet and the wallpaper
-     * parallax all stepped at 30 Hz.</p>
+     * render loop feeds it to {@code Display.sync}. The rewritten menu is fully animated (dock
+     * springs, sheet transitions, wallpaper parallax, frosted-glass capture), so the 30 fps clamp was
+     * lifted - but following Max Framerate exactly means a player who picked 260 ("unlimited") gets
+     * the title screen rendered at several hundred frames per second. Nothing there needs those
+     * frames: they only drive the glass capture, and on a desktop GPU the card and PSU audibly whine
+     * while the player is still sitting in the menu.</p>
      *
-     * <p>Screens now follow the game's own Max Framerate setting, so in-world and out-of-world
-     * frames are limited by the same number (260 means "unlimited" in 1.8.9's options, and the
-     * render loop skips {@code Display.sync} at that value).</p>
-     *
-     * <p>A minimized window is throttled to {@value #HIDDEN_FPS} fps instead. With Max Framerate on
-     * "unlimited" the client otherwise spins at several thousand frames per second into a window the
-     * driver is not presenting - on Windows that turns minimizing a fullscreen window into
-     * multi-second stalls and then a hard hang - and every one of those frames still drove the
-     * frosted-glass capture. An unfocused window that is still on screen keeps the normal limit.</p>
+     * <p>Out-of-world frames and frames with an open screen therefore stop at {@value #MENU_FPS},
+     * while a lower Max Framerate keeps its own value. In-world frames with no screen still follow
+     * the player setting untouched, and a minimized window stays at {@value #HIDDEN_FPS}.</p>
      */
     @Inject(method = "getLimitFramerate", at = @At("HEAD"), cancellable = true)
     private void onyx$menuFramerate(CallbackInfoReturnable<Integer> cir) {
@@ -230,7 +227,10 @@ public class MixinMinecraft {
             cir.setReturnValue(Integer.valueOf(HIDDEN_FPS));
             return;
         }
-        cir.setReturnValue(Integer.valueOf(minecraft.gameSettings == null
-                ? 260 : minecraft.gameSettings.limitFramerate));
+        int limit = minecraft.gameSettings == null ? MENU_FPS : minecraft.gameSettings.limitFramerate;
+        if (minecraft.theWorld == null || minecraft.currentScreen != null) {
+            limit = Math.min(limit, MENU_FPS);
+        }
+        cir.setReturnValue(Integer.valueOf(limit));
     }
 }
