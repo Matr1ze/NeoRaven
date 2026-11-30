@@ -44,14 +44,14 @@ public final class FontSelectScreen extends GuiScreen {
     private static final float BUTTON_Y = 356.0F;
     private static final float BUTTON_RIGHT = DESIGN_WIDTH - MARGIN;
 
-    /** Chinese headline: always MiSans, so the picker itself demonstrates the rule. */
-    private static final Typeface.Style TITLE = Typeface.misans(22.0F, 30.0F);
-    /** English subtitle: always Google Sans. */
-    private static final Typeface.Style SUBTITLE = Typeface.google(11.0F, 16.0F, false);
-    private static final Typeface.Style SUMMARY = Typeface.misans(10.0F, 14.0F);
+    /** Screen labels follow the selected face; only the preview samples pin a font. */
+    private static final Typeface.Style TITLE = Typeface.custom(24, 22.0F, 30.0F, false);
+    /** Language-aware subtitle. */
+    private static final Typeface.Style SUBTITLE = Typeface.custom(9, 11.0F, 16.0F, false);
+    private static final Typeface.Style SUMMARY = Typeface.custom(9, 10.0F, 14.0F, false);
     private static final Typeface.Style PREVIEW_GOOGLE = Typeface.google(12.0F, 16.0F, false);
     private static final Typeface.Style PREVIEW_MISANS = Typeface.misans(12.0F, 16.0F);
-    private static final Typeface.Style BUTTON_LABEL = Typeface.google(11.0F, 14.0F, true);
+    private static final Typeface.Style BUTTON_LABEL = Typeface.custom(9, 11.0F, 14.0F, true);
 
     private final GuiScreen parent;
     private final UI ui = new UI();
@@ -118,8 +118,8 @@ public final class FontSelectScreen extends GuiScreen {
             ui.scale(scale, 0.0F, 0.0F);
             ui.translate(ox, oy);
             ui.alphaPush(appear);
-            ui.text(TITLE, "选择字体", MARGIN, TITLE_Y, ink, UI.ALIGN_LEFT);
-            ui.text(SUBTITLE, "Chinese uses MiSans, Latin uses Google Sans — pick which leads.",
+            ui.text(TITLE, xyz.daikirai.client.UiLanguage.isChinese() ? "选择字体" : "Choose a font", MARGIN, TITLE_Y, ink, UI.ALIGN_LEFT);
+            ui.text(SUBTITLE, xyz.daikirai.client.UiLanguage.isChinese() ? "中文使用 MiSans，拉丁文字使用 Google Sans。选择主要字体。" : "Chinese uses MiSans, Latin uses Google Sans — pick which leads.",
                     MARGIN, SUBTITLE_Y, softInk, UI.ALIGN_LEFT);
             FontPreference.Face[] faces = FontPreference.Face.values();
             for (int i = 0; i < faces.length; i++) {
@@ -148,7 +148,7 @@ public final class FontSelectScreen extends GuiScreen {
         Typeface.Style latinTitle = face == FontPreference.Face.MISANS ? PREVIEW_MISANS : PREVIEW_GOOGLE;
         ui.text(latinTitle, face.latinTitle(), MARGIN + 20.0F, y + 26.0F,
                 active ? ink : softInk, UI.ALIGN_LEFT);
-        ui.text(SUMMARY, face.summary(), MARGIN + 20.0F, y + 46.0F, softInk, UI.ALIGN_LEFT);
+        ui.text(SUMMARY, (xyz.daikirai.client.UiLanguage.isChinese() ? face.summary() : face == FontPreference.Face.MISANS ? "MiSans for all text" : "Google Sans for Latin, MiSans for Chinese"), MARGIN + 20.0F, y + 46.0F, softInk, UI.ALIGN_LEFT);
 
         // The preview is the rule itself: English sample in Google Sans, Chinese sample in MiSans.
         float previewY = y + 70.0F;
@@ -166,7 +166,7 @@ public final class FontSelectScreen extends GuiScreen {
     }
 
     private void drawDone() {
-        String label = "完成 / Done";
+        String label = xyz.daikirai.client.UiLanguage.isChinese() ? "完成" : "Done";
         float textWidth = BUTTON_LABEL.width(label);
         float w = Math.max(96.0F, textWidth + 36.0F);
         float h = 30.0F;
@@ -187,7 +187,7 @@ public final class FontSelectScreen extends GuiScreen {
     }
 
     private boolean doneHit() {
-        String label = "完成 / Done";
+        String label = xyz.daikirai.client.UiLanguage.isChinese() ? "完成" : "Done";
         float w = Math.max(96.0F, BUTTON_LABEL.width(label) + 36.0F);
         return mouseOver(BUTTON_RIGHT - w, BUTTON_Y, w, 30.0F);
     }

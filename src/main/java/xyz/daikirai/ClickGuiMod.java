@@ -40,7 +40,7 @@ public class ClickGuiMod {
         xyz.daikirai.client.FirstRun.capture();
         // The chosen UI face has to be known before the first screen rasterises a glyph.
         xyz.daikirai.client.FontPreference.load();
-        MinecraftForge.EVENT_BUS.register(new xyz.daikirai.client.FirstRun());
+        xyz.daikirai.client.UiLanguage.load();
         ModuleManager.init();
         xyz.daikirai.script.ScriptReflection.init();
         xyz.daikirai.script.ScriptEvents.bind(xyz.daikirai.script.ScriptDelegated.class);
@@ -66,6 +66,12 @@ public class ClickGuiMod {
 
     @SubscribeEvent
     public void onGuiOpen(net.minecraftforge.client.event.GuiOpenEvent event) {
+        if (xyz.daikirai.client.FirstRun.pending()
+                && mc.theWorld == null && event.gui instanceof net.minecraft.client.gui.GuiMainMenu) {
+            event.gui = new xyz.daikirai.gui.onyx.menu.WelcomeScreen();
+            System.out.println("[NeoRaven] Opening first-run setup before title screen initialization");
+            return;
+        }
         if (mc.currentScreen instanceof xyz.daikirai.gui.onyx.OnyxClickGui
                 && event.gui == null
                 && ((xyz.daikirai.gui.onyx.OnyxClickGui) mc.currentScreen).deferClose()) {

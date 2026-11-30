@@ -252,9 +252,10 @@ public class ModuleComponent extends Component {
             int bg = RenderUtils.withAlpha(Color.black.getRGB(), alpha);
             RenderUtils.rect(this.left(), this.top() + 1.0f, this.right(), this.bottom(), bg);
         }
-        float x = this.categoryComponent.getX() + this.categoryComponent.getWidth() / 2.0f - (float) mc.fontRendererObj.getStringWidth(this.mod.getName()) / 2.0f;
+        String displayName = xyz.daikirai.client.UiLanguage.moduleName(this.mod);
+        float x = this.categoryComponent.getX() + this.categoryComponent.getWidth() / 2.0f - (float) mc.fontRendererObj.getStringWidth(displayName) / 2.0f;
         float ty = this.categoryComponent.getY() + this.yPos + 4.0f;
-        mc.fontRendererObj.drawStringWithShadow(this.mod.getName(), x, ty, color);
+        mc.fontRendererObj.drawStringWithShadow(displayName, x, ty, color);
         if ((this.opened || this.closing) && !this.settings.isEmpty()) {
             float end = y - this.height + this.getHeight();
             for (Component c : this.settings) {

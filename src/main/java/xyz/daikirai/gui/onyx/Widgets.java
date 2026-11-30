@@ -111,7 +111,7 @@ public final class Widgets {
                         Material.withAlpha(scheme.onSurface, 0.08F));
             }
             int color = i == selected ? scheme.primary : scheme.onSurface;
-            ui.text(Typeface.BODY_MEDIUM, options[i], x + 12.0F, rowY + rowHeight / 2.0F, color, UI.ALIGN_LEFT);
+            ui.text(Typeface.BODY_MEDIUM, xyz.daikirai.client.UiLanguage.text(options[i]), x + 12.0F, rowY + rowHeight / 2.0F, color, UI.ALIGN_LEFT);
             if (i == selected) {
                 ui.icon(Icons.CHECK, x + width - 18.0F, rowY + rowHeight / 2.0F, 14.0F, scheme.primary);
             }

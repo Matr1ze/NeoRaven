@@ -1,6 +1,5 @@
 package xyz.daikirai.client;
 
-import xyz.daikirai.gui.onyx.render.Typeface;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -85,12 +84,8 @@ public final class FontPreference {
     }
 
     /**
-     * Applies a face to the whole UI: the stored value changes, the type scale drops its cached
-     * faces so the next draw rasterises the new one, and the choice is written to disk.
-     *
-     * <p>Called from the first-launch picker's "Done" button and from {@code .font}. Cheap enough
-     * to run on the render thread: only the cached {@link Typeface} handles are released, the TTFs
-     * are re-parsed lazily on the next glyph.</p>
+     * Applies a face to the whole UI and persists it. Typeface.Style resolves the active face on
+     * every draw, so already loaded fonts and their glyph atlases can be reused when switching.
      */
     public static synchronized void select(Face face) {
         Face next = face == null ? Face.AUTO : face;
@@ -98,7 +93,6 @@ public final class FontPreference {
             return;
         }
         current = next;
-        Typeface.invalidate();
         save();
     }
 

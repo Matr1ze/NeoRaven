@@ -333,7 +333,7 @@ public final class ColorEditor extends GuiScreen {
         ui.rounded(MARGIN, HEADER_Y, BADGE, BADGE, BADGE / 2.0F, s.primaryContainer);
         ui.icon(Icons.PALETTE, MARGIN + BADGE / 2.0F, HEADER_Y + BADGE / 2.0F, 21.0F, s.onPrimaryContainer);
 
-        String title = Text.strip(setting.getName());
+        String title = xyz.daikirai.client.UiLanguage.text(Text.strip(setting.getName()));
         float titleWidth = CLOSE_X - 12.0F - (MARGIN + 52.0F);
         ui.text(Typeface.HEADLINE, ui.truncate(Typeface.HEADLINE, title, titleWidth),
                 MARGIN + 52.0F, HEADER_Y + BADGE / 2.0F, s.onSurface, UI.ALIGN_LEFT);
@@ -386,7 +386,7 @@ public final class ColorEditor extends GuiScreen {
         float total = 18.0F + 7.0F + ui.width(Typeface.LABEL, label);
         float start = centerX - total / 2.0F;
         ui.icon(icon, start + 9.0F, y, 18.0F, color);
-        ui.text(Typeface.LABEL, label, start + 25.0F, y, color, UI.ALIGN_LEFT);
+        ui.text(Typeface.LABEL, xyz.daikirai.client.UiLanguage.text(label), start + 25.0F, y, color, UI.ALIGN_LEFT);
     }
 
     private void drawPlane(Scheme s) {
@@ -476,7 +476,7 @@ public final class ColorEditor extends GuiScreen {
             ui.rounded(CANCEL_X, FOOTER_Y, CANCEL_W, FOOTER_H, BUTTON_RADIUS,
                     Material.withAlpha(s.onSurface, 0.16F * cancelState));
         }
-        ui.text(Typeface.LABEL, "Cancel", CANCEL_X + CANCEL_W / 2.0F, centerY,
+        ui.text(Typeface.LABEL, xyz.daikirai.client.UiLanguage.text("Cancel"), CANCEL_X + CANCEL_W / 2.0F, centerY,
                 s.onSurfaceVariant, UI.ALIGN_CENTER);
         ui.pop();
 
@@ -489,11 +489,11 @@ public final class ColorEditor extends GuiScreen {
             ui.rounded(SAVE_X, FOOTER_Y, SAVE_W, FOOTER_H, BUTTON_RADIUS,
                     Material.withAlpha(s.onPrimary, 0.16F * saveState));
         }
-        String label = "Save";
+        String label = xyz.daikirai.client.UiLanguage.text("Save");
         float total = 18.0F + 7.0F + Typeface.LABEL.width(label);
         float start = SAVE_X + (SAVE_W - total) / 2.0F;
         ui.icon(Icons.CHECK, start + 9.0F, centerY, 18.0F, s.onPrimary);
-        ui.text(Typeface.LABEL, label, start + 25.0F, centerY, s.onPrimary, UI.ALIGN_LEFT);
+        ui.text(Typeface.LABEL, xyz.daikirai.client.UiLanguage.text(label), start + 25.0F, centerY, s.onPrimary, UI.ALIGN_LEFT);
         ui.pop();
     }
 

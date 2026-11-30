@@ -1,10 +1,5 @@
 package xyz.daikirai.client;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiMainMenu;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
-import xyz.daikirai.gui.onyx.menu.WelcomeScreen;
 
 import java.io.File;
 
@@ -17,9 +12,8 @@ import java.io.File;
  * "no welcome". {@link #capture()} runs at the top of the client's {@code init} for exactly that
  * reason.</p>
  *
- * <p>Showing is done from the client tick rather than a mixin: it waits until the title screen is on
- * screen and then swaps the welcome screen in, so it works for all three title-screen styles (the
- * Android and Onyx menus both extend {@code GuiMainMenu}).</p>
+ * <p>ClickGuiMod routes the initial GuiOpenEvent to the welcome screen before the title screen
+ * is initialized or rendered. Child screens remain reachable until setup is finished.</p>
  */
 public final class FirstRun {
 
@@ -48,18 +42,7 @@ public final class FirstRun {
     /** "Get started" was pressed: never show it again this session. */
     public static void dismissed() {
         pending = false;
+        System.out.println("[NeoRaven] First-run setup completed");
     }
 
-    @SubscribeEvent
-    public void onTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !pending) {
-            return;
-        }
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.currentScreen == null || !(mc.currentScreen instanceof GuiMainMenu)
-                || mc.currentScreen instanceof WelcomeScreen) {
-            return;
-        }
-        mc.displayGuiScreen(new WelcomeScreen());
-    }
 }

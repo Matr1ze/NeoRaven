@@ -108,14 +108,19 @@ public final class ModuleList {
     }
 
     private static boolean matches(Module module, String needle) {
-        if (module.getName() != null && module.getName().toLowerCase(Locale.ROOT).contains(needle)) {
+        if (xyz.daikirai.client.UiLanguage.moduleHelp(module).toLowerCase(Locale.ROOT).contains(needle)) {
+            return true;
+        }
+        if (module.getName() != null && (module.getName().toLowerCase(Locale.ROOT).contains(needle)
+                || xyz.daikirai.client.UiLanguage.moduleName(module).toLowerCase(Locale.ROOT).contains(needle))) {
             return true;
         }
         if (module.getInfo() != null && module.getInfo().toLowerCase(Locale.ROOT).contains(needle)) {
             return true;
         }
         return module.moduleCategory() != null
-                && module.moduleCategory().name().toLowerCase(Locale.ROOT).contains(needle);
+                && (module.moduleCategory().name().toLowerCase(Locale.ROOT).contains(needle)
+                || Icons.label(module.moduleCategory()).toLowerCase(Locale.ROOT).contains(needle));
     }
 
     public void bounds(float x, float y, float w, float h) {
@@ -163,7 +168,7 @@ public final class ModuleList {
 
     public void draw(UI ui, Scheme scheme, float mouseX, float mouseY) {
         if (cards.isEmpty()) {
-            ui.text(Typeface.BODY, emptyText, x + (w - 9.0F) / 2.0F, y + h / 2.0F,
+            ui.text(Typeface.BODY, xyz.daikirai.client.UiLanguage.text(emptyText), x + (w - 9.0F) / 2.0F, y + h / 2.0F,
                     scheme.onSurfaceVariant, UI.ALIGN_CENTER);
             return;
         }
@@ -319,7 +324,7 @@ public final class ModuleList {
             boolean showSwitch = !module.noToggle;
             float settingsX = x + w - SETTINGS_WIDTH;
             float textWidth = w - 12.0F - 10.0F - SETTINGS_WIDTH - (showSwitch ? 38.0F + 12.0F : 0.0F);
-            String title = ui.truncate(Typeface.HEADLINE, Text.strip(module.getName()), textWidth);
+            String title = ui.truncate(Typeface.HEADLINE, Text.strip(xyz.daikirai.client.UiLanguage.moduleName(module)), textWidth);
             String sub = subtitle();
             float titleY = sub.isEmpty() ? y + h / 2.0F : y + h * 0.32F;
             ui.text(Typeface.HEADLINE, title, x + 12.0F, titleY, titleColor, UI.ALIGN_LEFT);
@@ -344,7 +349,9 @@ public final class ModuleList {
         }
 
         private String subtitle() {
-            String info = Text.strip(module.getInfo());
+            String help = xyz.daikirai.client.UiLanguage.moduleHelp(module);
+            if (!help.isEmpty()) return help;
+            String info = Text.strip(xyz.daikirai.client.UiLanguage.text(module.getInfo()));
             if (!info.isEmpty()) {
                 return info;
             }
