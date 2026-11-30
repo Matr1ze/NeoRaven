@@ -1,21 +1,14 @@
 name: Build latest JAR
 
 on:
-  schedule:
-    # 16:00 UTC = next day 00:00 Beijing time (UTC+8).
-    - cron: '0 16 * * *'
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: jar-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: jar-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -64,7 +57,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.repository == 'Matr1ze/NeoRaven' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.repository == 'Matr1ze/NeoRaven' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -84,16 +77,16 @@ jobs:
           set -euo pipefail
           current=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [[ "$current" != "$SOURCE_COMMIT" ]]; then
-            echo "main has advanced; a newer run will publish its build." >> "$GITHUB_STEP_SUMMARY"
+            echo "main has advanced; manually run the workflow again to publish the latest source." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           cd dist
           sha256sum --check RavenB4.jar.sha256
-          tag="nightly-$(TZ=Asia/Shanghai date +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          tag="build-$(TZ=Asia/Shanghai date +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           timestamp=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S UTC+8')
-          printf '自动构建时间（北京时间）：%s\n\n源码提交：%s\n\n构建日志：%s/%s/actions/runs/%s\n\n适用于 Minecraft 1.8.9 Forge。附带 SHA-256 校验文件。\n' \
+          printf '手动构建时间（北京时间）：%s\n\n源码提交：%s\n\n构建日志：%s/%s/actions/runs/%s\n\n适用于 Minecraft 1.8.9 Forge。附带 SHA-256 校验文件。\n' \
             "$timestamp" "$SOURCE_COMMIT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > notes.md
           gh release create "$tag" RavenB4.jar RavenB4.jar.sha256 \
-            --draft --target "$SOURCE_COMMIT" --title "NeoRaven 自动构建 $timestamp" --notes-file notes.md
+            --draft --target "$SOURCE_COMMIT" --title "NeoRaven 手动构建 $timestamp" --notes-file notes.md
           gh release edit "$tag" --draft=false --latest
           echo "已发布：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
