@@ -1,0 +1,99 @@
+name: Build latest JAR
+
+on:
+  schedule:
+    # 16:00 UTC = next day 00:00 Beijing time (UTC+8).
+    - cron: '0 16 * * *'
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jar-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record source revision
+        id: source
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Install Java 8 toolchain
+        id: java8
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Install Java 17 for Gradle
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          gradle-version: '8.8'
+      - name: Build and check
+        env:
+          JAVA8_PATH: ${{ steps.java8.outputs.path }}
+        run: gradle --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=$JAVA8_PATH" build
+      - name: Prepare production JAR
+        run: |
+          mkdir -p dist
+          cp build/libs/RavenB4.jar dist/
+          cd dist
+          sha256sum RavenB4.jar > RavenB4.jar.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-jar
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.repository == 'Matr1ze/NeoRaven' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: client-jar
+          path: dist
+      - name: Publish latest successful build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_COMMIT: ${{ needs.build.outputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [[ "$current" != "$SOURCE_COMMIT" ]]; then
+            echo "main has advanced; a newer run will publish its build." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cd dist
+          sha256sum --check RavenB4.jar.sha256
+          tag="nightly-$(TZ=Asia/Shanghai date +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          timestamp=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S UTC+8')
+          printf '自动构建时间（北京时间）：%s\n\n源码提交：%s\n\n构建日志：%s/%s/actions/runs/%s\n\n适用于 Minecraft 1.8.9 Forge。附带 SHA-256 校验文件。\n' \
+            "$timestamp" "$SOURCE_COMMIT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > notes.md
+          gh release create "$tag" RavenB4.jar RavenB4.jar.sha256 \
+            --draft --target "$SOURCE_COMMIT" --title "NeoRaven 自动构建 $timestamp" --notes-file notes.md
+          gh release edit "$tag" --draft=false --latest
+          echo "已发布：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
