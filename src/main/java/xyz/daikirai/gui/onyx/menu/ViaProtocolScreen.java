@@ -1,5 +1,8 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+import static xyz.daikirai.client.UiLanguage.format;
+
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -191,8 +194,8 @@ public final class ViaProtocolScreen extends GuiScreen {
 
     private float[] headerButton(int which) {
         // 0 = cancel (text), 1 = apply (filled); laid out from the right edge.
-        float applyWidth = Math.max(76.0F, Typeface.LABEL.width(APPLY) + 40.0F);
-        float cancelWidth = Math.max(64.0F, Typeface.LABEL.width(CANCEL) + 32.0F);
+        float applyWidth = Math.max(76.0F, Typeface.LABEL.width(text(APPLY)) + 40.0F);
+        float cancelWidth = Math.max(64.0F, Typeface.LABEL.width(text(CANCEL)) + 32.0F);
         float applyX = DESIGN_WIDTH - PAD - applyWidth;
         float cancelX = applyX - 8.0F - cancelWidth;
         return which == 1 ? new float[]{applyX, HEADER_BUTTON_Y, applyWidth, HEADER_BUTTON_HEIGHT}
@@ -265,14 +268,14 @@ public final class ViaProtocolScreen extends GuiScreen {
                     HEADER_BUTTON_Y + HEADER_BUTTON_HEIGHT / 2.0F, 18.0F, AndroidWallpaper.onSurfaceVariant());
             titleX = PAD + HEADER_BUTTON_HEIGHT + 10.0F;
         }
-        ui.textBaseline(Typeface.HEADLINE_LARGE, page == 0 ? TITLE : TITLE_ALL, titleX, 30.0F,
+        ui.textBaseline(Typeface.HEADLINE_LARGE, text(page == 0 ? TITLE : TITLE_ALL), titleX, 30.0F,
                 AndroidWallpaper.ink(), UI.ALIGN_LEFT);
 
-        String caption = error;
+        String caption = text(error);
         if (caption == null) {
             caption = page == 0
-                    ? CURRENT + ": " + ViaCompatibility.name(ViaCompatibility.target())
-                    : versions.size() + " versions - pick one, then " + APPLY;
+                    ? text(CURRENT) + ": " + ViaCompatibility.name(ViaCompatibility.target())
+                    : format("%d versions - pick one, then Apply", versions.size());
         }
         ui.textBaseline(Typeface.CAPTION, caption, titleX, 48.0F,
                 error == null ? AndroidWallpaper.faintInk() : AndroidWallpaper.errorInk(), UI.ALIGN_LEFT);
@@ -287,7 +290,7 @@ public final class ViaProtocolScreen extends GuiScreen {
         ui.rounded(apply[0], apply[1], apply[2], apply[3], 15.0F,
                 applyHovered ? Material.mix(AndroidWallpaper.primary(), AndroidWallpaper.card(), 0.12F)
                         : AndroidWallpaper.primary());
-        ui.text(Typeface.LABEL, APPLY, apply[0] + apply[2] / 2.0F, apply[1] + apply[3] / 2.0F,
+        ui.text(Typeface.LABEL, text(APPLY), apply[0] + apply[2] / 2.0F, apply[1] + apply[3] / 2.0F,
                 AndroidWallpaper.onPrimary(), UI.ALIGN_CENTER);
         if (!canApply()) {
             ui.alphaPop();
@@ -298,7 +301,7 @@ public final class ViaProtocolScreen extends GuiScreen {
             ui.rounded(cancel[0], cancel[1], cancel[2], cancel[3], 15.0F,
                     Material.withAlpha(AndroidWallpaper.primary(), 0.08F));
         }
-        ui.text(Typeface.LABEL, CANCEL, cancel[0] + cancel[2] / 2.0F, cancel[1] + cancel[3] / 2.0F,
+        ui.text(Typeface.LABEL, text(CANCEL), cancel[0] + cancel[2] / 2.0F, cancel[1] + cancel[3] / 2.0F,
                 AndroidWallpaper.primary(), UI.ALIGN_CENTER);
     }
 
@@ -407,8 +410,8 @@ public final class ViaProtocolScreen extends GuiScreen {
         ui.circle(cx, top + CARD_HEIGHT * 0.36F, 24.0F, AndroidWallpaper.primaryContainer());
         ui.icon(Icons.CHEVRON_RIGHT, cx, top + CARD_HEIGHT * 0.36F, 24.0F,
                 AndroidWallpaper.onPrimaryContainer());
-        ui.text(CARD_TITLE, MORE, cx, top + CARD_HEIGHT * 0.62F, AndroidWallpaper.ink(), UI.ALIGN_CENTER);
-        ui.text(Typeface.CAPTION, versions.size() + " protocols", cx, top + CARD_HEIGHT * 0.62F + 22.0F,
+        ui.text(CARD_TITLE, text(MORE), cx, top + CARD_HEIGHT * 0.62F, AndroidWallpaper.ink(), UI.ALIGN_CENTER);
+        ui.text(Typeface.CAPTION, format("%d protocols", versions.size()), cx, top + CARD_HEIGHT * 0.62F + 22.0F,
                 AndroidWallpaper.faintInk(), UI.ALIGN_CENTER);
         if (selected != null && !isFeatured(selected)) {
             String current = ViaCompatibility.name(selected);
@@ -464,7 +467,7 @@ public final class ViaProtocolScreen extends GuiScreen {
             ui.text(Typeface.BODY_MEDIUM, ViaCompatibility.name(version), cardX + 24.0F, labelY, ink,
                     UI.ALIGN_LEFT);
             if (version.equalTo(ViaCompatibility.target())) {
-                ui.text(Typeface.CAPTION, CURRENT, cardX + cardWidth - 48.0F, labelY,
+                ui.text(Typeface.CAPTION, text(CURRENT), cardX + cardWidth - 48.0F, labelY,
                         chosen ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.faintInk(),
                         UI.ALIGN_RIGHT);
             }

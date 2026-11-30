@@ -119,6 +119,10 @@ public final class UiLanguage {
         return english;
     }
 
+    public static String format(String english, Object... arguments) {
+        return String.format(Locale.ROOT, text(english), arguments);
+    }
+
     private static void save() {
         File file = file();
         try {
