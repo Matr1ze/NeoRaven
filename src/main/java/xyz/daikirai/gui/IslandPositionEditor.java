@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.gui.GuiScreen;
 import xyz.daikirai.gui.onyx.hud.Island;
 import xyz.daikirai.gui.onyx.material.Scheme;
@@ -41,15 +42,15 @@ public final class IslandPositionEditor extends GuiScreen {
         Scheme scheme = Theme.scheme();
         ui.begin();
         try {
-            ui.text(Typeface.HEADLINE, "Watermark position", this.width / 2.0F, 26.0F,
+            ui.text(Typeface.HEADLINE, UiLanguage.text("Watermark position"), this.width / 2.0F, 26.0F,
                     scheme.onSurface, UI.ALIGN_CENTER);
-            ui.text(Typeface.BODY, "Drag the island  ·  Esc when done", this.width / 2.0F, 46.0F,
+            ui.text(Typeface.BODY, UiLanguage.text("Drag the island  ·  Esc when done"), this.width / 2.0F, 46.0F,
                     scheme.onSurfaceVariant, UI.ALIGN_CENTER);
 
             float boxWidth = Math.max(160.0F, Typeface.BODY.width("Esc when done") + 40.0F);
             ui.rounded(this.width / 2.0F - boxWidth / 2.0F, this.height - 46.0F, boxWidth, 26.0F, 13.0F,
                     scheme.surfaceContainerHigh);
-            ui.text(Typeface.BODY, "Position " + Math.round(module.positionX()) + "% / "
+            ui.text(Typeface.BODY, (UiLanguage.text("Position") + " ") + Math.round(module.positionX()) + "% / "
                             + Math.round(module.positionY()) + "%",
                     this.width / 2.0F, this.height - 33.0F, scheme.onSurfaceVariant, UI.ALIGN_CENTER);
         } finally {

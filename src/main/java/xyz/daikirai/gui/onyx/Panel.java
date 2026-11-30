@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.VisualPreview;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
@@ -245,7 +246,7 @@ public final class Panel {
             String label;
             if (!search.text().isEmpty()) {
                 int results = list.size();
-                label = results == 1 ? "1 result" : results + " results";
+                label = UiLanguage.format(results == 1 ? "%d result" : "%d results", results);
             } else {
                 label = Icons.label(category);
             }

@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.hud;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
@@ -196,12 +197,12 @@ public final class ArrayListHud {
                 row = new Row(candidate);
                 rows.put(candidate, row);
             }
-            String base = pin ? SilenceFixModule.ARRAY_LIST_LABEL : candidate.getName();
+            String base = pin ? SilenceFixModule.ARRAY_LIST_LABEL : UiLanguage.moduleName(candidate);
             if (base == null) {
                 continue;
             }
             row.name = pin ? base : ui.truncate(Typeface.HEADLINE, base, MAX_NAME);
-            String suffix = !pin && module.suffix() ? suffix(candidate) : null;
+            String suffix = !pin && module.suffix() ? UiLanguage.text(suffix(candidate)) : null;
             if (suffix != null && module.lowercase()) {
                 suffix = suffix.toLowerCase(Locale.ROOT);
             }

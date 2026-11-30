@@ -1,5 +1,8 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+import static xyz.daikirai.client.UiLanguage.format;
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.gui.GuiCreateWorld;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.world.WorldSettings;
@@ -49,9 +52,9 @@ public final class AndroidSelectWorldScreen extends AndroidListScreen {
     @Override
     protected String caption() {
         if (loadError != null) {
-            return loadError;
+            return text(loadError);
         }
-        return worlds.size() + (worlds.size() == 1 ? " world" : " worlds");
+        return format(worlds.size() == 1 ? "%d world" : "%d worlds", worlds.size());
     }
 
     @Override
@@ -91,17 +94,17 @@ public final class AndroidSelectWorldScreen extends AndroidListScreen {
 
     private String meta(SaveFormatComparator world) {
         StringBuilder text = new StringBuilder(world.getFileName());
-        DateFormat format = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault());
+        DateFormat format = DateFormat.getDateInstance(DateFormat.MEDIUM, UiLanguage.isChinese() ? Locale.SIMPLIFIED_CHINESE : Locale.US);
         text.append("  \u00b7  ").append(format.format(new Date(world.getLastTimePlayed())));
         String mode = world.getEnumGameType().getName();
         if (!mode.isEmpty()) {
-            text.append("  \u00b7  ").append(Character.toUpperCase(mode.charAt(0))).append(mode.substring(1));
+            text.append("  \u00b7  ").append(text(Character.toUpperCase(mode.charAt(0)) + mode.substring(1)));
         }
         if (world.isHardcoreModeEnabled()) {
-            text.append("  \u00b7  Hardcore");
+            text.append("  \u00b7  ").append(text("Hardcore"));
         }
         if (world.getCheatsEnabled()) {
-            text.append("  \u00b7  Cheats");
+            text.append("  \u00b7  ").append(text("Cheats"));
         }
         return ui.truncate(Typeface.CAPTION, text.toString(), cardWidth() - 130.0F);
     }
@@ -147,7 +150,7 @@ public final class AndroidSelectWorldScreen extends AndroidListScreen {
             return;
         }
         final SaveFormatComparator world = worlds.get(selected);
-        confirm("Delete world?", "\"" + world.getDisplayName() + "\" and its folder will be deleted permanently.",
+        confirm("Delete world?", format("\"%s\" and its folder will be deleted permanently.", world.getDisplayName()),
                 "Delete", () -> delete(world));
     }
 

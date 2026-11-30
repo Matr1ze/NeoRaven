@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.hud;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
@@ -395,18 +396,20 @@ public final class Island {
     private void drawContent(UI ui, Scheme scheme, int contentKind, String contentText, String contentBadge,
                              String contentArrow, boolean contentPositive, float islandWidth, float islandHeight,
                              float offsetX, float fill, boolean logo) {
+        String shownText = displayText(contentKind, contentText);
+        String shownBadge = contentKind == TOGGLE ? UiLanguage.text(contentBadge) : contentBadge;
         float textX = textInset(contentKind, logo) + offsetX;
         switch (contentKind) {
             case TOGGLE: {
-                String label = ui.truncate(Typeface.LABEL_TIGHT, contentText, MAX_TEXT);
+                String label = ui.truncate(Typeface.LABEL_TIGHT, shownText, MAX_TEXT);
                 ui.text(Typeface.LABEL_TIGHT, label, textX, islandHeight / 2.0F,
                         Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
                 if (contentBadge != null && !contentBadge.isEmpty()) {
-                    float badgeWidth = 10.0F + Typeface.CAPTION.width(contentBadge);
+                    float badgeWidth = 10.0F + Typeface.CAPTION.width(shownBadge);
                     float badgeX = textX + Typeface.LABEL_TIGHT.width(label) + 6.0F;
                     ui.rounded(badgeX, islandHeight / 2.0F - 6.0F, badgeWidth, 12.0F, 6.0F,
                             contentPositive ? scheme.primaryContainer : scheme.surfaceContainerHighest);
-                    numberText(ui, Typeface.CAPTION, contentBadge, badgeX + badgeWidth / 2.0F, islandHeight / 2.0F,
+                    numberText(ui, Typeface.CAPTION, shownBadge, badgeX + badgeWidth / 2.0F, islandHeight / 2.0F,
                             contentPositive ? scheme.onPrimaryContainer
                                     : Theme.hudText(scheme.primary, scheme.onSurfaceVariant),
                             UI.ALIGN_CENTER, contentKind, contentText);
@@ -416,7 +419,7 @@ public final class Island {
             case GAUGE: {
                 float left = textX + 2.0F;
                 float right = islandWidth - 9.0F + offsetX;
-                ui.text(Typeface.CAPTION, contentText, left, 11.0F,
+                ui.text(Typeface.CAPTION, shownText, left, 11.0F,
                         Theme.hudText(scheme.primary, scheme.onSurfaceVariant), UI.ALIGN_LEFT);
                 numberText(ui, Typeface.LABEL_TIGHT, contentBadge, right, 11.0F,
                         contentPositive ? Theme.hudText(scheme.primary, scheme.onSurface) : scheme.error,
@@ -435,7 +438,7 @@ public final class Island {
                 Typeface.Style style = musicStyle();
                 float maxText = musicTextMax();
                 ui.icon(MUSIC_ICON, 15.35F + offsetX, islandHeight / 2.0F, 14.0F, scheme.primary);
-                String label = ui.truncate(style, contentText, maxText);
+                String label = ui.truncate(style, shownText, maxText);
                 ui.text(style, label, textX, islandHeight / 2.0F,
                         Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
                 float barsX = textX + style.width(label) + 6.0F;
@@ -450,63 +453,63 @@ public final class Island {
                 break;
             }
             case VELOCITY: {
-                String label = ui.truncate(Typeface.LABEL_TIGHT, contentText, MAX_TEXT);
+                String label = ui.truncate(Typeface.LABEL_TIGHT, shownText, MAX_TEXT);
                 ui.text(Typeface.LABEL_TIGHT, label, textX, islandHeight / 2.0F,
                         Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
                 if (contentBadge != null && !contentBadge.isEmpty()) {
-                    float badgeWidth = 10.0F + Typeface.CAPTION.width(contentBadge);
+                    float badgeWidth = 10.0F + Typeface.CAPTION.width(shownBadge);
                     float badgeX = textX + Typeface.LABEL_TIGHT.width(label) + 6.0F;
                     ui.rounded(badgeX, islandHeight / 2.0F - 6.0F, badgeWidth, 12.0F, 6.0F,
                             scheme.primaryContainer);
-                    numberText(ui, Typeface.CAPTION, contentBadge, badgeX + badgeWidth / 2.0F, islandHeight / 2.0F,
+                    numberText(ui, Typeface.CAPTION, shownBadge, badgeX + badgeWidth / 2.0F, islandHeight / 2.0F,
                             scheme.onPrimaryContainer, UI.ALIGN_CENTER, contentKind, contentText);
                 }
                 break;
             }
             case BLINK: {
-                String label = ui.truncate(Typeface.LABEL_TIGHT, contentText, MAX_TEXT);
+                String label = ui.truncate(Typeface.LABEL_TIGHT, shownText, MAX_TEXT);
                 ui.text(Typeface.LABEL_TIGHT, label, textX, islandHeight / 2.0F,
                         Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
                 if (contentBadge != null && !contentBadge.isEmpty()) {
-                    float diameter = Math.max(14.0F, Typeface.CAPTION.width(contentBadge) + 4.0F);
+                    float diameter = Math.max(14.0F, Typeface.CAPTION.width(shownBadge) + 4.0F);
                     float badgeX = textX + Typeface.LABEL_TIGHT.width(label) + 6.0F;
                     ui.rounded(badgeX, islandHeight / 2.0F - diameter / 2.0F,
                             diameter, diameter, diameter / 2.0F, scheme.primaryContainer);
-                    numberText(ui, Typeface.CAPTION, contentBadge, badgeX + diameter / 2.0F,
+                    numberText(ui, Typeface.CAPTION, shownBadge, badgeX + diameter / 2.0F,
                             islandHeight / 2.0F, scheme.onPrimaryContainer, UI.ALIGN_CENTER, contentKind, contentText);
                 }
                 break;
             }
             case FLY: {
-                String label = ui.truncate(Typeface.LABEL_TIGHT, contentText, MAX_TEXT);
+                String label = ui.truncate(Typeface.LABEL_TIGHT, shownText, MAX_TEXT);
                 ui.text(Typeface.LABEL_TIGHT, label, textX, islandHeight / 2.0F,
                         Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
                 if (contentBadge != null && !contentBadge.isEmpty()) {
-                    float badgeWidth = 10.0F + Typeface.CAPTION.width(contentBadge);
+                    float badgeWidth = 10.0F + Typeface.CAPTION.width(shownBadge);
                     float badgeX = textX + Typeface.LABEL_TIGHT.width(label) + 6.0F;
                     ui.rounded(badgeX, islandHeight / 2.0F - 6.0F, badgeWidth, 12.0F, 6.0F,
                             scheme.primaryContainer);
-                    numberText(ui, Typeface.CAPTION, contentBadge, badgeX + badgeWidth / 2.0F, islandHeight / 2.0F,
+                    numberText(ui, Typeface.CAPTION, shownBadge, badgeX + badgeWidth / 2.0F, islandHeight / 2.0F,
                             scheme.onPrimaryContainer, UI.ALIGN_CENTER, contentKind, contentText);
                 }
                 break;
             }
             case DEBUG: {
                 float left = textX;
-                ui.text(Typeface.LABEL_TIGHT, contentText, left, islandHeight / 2.0F,
+                ui.text(Typeface.LABEL_TIGHT, shownText, left, islandHeight / 2.0F,
                         Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
                 float arrowWidth = Typeface.LABEL_TIGHT.width(arrow);
                 if (arrowWidth > 0.0F) {
-                    float arrowX = left + Typeface.LABEL_TIGHT.width(contentText) + 6.0F;
+                    float arrowX = left + Typeface.LABEL_TIGHT.width(shownText) + 6.0F;
                     ui.text(Typeface.LABEL_TIGHT, contentArrow, arrowX + arrowWidth / 2.0F,
                             islandHeight / 2.0F, Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_CENTER);
                 }
                 if (!contentBadge.isEmpty()) {
-                    float badgeWidth = 10.0F + Typeface.CAPTION.width(contentBadge);
+                    float badgeWidth = 10.0F + Typeface.CAPTION.width(shownBadge);
                     float badgeX = islandWidth - 7.0F - badgeWidth + offsetX;
                     ui.rounded(badgeX, islandHeight / 2.0F - 6.0F, badgeWidth, 12.0F, 6.0F,
                             scheme.primaryContainer);
-                    numberText(ui, Typeface.CAPTION, contentBadge, badgeX + badgeWidth / 2.0F,
+                    numberText(ui, Typeface.CAPTION, shownBadge, badgeX + badgeWidth / 2.0F,
                             islandHeight / 2.0F, scheme.onPrimaryContainer, UI.ALIGN_CENTER, contentKind, contentText);
                 }
                 break;
@@ -514,7 +517,7 @@ public final class Island {
             case ALERT: {
                 int tint = alertContainer ? scheme.onErrorContainer : scheme.error;
                 ui.icon(WARN_ICON, 15.35F + offsetX, islandHeight / 2.0F, 14.0F, tint);
-                ui.text(Typeface.LABEL_TIGHT, contentText, textX, islandHeight / 2.0F,
+                ui.text(Typeface.LABEL_TIGHT, shownText, textX, islandHeight / 2.0F,
                         tint, UI.ALIGN_LEFT);
                 break;
             }
@@ -522,7 +525,7 @@ public final class Island {
                 float maxWidth = Math.max(0.0F, islandWidth - textInset(contentKind, logo) - TEXT_PAD);
                 // Half a pixel of slack: the pill width and the text width are summed from the same
                 // float constants, and without it an exact fit rounded down and lost a whole glyph.
-                String label = ui.truncate(Typeface.LABEL_TIGHT, contentText,
+                String label = ui.truncate(Typeface.LABEL_TIGHT, shownText,
                         Math.min(IDLE_TEXT_WIDTH, maxWidth) + 0.5F);
                 float anchor = logo ? textX : islandWidth / 2.0F + offsetX;
                 ui.text(Typeface.LABEL_TIGHT, label, anchor, islandHeight / 2.0F,
@@ -601,7 +604,7 @@ public final class Island {
             if (!module.announceToggles()) {
                 continue;
             }
-            notifyText = Text.strip(candidate.getName());
+            notifyText = Text.strip(UiLanguage.moduleName(candidate));
             notifyBadge = enabled ? "ON" : "OFF";
             notifyPositive = enabled;
             hold = Math.max(0.1F, module.holdSeconds()) * 1000.0F;
@@ -814,7 +817,7 @@ public final class Island {
         if (!artist.isEmpty() && musicStyle().supports(artist)) {
             return artist;
         }
-        return "Now playing";
+        return UiLanguage.text("Now playing");
     }
 
     private void chooseContent() {
@@ -947,37 +950,44 @@ public final class Island {
         return Math.max(MIN_CONTENT, targetContentWidth()) + textInset(kind, logo) - TEXT_X;
     }
 
+    private static String displayText(int contentKind, String value) {
+        return contentKind == MUSIC || contentKind == IDLE || contentKind == TOGGLE
+                ? value : UiLanguage.text(value);
+    }
+
     private float targetContentWidth() {
+        String shownText = displayText(kind, text);
+        String shownBadge = kind == TOGGLE ? UiLanguage.text(badge) : badge;
         switch (kind) {
             case TOGGLE: {
-                float textWidth = Math.min(Typeface.LABEL_TIGHT.width(text), MAX_TEXT);
+                float textWidth = Math.min(Typeface.LABEL_TIGHT.width(shownText), MAX_TEXT);
                 if (badge.isEmpty()) {
                     return textWidth;
                 }
-                return textWidth + 6.0F + 10.0F + Typeface.CAPTION.width(badge);
+                return textWidth + 6.0F + 10.0F + Typeface.CAPTION.width(shownBadge);
             }
             case GAUGE:
-                return Math.max(54.0F, Typeface.CAPTION.width(text) + 8.0F
-                        + Typeface.LABEL_TIGHT.width(badge)) + 4.0F;
+                return Math.max(54.0F, Typeface.CAPTION.width(shownText) + 8.0F
+                        + Typeface.LABEL_TIGHT.width(shownBadge)) + 4.0F;
             case MUSIC:
-                return Math.min(musicStyle().width(text), musicTextMax()) + 6.0F + 10.0F;
+                return Math.min(musicStyle().width(shownText), musicTextMax()) + 6.0F + 10.0F;
             case VELOCITY:
             case FLY: {
-                float textWidth = Math.min(Typeface.LABEL_TIGHT.width(text), MAX_TEXT);
-                return textWidth + 6.0F + 10.0F + Typeface.CAPTION.width(badge);
+                float textWidth = Math.min(Typeface.LABEL_TIGHT.width(shownText), MAX_TEXT);
+                return textWidth + 6.0F + 10.0F + Typeface.CAPTION.width(shownBadge);
             }
             case BLINK:
-                return Math.min(Typeface.LABEL_TIGHT.width(text), MAX_TEXT) + 6.0F
-                        + Math.max(14.0F, Typeface.CAPTION.width(badge) + 4.0F);
+                return Math.min(Typeface.LABEL_TIGHT.width(shownText), MAX_TEXT) + 6.0F
+                        + Math.max(14.0F, Typeface.CAPTION.width(shownBadge) + 4.0F);
             case DEBUG: {
                 float arrowWidth = Typeface.LABEL_TIGHT.width(this.arrow);
-                return Typeface.LABEL_TIGHT.width(text) + (arrowWidth > 0.0F ? arrowWidth + 6.0F : 0.0F)
-                        + 6.0F + 10.0F + Typeface.CAPTION.width(badge);
+                return Typeface.LABEL_TIGHT.width(shownText) + (arrowWidth > 0.0F ? arrowWidth + 6.0F : 0.0F)
+                        + 6.0F + 10.0F + Typeface.CAPTION.width(shownBadge);
             }
             case ALERT:
-                return Typeface.LABEL_TIGHT.width(text) + 4.0F;
+                return Typeface.LABEL_TIGHT.width(shownText) + 4.0F;
             default:
-                return Math.min(IDLE_TEXT_WIDTH, Typeface.LABEL_TIGHT.width(text));
+                return Math.min(IDLE_TEXT_WIDTH, Typeface.LABEL_TIGHT.width(shownText));
         }
     }
 

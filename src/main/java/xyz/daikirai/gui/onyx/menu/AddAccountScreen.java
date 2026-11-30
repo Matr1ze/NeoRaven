@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+import static xyz.daikirai.client.UiLanguage.format;
 import net.minecraft.client.gui.GuiScreen;
 import xyz.daikirai.account.*;
 import xyz.daikirai.gui.onyx.Widgets;
@@ -21,7 +23,7 @@ public final class AddAccountScreen extends MenuScreen {
     }
     @Override void drawContent(Scheme s) {
         title("Add account");
-        String[] modes={"Offline","Access","Refresh","Microsoft"};
+        String[] modes={"Offline","Access","Refresh token","Microsoft"};
         ui.rounded(24,65,512,34,17,s.surfaceContainerHighest);
         for(int i=0;i<4;i++) {
             final int index=i;
@@ -32,7 +34,7 @@ public final class AddAccountScreen extends MenuScreen {
         if(mode==0) {
             Widgets.toggle(ui,s,24,204,resolve?1:0,mx>=24&&mx<62&&my>=204&&my<226,false);
             button(24,199,300,32,"",null,3,()->resolve=!resolve);
-            ui.text(Typeface.BODY,"Resolve premium UUID",74,215,s.onSurface,UI.ALIGN_LEFT);
+            ui.text(Typeface.BODY,text("Resolve premium UUID"),74,215,s.onSurface,UI.ALIGN_LEFT);
         }
         if(mode==3) {
             ui.icon("\ue7fd",280,154,32,s.primary);
@@ -58,7 +60,7 @@ public final class AddAccountScreen extends MenuScreen {
     private void added(AltAccount account) {
         try {
             AccountManager.instance().add(account);
-            ((AccountsScreen)parent).message("Added "+account.name,false); mc.displayGuiScreen(parent);
+            ((AccountsScreen)parent).message(format("Added %s",account.name),false); mc.displayGuiScreen(parent);
         } catch(IOException e) { message(e.getMessage(),true); }
     }
     private void startBrowser() {

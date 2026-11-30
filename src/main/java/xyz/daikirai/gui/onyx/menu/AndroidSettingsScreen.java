@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundCategory;
 import net.minecraft.client.gui.GuiControls;
@@ -271,10 +272,10 @@ public final class AndroidSettingsScreen extends GuiScreen {
 
     private String value(Row row) {
         if (row.kind == ACTION) {
-            return row.hint;
+            return UiLanguage.text(row.hint);
         }
         if (row.kind == LINK) {
-            return row.hint;
+            return UiLanguage.text(row.hint);
         }
         if (row.sound != null) {
             return Math.round(gs().getSoundLevel(row.sound) * 100.0F) + "%";
@@ -283,14 +284,14 @@ public final class AndroidSettingsScreen extends GuiScreen {
             // getKeyBinding() returns "Label: value"; the row already prints the label.
             String text = gs().getKeyBinding(row.option);
             int separator = text.indexOf(": ");
-            return separator > 0 ? text.substring(separator + 2) : text;
+            return UiLanguage.text(separator > 0 ? text.substring(separator + 2) : text);
         }
         float value = gs().getOptionFloatValue(row.option);
         if (row.option == GameSettings.Options.FRAMERATE_LIMIT) {
             return value >= 260.0F ? I18n.format("options.framerateLimit.max") : Math.round(value) + " fps";
         }
         if (row.option == GameSettings.Options.RENDER_DISTANCE) {
-            return Math.round(value) + " chunks";
+            return UiLanguage.format("%d chunks", Math.round(value));
         }
         if (row.option == GameSettings.Options.FOV) {
             return Math.round(value) + "\u00b0";
@@ -376,7 +377,7 @@ public final class AndroidSettingsScreen extends GuiScreen {
      * into its own rounded shape on top of the group - the Android 16 settings pattern.
      */
     private void drawRail() {
-        ui.textBaseline(Typeface.HEADLINE_LARGE, I18n.format("options.title"), railX + 4.0F, 26.0F,
+        ui.textBaseline(Typeface.HEADLINE_LARGE, UiLanguage.text("Options"), railX + 4.0F, 26.0F,
                 AndroidWallpaper.ink(), UI.ALIGN_LEFT);
         float groupHeight = ITEM_HEIGHT * CATEGORY_LABELS.length;
         ui.shadow(railX, RAIL_Y, RAIL_WIDTH, groupHeight, 24.0F, 1);
@@ -399,9 +400,9 @@ public final class AndroidSettingsScreen extends GuiScreen {
                     selected ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.12F)
                             : AndroidWallpaper.surfaceHigh());
             ui.icon(CATEGORY_ICONS[i], railX + 30.0F, y + ITEM_HEIGHT / 2.0F, 17.0F, glyph);
-            ui.text(Typeface.BODY_MEDIUM, CATEGORY_LABELS[i], railX + 54.0F, y + 20.0F,
+            ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(CATEGORY_LABELS[i]), railX + 54.0F, y + 20.0F,
                     selected ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-            ui.text(Typeface.CAPTION, CATEGORY_HINTS[i], railX + 54.0F, y + 35.0F,
+            ui.text(Typeface.CAPTION, UiLanguage.text(CATEGORY_HINTS[i]), railX + 54.0F, y + 35.0F,
                     selected ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.7F)
                             : AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
         }
@@ -410,19 +411,19 @@ public final class AndroidSettingsScreen extends GuiScreen {
         ui.rounded(railX, modsY, RAIL_WIDTH, modsHeight, 14.0F,
                 Material.withAlpha(AndroidWallpaper.ink(), modsHovered ? 0.08F : 0.04F));
         ui.icon(ICON_EXTENSION, railX + 22.0F, modsY + modsHeight / 2.0F, 16.0F, AndroidWallpaper.onSurfaceVariant());
-        ui.text(Typeface.LABEL, "Mods", railX + 40.0F, modsY + modsHeight / 2.0F,
+        ui.text(Typeface.LABEL, UiLanguage.text("Mods"), railX + 40.0F, modsY + modsHeight / 2.0F,
                 AndroidWallpaper.onSurfaceVariant(), UI.ALIGN_LEFT);
     }
 
     private void drawPane() {
         float fade = Material.clamp(paneAnim.value(), 0.0F, 1.0F);
-        ui.textBaseline(Typeface.HEADLINE_LARGE, CATEGORY_LABELS[category], cardX + 4.0F, 26.0F,
+        ui.textBaseline(Typeface.HEADLINE_LARGE, UiLanguage.text(CATEGORY_LABELS[category]), cardX + 4.0F, 26.0F,
                 AndroidWallpaper.ink(), UI.ALIGN_LEFT);
         boolean doneHovered = point(mx, my, doneX, doneY, doneWidth, doneHeight);
         ui.rounded(doneX, doneY, doneWidth, doneHeight, 15.0F,
                 doneHovered ? AndroidWallpaper.primaryContainer()
                         : Material.mix(AndroidWallpaper.card(), AndroidWallpaper.primaryContainer(), 0.55F));
-        ui.text(Typeface.LABEL, "Done", doneX + doneWidth / 2.0F, doneY + doneHeight / 2.0F,
+        ui.text(Typeface.LABEL, UiLanguage.text("Done"), doneX + doneWidth / 2.0F, doneY + doneHeight / 2.0F,
                 AndroidWallpaper.onPrimaryContainer(), UI.ALIGN_CENTER);
 
         ui.shadow(cardX, cardY, cardWidth, cardHeight, CARD_RADIUS, 2);
@@ -464,15 +465,15 @@ public final class AndroidSettingsScreen extends GuiScreen {
         }
         float left = cardX + 20.0F;
         if (row.kind == SLIDER) {
-            ui.textBaseline(Typeface.BODY_MEDIUM, row.label, left, y + 26.0F, ink, UI.ALIGN_LEFT);
+            ui.textBaseline(Typeface.BODY_MEDIUM, UiLanguage.text(row.label), left, y + 26.0F, ink, UI.ALIGN_LEFT);
             ui.textBaseline(Typeface.LABEL, value(row), cardX + cardWidth - 20.0F, y + 26.0F,
                     AndroidWallpaper.softInk(), UI.ALIGN_RIGHT);
             drawSlider(left, y + 48.0F, cardWidth - 40.0F, fraction(row), hover.value() > 0.5F || row == dragging);
             return;
         }
-        ui.textBaseline(Typeface.BODY_MEDIUM, row.label, left, y + 26.0F, ink, UI.ALIGN_LEFT);
+        ui.textBaseline(Typeface.BODY_MEDIUM, UiLanguage.text(row.label), left, y + 26.0F, ink, UI.ALIGN_LEFT);
         if (row.hint != null && row.kind != ACTION) {
-            ui.textBaseline(Typeface.CAPTION, row.hint, left, y + 42.0F, AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
+            ui.textBaseline(Typeface.CAPTION, UiLanguage.text(row.hint), left, y + 42.0F, AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
         }
         if (row.kind == SWITCH) {
             drawSwitch(cardX + cardWidth - 62.0F, y + height / 2.0F - 13.0F, enabled(row));
