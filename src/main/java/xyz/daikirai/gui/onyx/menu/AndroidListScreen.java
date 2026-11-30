@@ -1,9 +1,10 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.resources.I18n;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -234,13 +235,13 @@ public abstract class AndroidListScreen extends GuiScreen {
 
     private void drawHeader() {
         int ink = AndroidWallpaper.ink();
-        ui.textBaseline(Typeface.HEADLINE_LARGE, title(), PAD, 30.0F, ink, UI.ALIGN_LEFT);
+        ui.textBaseline(Typeface.HEADLINE_LARGE, text(title()), PAD, 30.0F, ink, UI.ALIGN_LEFT);
         ui.textBaseline(Typeface.CAPTION, caption(), PAD, 48.0F, AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
         boolean hovered = point(mx, my, doneX, doneY, doneWidth, doneHeight);
         ui.rounded(doneX, doneY, doneWidth, doneHeight, 15.0F,
                 hovered ? AndroidWallpaper.primaryContainer()
                         : Material.mix(AndroidWallpaper.card(), AndroidWallpaper.primaryContainer(), 0.55F));
-        ui.text(Typeface.LABEL, I18n.format("gui.done"), doneX + doneWidth / 2.0F, doneY + doneHeight / 2.0F,
+        ui.text(Typeface.LABEL, text("Done"), doneX + doneWidth / 2.0F, doneY + doneHeight / 2.0F,
                 AndroidWallpaper.onPrimaryContainer(), UI.ALIGN_CENTER);
     }
 
@@ -272,7 +273,7 @@ public abstract class AndroidListScreen extends GuiScreen {
         if (rowCount() == 0 && !emptyText().isEmpty()) {
             ui.icon("\ue5cc", cardX + cardWidth / 2.0F, cardY + cardHeight / 2.0F - 16.0F, 26.0F,
                     AndroidWallpaper.outlineVariant());
-            ui.text(Typeface.BODY, emptyText(), cardX + cardWidth / 2.0F, cardY + cardHeight / 2.0F + 14.0F,
+            ui.text(Typeface.BODY, text(emptyText()), cardX + cardWidth / 2.0F, cardY + cardHeight / 2.0F + 14.0F,
                     AndroidWallpaper.faintInk(), UI.ALIGN_CENTER);
         }
         drawScrollbar();
@@ -294,7 +295,7 @@ public abstract class AndroidListScreen extends GuiScreen {
         float right = DESIGN_WIDTH - PAD;
         for (int i = actions.size() - 1; i >= 0; i--) {
             Action action = actions.get(i);
-            float width = Math.max(64.0F, Typeface.LABEL.width(action.label) + 32.0F);
+            float width = Math.max(64.0F, Typeface.LABEL.width(text(action.label)) + 32.0F);
             float x = right - width;
             boolean hovered = action.enabled && point(mx, my, x, footerY, width, 30.0F);
             drawButton(action, x, footerY, width, 30.0F, hovered);
@@ -312,24 +313,24 @@ public abstract class AndroidListScreen extends GuiScreen {
                 ui.shadow(x, y, w, h, 15.0F, hovered ? 2 : 1);
                 ui.rounded(x, y, w, h, 15.0F, hovered ? Material.mix(AndroidWallpaper.primary(), AndroidWallpaper.card(), 0.12F)
                         : AndroidWallpaper.primary());
-                ui.text(Typeface.LABEL, action.label, x + w / 2.0F, y + h / 2.0F, AndroidWallpaper.onPrimary(),
+                ui.text(Typeface.LABEL, text(action.label), x + w / 2.0F, y + h / 2.0F, AndroidWallpaper.onPrimary(),
                         UI.ALIGN_CENTER);
                 break;
             case DANGER:
                 ui.rounded(x, y, w, h, 15.0F, hovered ? Material.mix(AndroidWallpaper.errorContainer(), AndroidWallpaper.errorInk(), 0.10F) : AndroidWallpaper.errorContainer());
-                ui.text(Typeface.LABEL, action.label, x + w / 2.0F, y + h / 2.0F, AndroidWallpaper.onErrorContainer(), UI.ALIGN_CENTER);
+                ui.text(Typeface.LABEL, text(action.label), x + w / 2.0F, y + h / 2.0F, AndroidWallpaper.onErrorContainer(), UI.ALIGN_CENTER);
                 break;
             case TEXT:
                 if (hovered) {
                     ui.rounded(x, y, w, h, 15.0F, Material.withAlpha(AndroidWallpaper.primary(), 0.08F));
                 }
-                ui.text(Typeface.LABEL, action.label, x + w / 2.0F, y + h / 2.0F, AndroidWallpaper.primary(),
+                ui.text(Typeface.LABEL, text(action.label), x + w / 2.0F, y + h / 2.0F, AndroidWallpaper.primary(),
                         UI.ALIGN_CENTER);
                 break;
             default:
                 ui.rounded(x, y, w, h, 15.0F, hovered ? Material.mix(AndroidWallpaper.primaryContainer(), ink, 0.06F)
                         : AndroidWallpaper.primaryContainer());
-                ui.text(Typeface.LABEL, action.label, x + w / 2.0F, y + h / 2.0F,
+                ui.text(Typeface.LABEL, text(action.label), x + w / 2.0F, y + h / 2.0F,
                         AndroidWallpaper.onPrimaryContainer(), UI.ALIGN_CENTER);
                 break;
         }
@@ -343,9 +344,9 @@ public abstract class AndroidListScreen extends GuiScreen {
     // ------------------------------------------------------------------ //
 
     protected void confirm(String title, String message, String label, Runnable action) {
-        confirmTitle = title;
+        confirmTitle = text(title);
         confirmMessage = message;
-        confirmLabel = label;
+        confirmLabel = text(label);
         confirmAction = action;
     }
 
@@ -378,7 +379,7 @@ public abstract class AndroidListScreen extends GuiScreen {
         ui.rounded(x, y, confirmW, 30.0F, 15.0F, AndroidWallpaper.errorContainer());
         ui.text(Typeface.LABEL, confirmLabel, x + confirmW / 2.0F, y + 15.0F, AndroidWallpaper.onErrorContainer(), UI.ALIGN_CENTER);
         ui.rounded(x - 8.0F - cancelW, y, cancelW, 30.0F, 15.0F, AndroidWallpaper.surfaceHigh());
-        ui.text(Typeface.LABEL, I18n.format("gui.cancel"), x - 8.0F - cancelW / 2.0F, y + 15.0F,
+        ui.text(Typeface.LABEL, text("Cancel"), x - 8.0F - cancelW / 2.0F, y + 15.0F,
                 AndroidWallpaper.ink(), UI.ALIGN_CENTER);
         ui.pop();
         ui.end();
@@ -447,7 +448,7 @@ public abstract class AndroidListScreen extends GuiScreen {
         float right = DESIGN_WIDTH - PAD;
         for (int i = actions.size() - 1; i >= 0; i--) {
             Action action = actions.get(i);
-            float width = Math.max(64.0F, Typeface.LABEL.width(action.label) + 32.0F);
+            float width = Math.max(64.0F, Typeface.LABEL.width(text(action.label)) + 32.0F);
             float left = right - width;
             if (action.enabled && point(x, y, left, footerY, width, 30.0F)) {
                 return i;
@@ -597,7 +598,7 @@ public abstract class AndroidListScreen extends GuiScreen {
         float right = DESIGN_WIDTH - PAD;
         for (int i = actions.size() - 1; i >= 0; i--) {
             Action action = actions.get(i);
-            float width = Math.max(64.0F, Typeface.LABEL.width(action.label) + 32.0F);
+            float width = Math.max(64.0F, Typeface.LABEL.width(text(action.label)) + 32.0F);
             float left = right - width;
             if (action.label.equals(label)) {
                 return new float[]{left + width / 2.0F, footerY + 15.0F};
