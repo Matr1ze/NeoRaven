@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.hud;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
@@ -251,9 +252,9 @@ public final class SamsaraIsland {
                 continue;
             }
             // Upstream splits camelCase names ("AutoRodNew" -> "Auto Rod New").
-            String label = Text.strip(candidate.getName()).replaceAll("(?<=[a-z])(?=[A-Z])", " ");
-            post("module:" + candidate.getName(), "Module Toggled", label + " has been ",
-                    enabled ? "Enabled" : "Disabled", Icon.TOGGLE, enabled, 0.0F, duration);
+            String label = Text.strip(UiLanguage.moduleName(candidate)).replaceAll("(?<=[a-z])(?=[A-Z])", " ");
+            post("module:" + candidate.getName(), UiLanguage.text("Module Toggled"), UiLanguage.format("%s has been ", label),
+                    UiLanguage.text(enabled ? "Enabled" : "Disabled"), Icon.TOGGLE, enabled, 0.0F, duration);
         }
     }
 
@@ -267,11 +268,11 @@ public final class SamsaraIsland {
                 it.remove();
             }
         }
-        post("scaffold", "Scaffold Toggled", detail, "", Icon.SCAFFOLD, true, progress, NOTICE_LIVE_MS);
+        post("scaffold", UiLanguage.text("Scaffold Toggled"), detail, "", Icon.SCAFFOLD, true, progress, NOTICE_LIVE_MS);
     }
 
     private void postBreaking(String blockName, float progress) {
-        String title = "Breaking " + blockName;
+        String title = UiLanguage.format("Breaking %s", blockName);
         for (Iterator<Notice> it = notices.iterator(); it.hasNext(); ) {
             Notice notice = it.next();
             // A new block retargets the same shell without carrying the old block's width.
@@ -279,7 +280,7 @@ public final class SamsaraIsland {
                 it.remove();
             }
         }
-        post("bed-aura", title, "Break Progress: " + Math.round(progress * 100.0F) + "%", "",
+        post("bed-aura", title, UiLanguage.format("Break Progress: %d%%", Math.round(progress * 100.0F)), "",
                 Icon.BREAKING, true, progress, NOTICE_LIVE_MS);
     }
 
@@ -341,7 +342,7 @@ public final class SamsaraIsland {
                     : progressPanel ? SCAFFOLD_HEIGHT : ROW_HEIGHT;
             rows.add(new Row(notice, occupied, fullHeight, notice.toggle.value(now)));
             float textWidth = notice.icon == Icon.BREAKING
-                    ? Math.max(DETAIL_FONT.width(notice.title), STATUS_FONT.width("Break Progress: 100%"))
+                    ? Math.max(DETAIL_FONT.width(notice.title), STATUS_FONT.width(UiLanguage.format("Break Progress: %d%%", 100)))
                     : Math.max(TITLE_FONT.width(notice.title), DETAIL_FONT.width(notice.detail)
                     + DETAIL_FONT.width(notice.status)
                     + (notice.status.isEmpty() ? 0.0F : DETAIL_FONT.width("!")));
@@ -397,11 +398,11 @@ public final class SamsaraIsland {
         x = mark(x, accent);
         x = label(x, clientName, accent);
         boolean singleplayer = server == null;
-        String connection = singleplayer ? "singleplayer" : server;
+        String connection = singleplayer ? UiLanguage.text("Singleplayer") : server;
         float fixed = INSET + RIGHT_INSET + 4.0F * (ICON_SIZE + ICON_GAP)
                 + 3.0F * (2.0F + STATUS_FONT.width("  \u00b7  ")) + STATUS_FONT.width(clientName)
                 + STATUS_FONT.width(Math.max(0, fps) + " fps")
-                + (singleplayer ? 0.0F : STATUS_FONT.width(pingText() + " to "));
+                + (singleplayer ? 0.0F : STATUS_FONT.width(pingText() + UiLanguage.text(" to ")));
         float remaining = Math.max(0.0F, available - fixed);
         float userWidth = STATUS_FONT.width(username);
         float connectionWidth = STATUS_FONT.width(connection);
@@ -417,7 +418,7 @@ public final class SamsaraIsland {
         x = icon(x, LINK_ICON, singleplayer ? FOREGROUND : pingColor());
         if (!singleplayer) {
             x = numberLabel(x, pingText(), pingColor(), "ping");
-            x = label(x, " to ", FOREGROUND);
+            x = label(x, UiLanguage.text(" to "), FOREGROUND);
         }
         x = label(x, connection, FOREGROUND);
         x = separator(x);

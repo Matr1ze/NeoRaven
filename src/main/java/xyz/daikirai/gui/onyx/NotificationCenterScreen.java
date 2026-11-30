@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.module.ClickGuiModule;
 
 import net.minecraft.client.gui.GuiChat;
@@ -310,7 +311,7 @@ public final class NotificationCenterScreen extends GuiScreen {
         updateCards(records, dt);
         if (noticePresence.value() < 0.001F) return;
         ui.alphaPush(noticePresence.value());
-        ui.text(MusicTypeface.HEADLINE, "通知中心", left + 3, listY - 19, pageInk, UI.ALIGN_LEFT);
+        ui.text(MusicTypeface.HEADLINE, UiLanguage.isChinese() ? "通知中心" : "Notifications", left + 3, listY - 19, pageInk, UI.ALIGN_LEFT);
         if (!records.isEmpty()) {
             ui.text(Typeface.MICRO, Integer.toString(records.size()), left + 75, listY - 19, pageSoft, UI.ALIGN_LEFT);
             ui.circle(left + CARD_W - 12, listY - 20, 11, Material.withAlpha(pageInk, 0.12F));
@@ -388,7 +389,7 @@ public final class NotificationCenterScreen extends GuiScreen {
 
     private static String age(long time) {
         long seconds = Math.max(0, System.currentTimeMillis() - time) / 1000;
-        return seconds < 60 ? "刚刚" : seconds < 3600 ? seconds / 60 + "分钟前" : CLOCK.format(new Date(time));
+        return seconds < 60 ? UiLanguage.text("Just now") : seconds < 3600 ? UiLanguage.format("%d min ago", seconds / 60) : CLOCK.format(new Date(time));
     }
     private void clampScroll(int count) {
         scrolling.clampTo(Math.max(0, contentHeight(count) - listHeight));

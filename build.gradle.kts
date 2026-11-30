@@ -66,3 +66,11 @@ tasks.jar {
 }
 
 tasks.named<org.gradle.jvm.tasks.Jar>("remapJar") { archiveFileName.set("RavenB4.jar") }
+
+val localizationCheck by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("xyz.daikirai.client.UiLanguageCheck")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(8)) })
+}
+tasks.check { dependsOn(localizationCheck) }

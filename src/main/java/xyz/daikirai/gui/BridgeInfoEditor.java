@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.module.minigames.BridgeInfoModule;
 import xyz.daikirai.util.RenderUtils;
 import net.minecraft.client.gui.FontRenderer;
@@ -25,7 +26,7 @@ public class BridgeInfoEditor extends HudEditor {
     @Override
     public void initGui() {
         super.initGui();
-        this.resetButton = new GuiButtonExt(1, this.width - 90, 5, 85, 20, "Reset position");
+        this.resetButton = new GuiButtonExt(1, this.width - 90, 5, 85, 20, UiLanguage.text("Reset position"));
         this.buttonList.add(this.resetButton);
         this.x = BridgeInfoModule.posX;
         this.y = BridgeInfoModule.posY;
@@ -48,7 +49,7 @@ public class BridgeInfoEditor extends HudEditor {
         BridgeInfoModule.posY = y;
         int tx = RenderUtils.scaledWidth / 2 - 84;
         int ty = RenderUtils.scaledHeight / 2 - 20;
-        InfoHudEditor.rainbowText(HELP, '-', tx, ty, 2L, 0L, true, this.mc.fontRendererObj);
+        InfoHudEditor.rainbowText(UiLanguage.text(HELP), '-', tx, ty, 2L, 0L, true, this.mc.fontRendererObj);
     }
 
     @Override
@@ -80,7 +81,7 @@ public class BridgeInfoEditor extends HudEditor {
     private void drawExample(FontRenderer fr, String s) {
         int x = this.left;
         int y = this.top;
-        for (String line : s.split("-")) {
+        for (String line : UiLanguage.text(s).split("-")) {
             fr.drawString(line, (float) x, (float) y, BridgeInfoModule.COLOR, true);
             y += fr.FONT_HEIGHT + 2;
         }

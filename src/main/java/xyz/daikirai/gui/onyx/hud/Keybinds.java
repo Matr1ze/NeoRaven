@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.hud;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
@@ -241,7 +242,7 @@ public final class Keybinds {
         ui.rounded(RETRO_PAD, iconY, RETRO_ICON, RETRO_ICON, 4.0F, scheme.primaryContainer);
         ui.icon(KEYBOARD_ICON, RETRO_PAD + RETRO_ICON / 2.0F, iconY + RETRO_ICON / 2.0F,
                 12.0F, scheme.onPrimaryContainer);
-        ui.text(RETRO_TITLE, "Keybinds", RETRO_PAD + RETRO_ICON + 9.0F,
+        ui.text(RETRO_TITLE, UiLanguage.text("Keybinds"), RETRO_PAD + RETRO_ICON + 9.0F,
                 headerY + RETRO_HEADER / 2.0F, Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
 
         float dividerY = RETRO_PAD + RETRO_HEADER + 1.0F;
@@ -276,7 +277,7 @@ public final class Keybinds {
                     scheme.onPrimaryContainer, UI.ALIGN_CENTER);
             ui.pop();
 
-            String name = ui.truncate(RETRO_NAME, entry.name, Math.min(RETRO_NAME_MAX, nameMax));
+            String name = ui.truncate(RETRO_NAME, Text.strip(UiLanguage.moduleName(entry.module)), Math.min(RETRO_NAME_MAX, nameMax));
             ui.text(RETRO_NAME, name, nameX, RETRO_KEY / 2.0F,
                     Theme.hudText(scheme.primary, entry.module.isEnabled() ? scheme.onSurface : scheme.onSurfaceVariant),
                     UI.ALIGN_LEFT);
@@ -296,7 +297,7 @@ public final class Keybinds {
                 scheme.onPrimaryContainer);
 
         float titleX = PAD + HEADER_ICON + HEADER_TITLE_GAP;
-        ui.text(Typeface.HEADLINE, "Keybinds", titleX, top + HEADER / 2.0F,
+        ui.text(Typeface.HEADLINE, UiLanguage.text("Keybinds"), titleX, top + HEADER / 2.0F,
                 Theme.hudText(scheme.primary, scheme.onSurface),
                 UI.ALIGN_LEFT);
 
@@ -384,7 +385,7 @@ public final class Keybinds {
         float nameX = ROW_PAD + keycapWidth + KEYCAP_NAME_GAP;
         float chipX = width - ROW_PAD - (CHIP_WIDTH + CHIP_MORPH);
         float available = Math.max(0.0F, chipX - 6.0F - nameX) + 1.0F;
-        String name = ui.truncate(Typeface.BODY_MEDIUM, entry.name, Math.min(NAME_MAX_WIDTH, available));
+        String name = ui.truncate(Typeface.BODY_MEDIUM, Text.strip(UiLanguage.moduleName(entry.module)), Math.min(NAME_MAX_WIDTH, available));
         ui.text(Typeface.BODY_MEDIUM, name, nameX, ROW_HEIGHT / 2.0F,
                 Material.mix(Theme.hudText(scheme.primary, scheme.onSurfaceVariant),
                         Theme.hudText(scheme.onPrimaryContainer, scheme.onSurface), t), UI.ALIGN_LEFT);
@@ -408,13 +409,13 @@ public final class Keybinds {
 
         if (t < 0.999F) {
             ui.alphaPush(1.0F - t);
-            ui.text(Typeface.MICRO, "OFF", chipX + chipWidth / 2.0F, chipY + CHIP_HEIGHT / 2.0F,
+            ui.text(Typeface.MICRO, UiLanguage.text("OFF"), chipX + chipWidth / 2.0F, chipY + CHIP_HEIGHT / 2.0F,
                     textColor, UI.ALIGN_CENTER);
             ui.alphaPop();
         }
         if (t > 0.001F) {
             ui.alphaPush(t);
-            ui.text(Typeface.MICRO, "ON", chipX + chipWidth / 2.0F, chipY + CHIP_HEIGHT / 2.0F,
+            ui.text(Typeface.MICRO, UiLanguage.text("ON"), chipX + chipWidth / 2.0F, chipY + CHIP_HEIGHT / 2.0F,
                     textColor, UI.ALIGN_CENTER);
             ui.alphaPop();
         }
@@ -516,7 +517,7 @@ public final class Keybinds {
                 continue;
             }
             width = Math.max(width, Math.min(retro ? RETRO_NAME_MAX : NAME_MAX_WIDTH,
-                    (retro ? RETRO_NAME : Typeface.BODY_MEDIUM).width(entry.name)));
+                    (retro ? RETRO_NAME : Typeface.BODY_MEDIUM).width(Text.strip(UiLanguage.moduleName(entry.module)))));
         }
         // A pixel of slack keeps the widest name from being ellipsised by a rounding difference.
         return width + 2.0F;
@@ -525,13 +526,13 @@ public final class Keybinds {
     private float cardWidth(KeybindsModule module, float keycapWidth, float nameWidth, boolean retro) {
         if (retro) {
             float rows = RETRO_PAD * 2.0F + keycapWidth + RETRO_TEXT_GAP + nameWidth;
-            float header = RETRO_PAD * 2.0F + RETRO_ICON + 9.0F + RETRO_TITLE.width("Keybinds");
+            float header = RETRO_PAD * 2.0F + RETRO_ICON + 9.0F + RETRO_TITLE.width(UiLanguage.text("Keybinds"));
             return Math.max(RETRO_PAD * 2.0F + keycapWidth + RETRO_TEXT_GAP + 36.0F,
                     Math.max(rows, header));
         }
         float rows = PAD * 2.0F + ROW_PAD * 2.0F + keycapWidth + KEYCAP_NAME_GAP + nameWidth
                 + 6.0F + CHIP_WIDTH + CHIP_MORPH;
-        float title = Typeface.HEADLINE.width("Keybinds");
+        float title = Typeface.HEADLINE.width(UiLanguage.text("Keybinds"));
         float header = PAD * 2.0F + HEADER_ICON + HEADER_TITLE_GAP + title;
         if (module.showCount()) {
             header += 10.0F + Typeface.MICRO.width(entries.size() + "/" + entries.size()) + 14.0F + 8.0F;

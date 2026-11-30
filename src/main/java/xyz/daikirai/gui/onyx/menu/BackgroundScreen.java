@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.ResourceLocation;
@@ -118,13 +119,13 @@ final class BackgroundScreen extends MenuScreen {
         boolean hovered = rowHit(y, mx, my) && (openDropdown == null || !openDropdown.popupHit(mx, my));
         ui.rounded(LEFT, y, WIDTH, ROW_H, 14.0F,
                 Material.mix(s.surfaceContainerHighest, s.onSurface, hovered ? 0.08F : 0.0F));
-        ui.text(Typeface.BODY_MEDIUM, label, LEFT + 18.0F, y + ROW_H / 2.0F, s.onSurface, UI.ALIGN_LEFT);
+        ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(label), LEFT + 18.0F, y + ROW_H / 2.0F, s.onSurface, UI.ALIGN_LEFT);
     }
 
     private void drawDropdown(Scheme s, Dropdown dropdown, String summary) {
         drawRow(s, dropdown.y, dropdown.label);
         float centerY = dropdown.y + ROW_H / 2.0F;
-        ui.text(Typeface.BODY_MEDIUM, summary, LEFT + WIDTH - 44.0F, centerY, s.primary, UI.ALIGN_RIGHT);
+        ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(summary), LEFT + WIDTH - 44.0F, centerY, s.primary, UI.ALIGN_RIGHT);
         ui.icon(Icons.EXPAND_MORE, LEFT + WIDTH - 22.0F, centerY, 16.0F,
                 openDropdown == dropdown ? s.primary : s.onSurfaceVariant);
     }
@@ -148,7 +149,7 @@ final class BackgroundScreen extends MenuScreen {
     }
 
     private void caption(Scheme s, float y, String caption) {
-        ui.text(Typeface.CAPTION, caption, LEFT + 150.0F, y + ROW_H / 2.0F, s.onSurfaceVariant, UI.ALIGN_LEFT);
+        ui.text(Typeface.CAPTION, UiLanguage.text(caption), LEFT + 150.0F, y + ROW_H / 2.0F, s.onSurfaceVariant, UI.ALIGN_LEFT);
     }
 
     private void drawClockGlyph(Scheme s, float cx, float cy, float radius, boolean analog) {

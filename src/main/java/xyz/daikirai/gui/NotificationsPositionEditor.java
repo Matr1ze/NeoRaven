@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.hud.Notifications;
@@ -16,7 +17,7 @@ import java.util.Locale;
  * Drag editor for the Material notification stack.
  *
  * <p>The card follows the watermark's interaction model: drag it in game while chat is open, or
- * open this screen from the module's "Edit position" button. The position is stored as screen
+ * open this screen from the module's UiLanguage.text("Edit position") button. The position is stored as screen
  * percentages, so it survives resolution changes.</p>
  *
  * <p>The mouse wheel resizes the card here (the same 0.05 step the "Scale" setting uses), which
@@ -50,16 +51,16 @@ public final class NotificationsPositionEditor extends GuiScreen {
         Scheme scheme = Theme.scheme();
         ui.begin();
         try {
-            ui.text(Typeface.HEADLINE, "Notifications position", this.width / 2.0F, 26.0F,
+            ui.text(Typeface.HEADLINE, UiLanguage.text("Notifications position"), this.width / 2.0F, 26.0F,
                     scheme.onSurface, UI.ALIGN_CENTER);
-            ui.text(Typeface.BODY, "Drag to move  ·  Scroll to resize  ·  Esc when done",
+            ui.text(Typeface.BODY, UiLanguage.text("Drag to move  ·  Scroll to resize  ·  Esc when done"),
                     this.width / 2.0F, 46.0F, scheme.onSurfaceVariant, UI.ALIGN_CENTER);
 
-            String position = "Position " + Math.round(module.positionX()) + "% / "
+            String position = (UiLanguage.text("Position") + " ") + Math.round(module.positionX()) + "% / "
                     + Math.round(module.positionY()) + "%"
-                    + "   ·   Size " + String.format(Locale.ROOT, "%.2fx", module.scale());
+                    + ("   ·   " + UiLanguage.text("Size") + " ") + String.format(Locale.ROOT, "%.2fx", module.scale());
             float boxWidth = Math.max(Typeface.BODY.width(position) + 40.0F,
-                    Typeface.BODY.width("Drag to move  ·  Scroll to resize  ·  Esc when done") + 40.0F);
+                    Typeface.BODY.width(UiLanguage.text("Drag to move  ·  Scroll to resize  ·  Esc when done")) + 40.0F);
             ui.rounded(this.width / 2.0F - boxWidth / 2.0F, this.height - 46.0F, boxWidth, 26.0F, 13.0F,
                     scheme.surfaceContainerHigh);
             ui.text(Typeface.BODY, position, this.width / 2.0F, this.height - 33.0F,

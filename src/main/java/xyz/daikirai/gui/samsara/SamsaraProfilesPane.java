@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.samsara;
 
+import xyz.daikirai.client.UiLanguage;
 import org.lwjgl.input.Keyboard;
 import xyz.daikirai.client.ClientConfig;
 import xyz.daikirai.client.Profile;
@@ -59,7 +60,7 @@ final class SamsaraProfilesPane {
         if (Blur.ready()) ui.frost(x, y, w, h, 10.0F, palette.body | 0xFF000000, 0.76F);
         else ui.rounded(x, y, w, h, 10.0F, palette.body);
 
-        ui.text(Typeface.LABEL, ui.truncate(Typeface.LABEL, "Profiles", w - newButtonWidth() - 2 * PAD - 6),
+        ui.text(Typeface.LABEL, ui.truncate(Typeface.LABEL, UiLanguage.text("Profiles"), w - newButtonWidth() - 2 * PAD - 6),
                 x + PAD, y + 13.0F, palette.text, UI.ALIGN_LEFT);
         drawButton(ui, newButtonX(), y + 5.0F, newButtonWidth(), "New", true, true,
                 mouseX, mouseY, palette);
@@ -83,14 +84,14 @@ final class SamsaraProfilesPane {
         drawButton(ui, x + w - PAD - actionWidth, buttonY, actionWidth, "Save", canSave(), false,
                 mouseX, mouseY, palette);
         if (System.currentTimeMillis() < statusUntil) {
-            ui.text(Typeface.MICRO, ui.truncate(Typeface.MICRO, status, w - 2 * PAD),
+            ui.text(Typeface.MICRO, ui.truncate(Typeface.MICRO, UiLanguage.text(status), w - 2 * PAD),
                     x + PAD, buttonY + BUTTON_H + 9.0F, palette.muted, UI.ALIGN_LEFT);
         }
     }
 
     private void drawRows(UI ui, float mouseX, float mouseY, Palette palette) {
         if (profiles.isEmpty()) {
-            ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, "No saved profiles", w - 2 * PAD - 8),
+            ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, UiLanguage.text("No saved profiles"), w - 2 * PAD - 8),
                     x + PAD + 4.0F, listY + ROW_H / 2.0F, palette.muted, UI.ALIGN_LEFT);
             return;
         }
@@ -122,7 +123,7 @@ final class SamsaraProfilesPane {
         float iconWidth = addIcon && width >= 35.0F ? 10.0F : 0.0F;
         int color = enabled ? palette.text : Material.withAlpha(palette.muted, 0.55F);
         if (iconWidth > 0) ui.icon(Icons.ADD, left + 8.0F, top + BUTTON_H / 2.0F, 10.0F, palette.accent);
-        ui.text(Typeface.MICRO, ui.truncate(Typeface.MICRO, label, width - iconWidth - 4.0F),
+        ui.text(Typeface.MICRO, ui.truncate(Typeface.MICRO, UiLanguage.text(label), width - iconWidth - 4.0F),
                 left + (width + iconWidth) / 2.0F, top + BUTTON_H / 2.0F, color, UI.ALIGN_CENTER);
     }
 
@@ -229,7 +230,7 @@ final class SamsaraProfilesPane {
         selected = Profiles.current;
         focused = true;
         showSelected();
-        setStatus("Created " + name);
+        setStatus(UiLanguage.format("Created %s", name));
     }
 
     private void showSelected() {
