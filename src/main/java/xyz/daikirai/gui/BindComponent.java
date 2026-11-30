@@ -85,11 +85,11 @@ public class BindComponent extends Component {
         GL11.glScaled(0.5, 0.5, 0.5);
         String key = null;
         if (this.cannotBind) {
-            s = "Module cannot be bound.";
+            s = xyz.daikirai.client.UiLanguage.text("Module cannot be bound.");
         } else if (this.isBinding) {
-            s = "Press a key" + RenderUtils.dots(300L);
+            s = xyz.daikirai.client.UiLanguage.text("Press a key") + RenderUtils.dots(300L);
         } else {
-            s = "Current bind: ";
+            s = xyz.daikirai.client.UiLanguage.text("Current bind: ");
             key = keyName(this.mod.getKeycode());
         }
         this.drawText(s, key);

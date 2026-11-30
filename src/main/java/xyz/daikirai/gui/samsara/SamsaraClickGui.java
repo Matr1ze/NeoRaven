@@ -598,7 +598,7 @@ public final class SamsaraClickGui extends GuiScreen implements VisualPreview.Ow
                 chevron(x + pane.w - PAD - 3, y + 26, menuSetting == setting, p.text);
             } else {
                 text(settingLabel(setting.getName()), x + PAD, y + 7, room * 0.66F, p.text);
-                value(setting.getDisplay(false), x + pane.w - PAD, y + 7, room * 0.34F, p.text);
+                value(xyz.daikirai.client.UiLanguage.text(setting.getDisplay(false)), x + pane.w - PAD, y + 7, room * 0.34F, p.text);
                 double range = setting.getMax() - setting.getMin();
                 float fraction = range <= 0 ? 0 : clamp((float) ((setting.getInput() - setting.getMin()) / range), 0, 1);
                 ui.rounded(x + PAD, y + 15, room, 2.5F, 1.25F, p.track);
@@ -1062,9 +1062,9 @@ public final class SamsaraClickGui extends GuiScreen implements VisualPreview.Ow
         return Icons.label(Category.valueOf(GROUPS[group].toLowerCase(Locale.ROOT)));
     }
 
-    private static String moduleLabel(Module module) { return module.getName(); }
-    private static String settingLabel(String value) { return value; }
-    private static String label(String value) { return value; }
+    private static String moduleLabel(Module module) { return xyz.daikirai.client.UiLanguage.moduleName(module); }
+    private static String settingLabel(String value) { return xyz.daikirai.client.UiLanguage.text(value); }
+    private static String label(String value) { return xyz.daikirai.client.UiLanguage.text(value); }
 
     private static boolean inside(float x, float y, float left, float top, float w, float h) {
         return x >= left && y >= top && x < left + w && y < top + h;

@@ -19,7 +19,7 @@ public class DescriptionComponent extends Component {
     public void render(int mouseX, int mouseY) {
         GL11.glPushMatrix();
         GL11.glScaled(0.5, 0.5, 0.5);
-        mc.fontRendererObj.drawString(this.desc.getDesc(), (this.p.categoryComponent.getX() + 4.0f) * 2.0f,
+        mc.fontRendererObj.drawString(xyz.daikirai.client.UiLanguage.text(this.desc.getDesc()), (this.p.categoryComponent.getX() + 4.0f) * 2.0f,
                 (this.p.categoryComponent.getY() + this.o + 4.0f) * 2.0f, Theme.SKY.getRGB(0.0), true);
         GL11.glPopMatrix();
     }

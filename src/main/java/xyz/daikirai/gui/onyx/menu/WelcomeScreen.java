@@ -12,7 +12,6 @@ import xyz.daikirai.client.FontPreference;
 import xyz.daikirai.gui.onyx.Icons;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
-import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
 
@@ -37,11 +36,10 @@ import xyz.daikirai.gui.onyx.render.UI;
  * {@code docs/welcome-screen-handoff.md}). What that pass must keep:</p>
  *
  * <ul>
- *   <li>the entry point — {@link FirstRun} swaps this screen in over the title screen, so all three
- *       title-screen styles are covered;</li>
+ *   <li>the entry point routes the initial title-screen request here before any menu is drawn;</li>
  *   <li>a reachable path to {@link FontSelectScreen};</li>
  *   <li>finishing with {@link FirstRun#dismissed()} before showing
- *       {@code MenuStyle.current().screen()}, or the screen reopens on the next tick;</li>
+ *       {@code MenuStyle.current().screen()}, or the menu request routes back into setup;</li>
  *   <li>{@link #doesGuiPauseGame()} staying {@code false}, and the 640x396 design space so the two
  *       screens keep sharing one scale/offset convention.</li>
  * </ul>
@@ -95,8 +93,9 @@ public final class WelcomeScreen extends GuiScreen {
     private float my;
     private float dt;
     private long lastFrame;
-    private long shownAt;
     private float angle;
+    private String appliedLanguage;
+    private boolean firstFrame = true;
 
     // Palette, resolved once per frame from the accent.
     private int background;
@@ -126,12 +125,12 @@ public final class WelcomeScreen extends GuiScreen {
 
     @Override
     public void initGui() {
+        syncLanguage();
         this.scale = fitScale();
         // Offsets are kept in design units, exactly like MenuScreen, so input inverts the same matrix.
         this.ox = (width / scale - DESIGN_WIDTH) / 2.0F;
         this.oy = (height / scale - DESIGN_HEIGHT) / 2.0F;
         this.lastFrame = 0L;
-        this.shownAt = System.currentTimeMillis();
         this.angle = 0.0F;
     }
 
@@ -157,11 +156,16 @@ public final class WelcomeScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        if (firstFrame) {
+            firstFrame = false;
+            System.out.println("[NeoRaven] First-run setup visible: "
+                    + xyz.daikirai.client.UiLanguage.current() + ", " + FontPreference.current());
+        }
         tickFrame();
         this.mx = mouseX / scale - ox;
         this.my = mouseY / scale - oy;
-        float appear = Ease.EMPHASIZED.get(Material.clamp(
-                (System.currentTimeMillis() - shownAt) / 620.0F, 0.0F, 1.0F));
+        // Setup controls are visible immediately, including when returning from language/font.
+        float appear = 1.0F;
 
         ui.begin();
         try {
@@ -242,12 +246,12 @@ public final class WelcomeScreen extends GuiScreen {
 
     private void drawText(float appear) {
         float slide = (1.0F - appear) * 14.0F;
-        ui.text(HEADLINE, "Welcome to your", TEXT_LEFT, HEADLINE_Y + slide, ink, UI.ALIGN_LEFT);
+        ui.text(HEADLINE, xyz.daikirai.client.UiLanguage.isChinese() ? "欢迎使用" : "Welcome to your", TEXT_LEFT, HEADLINE_Y + slide, ink, UI.ALIGN_LEFT);
         ui.text(HEADLINE, "NeoRaven", TEXT_LEFT, HEADLINE_Y + HEADLINE_LINE + slide, ink,
                 UI.ALIGN_LEFT);
 
         drawRow(0, ROW_LANGUAGE + slide, "\ue894", languageLabel(), false);
-        drawRow(1, ROW_ACCESSIBILITY + slide, "\ue853", "Accessibility", true);
+        drawRow(1, ROW_ACCESSIBILITY + slide, "\ue853", xyz.daikirai.client.UiLanguage.text("Accessibility"), true);
         drawRow(2, ROW_FONT + slide, "\ue8d2", fontLabel(), true);
         drawButton(slide);
     }
@@ -259,7 +263,8 @@ public final class WelcomeScreen extends GuiScreen {
      */
     private String fontLabel() {
         FontPreference.Face face = FontPreference.current();
-        return face == FontPreference.Face.MISANS ? "字体 · MiSans" : "字体 · Google Sans · MiSans";
+        return (xyz.daikirai.client.UiLanguage.isChinese() ? "字体 · " : "Font · ")
+                + (face == FontPreference.Face.MISANS ? "MiSans" : "Google Sans · MiSans");
     }
 
     private void drawRow(int index, float y, String glyph, String label, boolean chevron) {
@@ -286,7 +291,7 @@ public final class WelcomeScreen extends GuiScreen {
     }
 
     private void drawButton(float slide) {
-        String label = "Get started";
+        String label = xyz.daikirai.client.UiLanguage.isChinese() ? "开始使用" : "Get started";
         float textWidth = BUTTON_LABEL.width(label);
         float buttonWidth = Math.max(86.0F, textWidth + 32.0F);
         float buttonHeight = 28.0F;
@@ -326,7 +331,7 @@ public final class WelcomeScreen extends GuiScreen {
     }
 
     private boolean buttonHit() {
-        String label = "Get started";
+        String label = xyz.daikirai.client.UiLanguage.isChinese() ? "开始使用" : "Get started";
         float buttonWidth = Math.max(86.0F, BUTTON_LABEL.width(label) + 32.0F);
         return mouseOver(BUTTON_RIGHT - buttonWidth, BUTTON_Y, buttonWidth, 28.0F);
     }
@@ -362,6 +367,19 @@ public final class WelcomeScreen extends GuiScreen {
             // The picker returns here, so "Get started" stays the only way out of the flow.
             mc.displayGuiScreen(new FontSelectScreen(this));
         }
+    }
+
+    /** Re-entering from GuiLanguage applies both text and face before the first frame. */
+    private void syncLanguage() {
+        String code = mc.getLanguageManager().getCurrentLanguage().getLanguageCode();
+        if (code.equals(appliedLanguage)) return;
+        appliedLanguage = code;
+        xyz.daikirai.client.UiLanguage.Language language = code.startsWith("zh")
+                ? xyz.daikirai.client.UiLanguage.Language.CHINESE
+                : xyz.daikirai.client.UiLanguage.Language.ENGLISH;
+        xyz.daikirai.client.UiLanguage.select(language);
+        FontPreference.select(language == xyz.daikirai.client.UiLanguage.Language.CHINESE
+                ? FontPreference.Face.MISANS : FontPreference.Face.AUTO);
     }
 
     @Override

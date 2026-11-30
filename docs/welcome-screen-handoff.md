@@ -13,8 +13,9 @@ FMLInitializationEvent
        ├─ FontPreference.load()     // 在第一帧光栅化字形之前读到用户选过的字体
        └─ ClientConfig.load()       // 这一步会创建 keystrokes/ 目录
 
-每个 client tick（FirstRun.onTick）
-  └─ 若 pending() 且当前界面是 GuiMainMenu → displayGuiScreen(new WelcomeScreen())
+GuiOpenEvent（ClickGuiMod.onGuiOpen）
+  └─ 若 pending() 且请求 GuiMainMenu → 将 event.gui 设为 WelcomeScreen 后直接返回
+     在主菜单初始化与绘制前完成路由，不等待 client tick
 
 WelcomeScreen
   ├─ 语言行      → GuiLanguage
@@ -31,8 +32,8 @@ WelcomeScreen
 
 ### 规则
 
-固定不开放配置：**中文一律 MiSans，英文/数字一律 Google Sans Flex**。
-用户选的只是"谁领跑一段文字"：
+欢迎页切换语言时同步客户端文案与默认字体：中文使用 MiSans，英文使用 Google Sans Flex。
+用户仍可从字体行手动覆盖；返回欢迎页时，语言未改变就保留手动字体选择：
 
 | 选项 | id | 含义 |
 |---|---|---|
@@ -43,7 +44,7 @@ WelcomeScreen
 
 | 文件 | 职责 |
 |---|---|
-| `client/FontPreference.java` | 枚举、读写 `keystrokes/ui-font.txt`、切换时让字型缓存失效 |
+| `client/FontPreference.java` | 枚举、读写 `keystrokes/ui-font.txt`、切换时复用已加载字体 |
 | `gui/onyx/menu/FontSelectScreen.java` | 选择界面（两个选项卡片 + 实时预览 + 完成按钮） |
 | `gui/onyx/render/Typeface.java` | `font()` 按偏好选字；`google()` / `misans()` 锁定单一字体；`invalidate()` 清缓存 |
 
@@ -77,7 +78,7 @@ MiSans 是 8 MB 的 CJK 字体，9pt 那一份由 `Typeface.fallback()` 共享�
 
 ### 必须保留（对外契约）
 
-1. **入口**：仍然由 `FirstRun` 在 tick 里把 `WelcomeScreen` 换到标题屏上。不要改成 mixin 直接替换 `GuiMainMenu`，三种标题屏样式（Android / Onyx / 原版）都要能覆盖。
+1. **入口**：由 `ClickGuiMod.onGuiOpen` 在请求标题屏时直接路由到 `WelcomeScreen`，覆盖 Android / Onyx / 原版。不得等标题屏绘制后再用 tick 替换。
 2. **字体入口**：流程里必须能走到 `FontSelectScreen`（当前是"字体"行）。可以换位置、换样式、做成页面之一，但不能删 —— 否则新用户没有入口选择字体，只能用 `.font`。
 3. **结束动作**：完成时调用 `FirstRun.dismissed()`，然后 `mc.displayGuiScreen(MenuStyle.current().screen())`。漏掉 `dismissed()` 会让欢迎页在同一次启动里反复弹出。
 4. **不暂停游戏**：`doesGuiPauseGame()` 返回 `false`。
@@ -91,7 +92,7 @@ MiSans 是 8 MB 的 CJK 字体，9pt 那一份由 `Typeface.fallback()` 共享�
 
 ## 4. 自测清单
 
-- 删掉 `keystrokes/` 目录后启动 → 进标题屏后弹出欢迎页；
+- 备份并移走 `keystrokes/` 目录后启动 → 启动加载结束直接显示欢迎页，之前不显示主菜单；
 - 点"字体"行 → 打开选择界面，两个卡片都有中英文预览；
 - 选 MiSans → 完成 → 整个客户端界面（含 ClickGUI、HUD 文本）换成 MiSans 领跑；
 - 重开客户端 → 选择被记住（`keystrokes/ui-font.txt`）；

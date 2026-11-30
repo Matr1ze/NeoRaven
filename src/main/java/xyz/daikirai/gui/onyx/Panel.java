@@ -170,7 +170,7 @@ public final class Panel {
 
     private String currentCategoryLabel() {
         if (themeOpen) {
-            return ClickGuiModule.NAME;
+            return xyz.daikirai.client.UiLanguage.text(ClickGuiModule.NAME);
         }
         return current == null ? "" : Icons.label(current.moduleCategory());
     }
@@ -258,7 +258,7 @@ public final class Panel {
             ui.rounded(chipX, chipY, 26, 26, 8, Material.mix(scheme.surfaceContainerHigh,
                     scheme.secondaryContainer, backHover.value()));
             ui.icon(Icons.ARROW_BACK, chipX + 13, y + HEADER / 2, 15, scheme.onSurface);
-            String title = themeOpen || current == null ? "Theme" : Text.strip(current.getName());
+            String title = themeOpen || current == null ? xyz.daikirai.client.UiLanguage.text("Theme") : Text.strip(xyz.daikirai.client.UiLanguage.moduleName(current));
             ui.text(Typeface.HEADLINE, ui.truncate(Typeface.HEADLINE, title, 340.0F),
                     chipX + 26.0F + 8.0F, y + HEADER / 2.0F, scheme.onSurface, UI.ALIGN_LEFT);
             String label = currentCategoryLabel();
