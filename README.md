@@ -10,7 +10,7 @@
   
 
 
-- **构建**：安装 JDK 17、JDK 8 和 Gradle 8.8，使用 JDK 17 执行 `gradle build`（编译与检查使用 Java 8 工具链），将 `build/libs/RavenB4.jar` 放入 `.minecraft/mods/`。首次构建需要解析 Loom 与 Forge 依赖。
+- **构建**：安装 JDK 17 和 JDK 8，使用 JDK 17 运行 Gradle Wrapper：Windows 执行 `.\gradlew.bat build`，Linux/macOS 执行 `./gradlew build`（Wrapper 使用 Gradle 8.8，编译与检查使用 Java 8 工具链，无需另装 Gradle）。将 `build/libs/RavenB4.jar` 放入 `.minecraft/mods/`。首次构建需要下载 Wrapper 并解析 Loom 与 Forge 依赖。
 - **配置目录**：`.minecraft/keystrokes/`
 - **命令**：游戏里输入 `.help` 
 - 仅用于学习研究，与 Mojang / Microsoft / Hypixel 无关，使用风险自负。

@@ -253,6 +253,13 @@ public final class RenderUtils {
                 GlStateManager.enableBlend();
                 GlStateManager.blendFunc(770, 771);
                 resetColor();
+                // Shields use modern special-model coordinates, not the legacy icon transform below.
+                // Reuse the inventory GUI hook so hotbar/HUD icons keep the same pose and size.
+                if (xyz.daikirai.via.modern.ViaModernItemUsePhysics.isShield(stack)) {
+                    GlStateManager.translate(x, y, 0.0f);
+                    renderItem.renderItemIntoGUI(stack, 0, 0);
+                    return;
+                }
                 GlStateManager.translate(x, y, 100.0f + renderItem.zLevel);
                 GlStateManager.translate(8.0f, 8.0f, 0.0f);
                 GlStateManager.scale(1.0f, 1.0f, -1.0f);

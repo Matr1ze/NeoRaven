@@ -1,0 +1,60 @@
+{
+  "purpose": "NeoRaven standalone Java 8 Via runtime, Minecraft 26.3",
+  "libraries": [
+    {
+      "file": "viaversion-common-5.12.3-downgraded-1.8.jar",
+      "sha256": "d824d8c7ea19df9c74489e39e6b285e155269f30edb62e783cc433bbd57045e5"
+    },
+    {
+      "file": "viabackwards-common-5.12.3-downgraded-1.8.jar",
+      "sha256": "ecaf41547060d9920f756ae6fea16886322f0c7c8e6e81c40d05b65605d218e3"
+    },
+    {
+      "file": "viarewind-common-4.2.0-downgraded-1.8.jar",
+      "sha256": "9993190a74d4ac158b38f0fd7dad2c6cd017e256ad86e97f71033d56dd81ca60"
+    },
+    {
+      "file": "ViaLegacy-3.1.0-downgraded-1.8.jar",
+      "sha256": "27a41c5bef6e1e1c97a2cb64ecf53c5e6c14e14e58dbcf008beca34d0668bc57"
+    },
+    {
+      "file": "viaaprilfools-common-4.2.4-downgraded-1.8.jar",
+      "sha256": "a495ad80fe3d586bbb67ae284cee0f8efe2cf1c2242fb589ea8f82d5a22576d6"
+    },
+    {
+      "file": "mc_biome-1.171.1-downgraded-1.8.jar",
+      "sha256": "c9b73b7062b60bfbf60adfc6e8ec10332a7c22526eba649e2a07d1f0359cf27d"
+    },
+    {
+      "file": "mc_noise-1.171.1-downgraded-1.8.jar",
+      "sha256": "577c70d54e82c089d534d1525cff95be576ec6a7003b6f4f6ca41321082addb7"
+    },
+    {
+      "file": "mc_seed-1.171.2-downgraded-1.8.jar",
+      "sha256": "f2bbd4d0cb4abec703d7732e9b1219d600635f9719d6f593f1e9c507ed72b7d9"
+    },
+    {
+      "file": "mc_math-1.171.0-downgraded-1.8.jar",
+      "sha256": "b9db6428b099670ca0d617053018a1c9fbfb6017fdb5994d494c2332924ac2e3"
+    },
+    {
+      "file": "mc_core-1.210.0-downgraded-1.8.jar",
+      "sha256": "09a29556908c4f40a7e14d18cca65bcf6686ef32a3b751b4ee8f61ca5c4b0a06"
+    },
+    {
+      "file": "jvmdowngrader-java-api-2.0.1-downgraded-8.jar",
+      "sha256": "b483efb8f9065979b06c753096f177582be9402798067c4ce265a6481471a204"
+    }
+  ],
+  "maximum_class_version": 52,
+  "merged_service_files": 1,
+  "source_overrides": [
+    {
+      "file": "src/main/java/com/viaversion/viaversion/api/type/types/LongArrayType.java",
+      "sha256": "510075e71d9a04e80869307fa2ec9db99e6526caad3012b6571f71ecaf49c72c"
+    }
+  ],
+  "runtime_sha256": "9541aa6022a6b7a7cf3be7679dbd1550c3772bbed6047edb4f54ff756eff24fc",
+  "runtime_entries": 6245,
+  "input_classes": 6073
+}

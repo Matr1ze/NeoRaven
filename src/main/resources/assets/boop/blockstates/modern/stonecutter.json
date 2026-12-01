@@ -1,0 +1,1 @@
+{"variants":{"facing=east":{"model":"boop:modern/stonecutter","y":90},"facing=north":{"model":"boop:modern/stonecutter"},"facing=south":{"model":"boop:modern/stonecutter","y":180},"facing=west":{"model":"boop:modern/stonecutter","y":270}}}

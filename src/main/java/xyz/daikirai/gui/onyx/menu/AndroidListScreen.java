@@ -105,6 +105,11 @@ public abstract class AndroidListScreen extends GuiScreen {
 
     protected abstract String title();
 
+    /** Pickers can cancel a pending selection using the same header button. */
+    protected String doneLabel() {
+        return "Done";
+    }
+
     /** Small line under the title, e.g. "4 worlds". */
     protected abstract String caption();
 
@@ -241,7 +246,7 @@ public abstract class AndroidListScreen extends GuiScreen {
         ui.rounded(doneX, doneY, doneWidth, doneHeight, 15.0F,
                 hovered ? AndroidWallpaper.primaryContainer()
                         : Material.mix(AndroidWallpaper.card(), AndroidWallpaper.primaryContainer(), 0.55F));
-        ui.text(Typeface.LABEL, text("Done"), doneX + doneWidth / 2.0F, doneY + doneHeight / 2.0F,
+        ui.text(Typeface.LABEL, text(doneLabel()), doneX + doneWidth / 2.0F, doneY + doneHeight / 2.0F,
                 AndroidWallpaper.onPrimaryContainer(), UI.ALIGN_CENTER);
     }
 
@@ -420,6 +425,12 @@ public abstract class AndroidListScreen extends GuiScreen {
     protected final void settleList(float scroll) {
         opening.set(1.0F);
         scrollTarget = Material.clamp(scroll, 0.0F, maxScroll());
+        scrollSpring.set(scrollTarget);
+    }
+
+    /** Reveal a saved selection immediately while retaining the page entrance animation. */
+    protected final void showRow(int index) {
+        ensureVisible(index);
         scrollSpring.set(scrollTarget);
     }
 

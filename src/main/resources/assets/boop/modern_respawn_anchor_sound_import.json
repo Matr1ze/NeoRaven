@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "source": {
+    "gameVersion": "26.3",
+    "assetsIndexId": "34",
+    "assetsIndexSha256": "286d76e66c3dbaecb60fdafd2ba4dcaaef3983e36b59a132306f679bedaa5015",
+    "soundsJsonSha1": "7975165ad4a3c0cb3c05078b914eac0f2c3b5f5f"
+  },
+  "events": [
+    {
+      "identifier": "block.respawn_anchor.ambient",
+      "sample": "block/respawn_anchor/ambient1"
+    },
+    {
+      "identifier": "block.respawn_anchor.ambient",
+      "sample": "block/respawn_anchor/ambient2"
+    },
+    {
+      "identifier": "block.respawn_anchor.ambient",
+      "sample": "block/respawn_anchor/ambient3"
+    },
+    {
+      "identifier": "block.respawn_anchor.charge",
+      "sample": "block/respawn_anchor/charge1"
+    },
+    {
+      "identifier": "block.respawn_anchor.charge",
+      "sample": "block/respawn_anchor/charge2"
+    },
+    {
+      "identifier": "block.respawn_anchor.charge",
+      "sample": "block/respawn_anchor/charge3"
+    },
+    {
+      "identifier": "block.respawn_anchor.deplete",
+      "sample": "block/respawn_anchor/deplete1"
+    },
+    {
+      "identifier": "block.respawn_anchor.deplete",
+      "sample": "block/respawn_anchor/deplete2"
+    },
+    {
+      "identifier": "block.respawn_anchor.set_spawn",
+      "sample": "block/respawn_anchor/set_spawn1"
+    },
+    {
+      "identifier": "block.respawn_anchor.set_spawn",
+      "sample": "block/respawn_anchor/set_spawn2"
+    },
+    {
+      "identifier": "block.respawn_anchor.set_spawn",
+      "sample": "block/respawn_anchor/set_spawn3"
+    }
+  ],
+  "samples": [
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/ambient1.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/ambient1.ogg",
+      "sha1": "defd232c21ece141935cea0bdb9f174a8f33feec",
+      "bytes": 39678
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/ambient2.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/ambient2.ogg",
+      "sha1": "666c560b860bfac36cbac7b015a24ccad0500db6",
+      "bytes": 46462
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/ambient3.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/ambient3.ogg",
+      "sha1": "9ef36a3e43ddd991266031eeb29914d619993d2e",
+      "bytes": 51667
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/charge1.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/charge1.ogg",
+      "sha1": "0e0d263eeae9e4289916c92f830e282a5d45f720",
+      "bytes": 39786
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/charge2.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/charge2.ogg",
+      "sha1": "76ba0d2dec5567374c31d2d788183c440efebe9a",
+      "bytes": 29554
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/charge3.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/charge3.ogg",
+      "sha1": "254411a1cba6d0855f397299e0d423ee3f14961c",
+      "bytes": 35810
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/deplete1.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/deplete1.ogg",
+      "sha1": "a084cc73ae04f6d4aaec3b33865dc05709c17603",
+      "bytes": 23826
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/deplete2.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/deplete2.ogg",
+      "sha1": "f39c3b69a7d8f3fac8797a9145c8b93cac94fc67",
+      "bytes": 26553
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/set_spawn1.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/set_spawn1.ogg",
+      "sha1": "e400aafb294db87f5954f41908c79cb88de6b632",
+      "bytes": 31529
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/set_spawn2.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/set_spawn2.ogg",
+      "sha1": "2ad3af7f859896938ae115828662030128ee6768",
+      "bytes": 27113
+    },
+    {
+      "path": "assets/boop/sounds/modern/block/respawn_anchor/set_spawn3.ogg",
+      "asset": "minecraft/sounds/block/respawn_anchor/set_spawn3.ogg",
+      "sha1": "7540f499c7713711ec0ebb7e3a6240c8b1ed0b8e",
+      "bytes": 30753
+    }
+  ]
+}

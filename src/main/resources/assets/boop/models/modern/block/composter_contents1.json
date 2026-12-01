@@ -1,0 +1,1 @@
+{"textures":{"particle":"boop:modern/blocks/composter_compost","inside":"boop:modern/blocks/composter_compost"},"elements":[{"from":[2,0,2],"to":[14,3,14],"faces":{"up":{"texture":"#inside"}}}]}

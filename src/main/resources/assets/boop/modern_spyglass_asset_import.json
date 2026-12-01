@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "source": {
+    "gameVersion": "26.3",
+    "assetsIndexId": "34",
+    "assetsIndexSha1": "0c8f43b28f837869c1e54a6aeb22c396a1548946",
+    "soundsJsonSha1": "7975165ad4a3c0cb3c05078b914eac0f2c3b5f5f"
+  },
+  "events": [
+    {
+      "identifier": "item.spyglass.use",
+      "definition": {
+        "sounds": [
+          {
+            "name": "item/spyglass/use",
+            "pitch": 1.15,
+            "volume": 0.5
+          },
+          {
+            "name": "item/spyglass/use",
+            "pitch": 1.33,
+            "volume": 0.5
+          },
+          {
+            "name": "item/spyglass/use",
+            "pitch": 1.4,
+            "volume": 0.5
+          },
+          {
+            "name": "item/spyglass/use",
+            "pitch": 1.55,
+            "volume": 0.5
+          }
+        ],
+        "subtitle": "subtitles.item.spyglass.use"
+      }
+    },
+    {
+      "identifier": "item.spyglass.stop_using",
+      "definition": {
+        "sounds": [
+          {
+            "name": "item/spyglass/stop",
+            "volume": 0.5
+          },
+          {
+            "name": "item/spyglass/stop",
+            "pitch": 0.8,
+            "volume": 0.5
+          },
+          {
+            "name": "item/spyglass/stop",
+            "pitch": 0.9,
+            "volume": 0.5
+          }
+        ],
+        "subtitle": "subtitles.item.spyglass.stop_using"
+      }
+    }
+  ],
+  "samples": [
+    {
+      "path": "assets/boop/sounds/modern/item/spyglass/stop.ogg",
+      "asset": "minecraft/sounds/item/spyglass/stop.ogg",
+      "sha1": "e6ee4114f1db6bba8ae04d24fe8313b5a8095bcf",
+      "bytes": 6015
+    },
+    {
+      "path": "assets/boop/sounds/modern/item/spyglass/use.ogg",
+      "asset": "minecraft/sounds/item/spyglass/use.ogg",
+      "sha1": "433026dc9ff0946ef52622316550aef5fcf9fb46",
+      "bytes": 8669
+    }
+  ],
+  "overlay": {
+    "path": "assets/boop/textures/modern/spyglass_scope.png",
+    "sourceEntry": "assets/minecraft/textures/misc/spyglass_scope.png",
+    "sha256": "647803f6eff585a5764476a0dd36675df9db98edd63e1d03c4a93db714c27e39",
+    "bytes": 583
+  }
+}

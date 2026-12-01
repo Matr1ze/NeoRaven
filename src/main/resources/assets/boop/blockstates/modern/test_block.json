@@ -1,0 +1,1 @@
+{"variants":{"mode=accept":{"model":"boop:modern/test_block_accept"},"mode=fail":{"model":"boop:modern/test_block_fail"},"mode=log":{"model":"boop:modern/test_block_log"},"mode=start":{"model":"boop:modern/test_block_start"}}}

@@ -40,3 +40,7 @@ crash-*.txt
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local migration and regression-check outputs
+/work/
+/scratch/

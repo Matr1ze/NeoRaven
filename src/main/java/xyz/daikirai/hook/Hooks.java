@@ -22,8 +22,8 @@ import xyz.daikirai.util.PlayerUtils;
 import xyz.daikirai.util.RenderUtils;
 import xyz.daikirai.util.RotationManager;
 import xyz.daikirai.util.SwapSlot;
-import xyz.daikirai.via.ViaCompatibility;
-import xyz.daikirai.via.ViaInteractCursor;
+import xyz.daikirai.via.modern.ViaHooks;
+import xyz.daikirai.via.modern.ViaTerrainSupport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -133,6 +133,8 @@ public final class Hooks {
     public static boolean onUpdateWalkingPlayer(boolean lastReportedGround) {
         EntityPlayerSP p = mc.thePlayer;
         IEntityPlayerSP acc = (IEntityPlayerSP) p;
+        // The native walking method is replaced below, so capture its controls on this path.
+        ViaHooks.onNativePlayerTick(p);
         try {
             float yaw;
             float pitch;
@@ -189,11 +191,10 @@ public final class Hooks {
                 double dyaw = yaw - lastYaw;
                 double dpitch = pitch - lastPitch;
                 int ticks = acc.getPositionUpdateTicks();
-                boolean modernMovement = ViaCompatibility.usesMovement1206(p.sendQueue.getNetworkManager());
-                // The 1.20.6 client reports small position changes and counts the current tick.
-                double movementThreshold = modernMovement ? 2.0E-4 * 2.0E-4 : 9.0E-4;
+                // Use the same threshold and pre-increment compensation as Boop's native mixin.
+                double movementThreshold = ViaHooks.nativePositionThreshold(9.0E-4D);
                 boolean moved = dx * dx + dy * dy + dz * dz > movementThreshold
-                        || (modernMovement ? ticks + 1 : ticks) >= 20;
+                        || ticks >= ViaHooks.nativeReminderTicks(20);
                 boolean rotated = dyaw != 0.0 || dpitch != 0.0;
                 if (p.ridingEntity == null) {
                     if (moved && rotated) {
@@ -202,7 +203,7 @@ public final class Hooks {
                         p.sendQueue.addToSendQueue(new C03PacketPlayer.C04PacketPlayerPosition(e.x, e.y, e.z, e.onGround));
                     } else if (rotated) {
                         p.sendQueue.addToSendQueue(new C03PacketPlayer.C05PacketPlayerLook(yaw, pitch, e.onGround));
-                    } else if (!modernMovement || e.onGround != lastReportedGround) {
+                    } else {
                         p.sendQueue.addToSendQueue(new C03PacketPlayer(e.onGround));
                     }
                 } else {
@@ -319,7 +320,9 @@ public final class Hooks {
             return false;
         }
         lastJumpTick = entity.ticksExisted;
-        mc.thePlayer.motionY = 0.42f;
+        // This hook replaces native jump(), including its modern terrain multiplier.
+        mc.thePlayer.motionY = ViaHooks.nativeModernTerrainPhysics(entity)
+                ? 0.42f * ViaTerrainSupport.jumpFactor(entity) : 0.42f;
         if (mc.thePlayer.isPotionActive(Potion.jump)) {
             mc.thePlayer.motionY += (double) ((float) (mc.thePlayer.getActivePotionEffect(Potion.jump).getAmplifier() + 1) * 0.1f);
         }
@@ -335,12 +338,12 @@ public final class Hooks {
         return true;
     }
 
-    public static boolean stopOnEdge(Entity entity) {
+    public static boolean stopOnEdge(Entity entity, boolean originalFlag) {
         if (entity != mc.thePlayer) {
-            return entity.onGround && entity.isSneaking() && entity instanceof EntityPlayer;
+            return originalFlag;
         }
         if (!mc.thePlayer.onGround) {
-            return false;
+            return originalFlag;
         }
         if (PlayerUtils.isAirBelow()) {
             Module tower = any("Tower");
@@ -356,7 +359,8 @@ public final class Hooks {
                 return true;
             }
         }
-        return mc.thePlayer.isSneaking();
+        // The stored flag already includes Via's ascending/descending/flight rules.
+        return originalFlag;
     }
 
     public static float getMovementYaw(Entity entity) {
@@ -558,10 +562,6 @@ public final class Hooks {
     public static boolean onSend(Packet<?> packet) {
         if (!serverbound(packet)) {
             return true;
-        }
-        if (packet instanceof C02PacketUseEntity) {
-            // Before any module or queue sees it: the cursor has to be legal for the translated client.
-            ViaInteractCursor.clamp((C02PacketUseEntity) packet);
         }
         if (packet == PacketUtils.sendingNoEvent) {
             if (packet == PacketUtils.sendingQueued) {

@@ -1,0 +1,8142 @@
+{
+  "modern.master.entity.player.attack.crit": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.music.entity.player.attack.crit": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.record.entity.player.attack.crit": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.weather.entity.player.attack.crit": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.block.entity.player.attack.crit": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.hostile.entity.player.attack.crit": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.neutral.entity.player.attack.crit": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.player.entity.player.attack.crit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.ambient.entity.player.attack.crit": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.voice.entity.player.attack.crit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/crit1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/crit3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.master.entity.player.attack.knockback": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.music.entity.player.attack.knockback": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.record.entity.player.attack.knockback": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.weather.entity.player.attack.knockback": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.block.entity.player.attack.knockback": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.hostile.entity.player.attack.knockback": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.neutral.entity.player.attack.knockback": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.player.entity.player.attack.knockback": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.ambient.entity.player.attack.knockback": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.voice.entity.player.attack.knockback": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/knockback1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/knockback4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.master.entity.player.attack.nodamage": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.music.entity.player.attack.nodamage": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.record.entity.player.attack.nodamage": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.weather.entity.player.attack.nodamage": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.block.entity.player.attack.nodamage": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.hostile.entity.player.attack.nodamage": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.neutral.entity.player.attack.nodamage": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.player.entity.player.attack.nodamage": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.ambient.entity.player.attack.nodamage": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.voice.entity.player.attack.nodamage": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.master.entity.player.attack.strong": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.music.entity.player.attack.strong": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.record.entity.player.attack.strong": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.weather.entity.player.attack.strong": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.block.entity.player.attack.strong": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.hostile.entity.player.attack.strong": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.neutral.entity.player.attack.strong": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.player.entity.player.attack.strong": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.ambient.entity.player.attack.strong": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.voice.entity.player.attack.strong": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/strong1",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong2",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong3",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong4",
+        "volume": 0.6
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/strong6",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.master.entity.player.attack.sweep": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.music.entity.player.attack.sweep": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.record.entity.player.attack.sweep": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.weather.entity.player.attack.sweep": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.block.entity.player.attack.sweep": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.hostile.entity.player.attack.sweep": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.neutral.entity.player.attack.sweep": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.player.entity.player.attack.sweep": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.ambient.entity.player.attack.sweep": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.voice.entity.player.attack.sweep": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/sweep1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep4",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep5",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep6",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/sweep7",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.master.entity.player.attack.weak": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.music.entity.player.attack.weak": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.record.entity.player.attack.weak": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.weather.entity.player.attack.weak": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.block.entity.player.attack.weak": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.hostile.entity.player.attack.weak": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.neutral.entity.player.attack.weak": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.player.entity.player.attack.weak": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.ambient.entity.player.attack.weak": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.voice.entity.player.attack.weak": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/player/attack/weak1",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak2",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak3",
+        "volume": 0.7
+      },
+      {
+        "name": "boop:modern/entity/player/attack/weak4",
+        "volume": 0.7
+      }
+    ]
+  },
+  "modern.master.item.crossbow.hit": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.music.item.crossbow.hit": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.record.item.crossbow.hit": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.hit": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.block.item.crossbow.hit": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.hit": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.hit": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.player.item.crossbow.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.hit": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bowhit1"
+      },
+      {
+        "name": "boop:modern/random/bowhit2"
+      },
+      {
+        "name": "boop:modern/random/bowhit3"
+      },
+      {
+        "name": "boop:modern/random/bowhit4"
+      }
+    ]
+  },
+  "modern.master.item.crossbow.loading_end": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.music.item.crossbow.loading_end": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.record.item.crossbow.loading_end": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.loading_end": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.block.item.crossbow.loading_end": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.loading_end": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.loading_end": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.player.item.crossbow.loading_end": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.loading_end": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.loading_end": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_end"
+      }
+    ]
+  },
+  "modern.master.item.crossbow.loading_middle": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.music.item.crossbow.loading_middle": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.record.item.crossbow.loading_middle": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.loading_middle": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.block.item.crossbow.loading_middle": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.loading_middle": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.loading_middle": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.player.item.crossbow.loading_middle": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.loading_middle": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.loading_middle": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle1",
+        "pitch": 1.2,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle3",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/loading_middle4",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.master.item.crossbow.loading_start": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.music.item.crossbow.loading_start": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.record.item.crossbow.loading_start": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.loading_start": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.block.item.crossbow.loading_start": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.loading_start": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.loading_start": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.player.item.crossbow.loading_start": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.loading_start": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.loading_start": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/loading_start",
+        "volume": 0.3
+      }
+    ]
+  },
+  "modern.master.item.crossbow.quick_charge_1": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.music.item.crossbow.quick_charge_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.record.item.crossbow.quick_charge_1": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.quick_charge_1": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.block.item.crossbow.quick_charge_1": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.quick_charge_1": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.quick_charge_1": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.player.item.crossbow.quick_charge_1": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.quick_charge_1": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.quick_charge_1": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_1",
+        "pitch": 0.9,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick1_3",
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.master.item.crossbow.quick_charge_2": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.music.item.crossbow.quick_charge_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.record.item.crossbow.quick_charge_2": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.quick_charge_2": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.block.item.crossbow.quick_charge_2": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.quick_charge_2": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.quick_charge_2": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.player.item.crossbow.quick_charge_2": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.quick_charge_2": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.quick_charge_2": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick2_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.master.item.crossbow.quick_charge_3": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.music.item.crossbow.quick_charge_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.record.item.crossbow.quick_charge_3": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.quick_charge_3": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.block.item.crossbow.quick_charge_3": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.quick_charge_3": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.quick_charge_3": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.player.item.crossbow.quick_charge_3": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.quick_charge_3": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.quick_charge_3": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_1",
+        "pitch": 0.95,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 0.95,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_2",
+        "pitch": 1.05,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "boop:modern/item/crossbow/quick_charge/quick3_3",
+        "pitch": 1.05,
+        "volume": 0.65
+      }
+    ]
+  },
+  "modern.master.item.crossbow.shoot": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.music.item.crossbow.shoot": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.record.item.crossbow.shoot": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.weather.item.crossbow.shoot": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.block.item.crossbow.shoot": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.hostile.item.crossbow.shoot": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.neutral.item.crossbow.shoot": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.player.item.crossbow.shoot": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.ambient.item.crossbow.shoot": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.voice.item.crossbow.shoot": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot1",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot2",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/crossbow/shoot3",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.master.item.shield.block": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.music.item.shield.block": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.record.item.shield.block": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.weather.item.shield.block": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.block.item.shield.block": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.hostile.item.shield.block": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.neutral.item.shield.block": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.player.item.shield.block": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.ambient.item.shield.block": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.voice.item.shield.block": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/shield/block1"
+      },
+      {
+        "name": "boop:modern/item/shield/block2"
+      },
+      {
+        "name": "boop:modern/item/shield/block3"
+      },
+      {
+        "name": "boop:modern/item/shield/block4"
+      },
+      {
+        "name": "boop:modern/item/shield/block5"
+      }
+    ]
+  },
+  "modern.master.item.shield.break": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.music.item.shield.break": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.record.item.shield.break": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.weather.item.shield.break": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.block.item.shield.break": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.hostile.item.shield.break": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.neutral.item.shield.break": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.player.item.shield.break": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.ambient.item.shield.break": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.voice.item.shield.break": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/random/break"
+      }
+    ]
+  },
+  "modern.master.item.spear.attack": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.music.item.spear.attack": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.record.item.spear.attack": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.weather.item.spear.attack": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.block.item.spear.attack": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.hostile.item.spear.attack": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.neutral.item.spear.attack": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.player.item.spear.attack": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.ambient.item.spear.attack": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.voice.item.spear.attack": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/attack3"
+      }
+    ]
+  },
+  "modern.master.item.spear.hit": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.music.item.spear.hit": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.record.item.spear.hit": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.weather.item.spear.hit": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.block.item.spear.hit": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.hostile.item.spear.hit": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.neutral.item.spear.hit": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.player.item.spear.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.ambient.item.spear.hit": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.voice.item.spear.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/hit3"
+      }
+    ]
+  },
+  "modern.master.item.spear.lunge_1": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.music.item.spear.lunge_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.record.item.spear.lunge_1": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.weather.item.spear.lunge_1": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.block.item.spear.lunge_1": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.hostile.item.spear.lunge_1": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.neutral.item.spear.lunge_1": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.player.item.spear.lunge_1": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.ambient.item.spear.lunge_1": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.voice.item.spear.lunge_1": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge1"
+      }
+    ]
+  },
+  "modern.master.item.spear.lunge_2": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.music.item.spear.lunge_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.record.item.spear.lunge_2": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.weather.item.spear.lunge_2": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.block.item.spear.lunge_2": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.hostile.item.spear.lunge_2": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.neutral.item.spear.lunge_2": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.player.item.spear.lunge_2": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.ambient.item.spear.lunge_2": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.voice.item.spear.lunge_2": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge2"
+      }
+    ]
+  },
+  "modern.master.item.spear.lunge_3": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.music.item.spear.lunge_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.record.item.spear.lunge_3": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.weather.item.spear.lunge_3": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.block.item.spear.lunge_3": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.hostile.item.spear.lunge_3": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.neutral.item.spear.lunge_3": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.player.item.spear.lunge_3": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.ambient.item.spear.lunge_3": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.voice.item.spear.lunge_3": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/lunge3"
+      }
+    ]
+  },
+  "modern.master.item.spear.use": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.music.item.spear.use": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.record.item.spear.use": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.weather.item.spear.use": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.block.item.spear.use": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.hostile.item.spear.use": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.neutral.item.spear.use": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.player.item.spear.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.ambient.item.spear.use": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.voice.item.spear.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/use"
+      }
+    ]
+  },
+  "modern.master.item.spear_wood.attack": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.music.item.spear_wood.attack": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.record.item.spear_wood.attack": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.weather.item.spear_wood.attack": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.block.item.spear_wood.attack": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.hostile.item.spear_wood.attack": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.neutral.item.spear_wood.attack": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.player.item.spear_wood.attack": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.ambient.item.spear_wood.attack": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.voice.item.spear_wood.attack": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/attack1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/attack3"
+      }
+    ]
+  },
+  "modern.master.item.spear_wood.hit": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.music.item.spear_wood.hit": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.record.item.spear_wood.hit": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.weather.item.spear_wood.hit": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.block.item.spear_wood.hit": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.hostile.item.spear_wood.hit": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.neutral.item.spear_wood.hit": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.player.item.spear_wood.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.ambient.item.spear_wood.hit": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.voice.item.spear_wood.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/hit1"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit2"
+      },
+      {
+        "name": "boop:modern/item/spear/wood/hit3"
+      }
+    ]
+  },
+  "modern.master.item.spear_wood.use": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.music.item.spear_wood.use": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.record.item.spear_wood.use": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.weather.item.spear_wood.use": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.block.item.spear_wood.use": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.hostile.item.spear_wood.use": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.neutral.item.spear_wood.use": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.player.item.spear_wood.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.ambient.item.spear_wood.use": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.voice.item.spear_wood.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spear/wood/use"
+      }
+    ]
+  },
+  "modern.master.item.totem.use": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.music.item.totem.use": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.record.item.totem.use": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.weather.item.totem.use": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.block.item.totem.use": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.hostile.item.totem.use": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.neutral.item.totem.use": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.player.item.totem.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.ambient.item.totem.use": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.voice.item.totem.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/totem/use_totem"
+      }
+    ]
+  },
+  "modern.master.item.trident.hit": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.music.item.trident.hit": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.record.item.trident.hit": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.weather.item.trident.hit": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.block.item.trident.hit": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.hostile.item.trident.hit": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.neutral.item.trident.hit": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.player.item.trident.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.ambient.item.trident.hit": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.voice.item.trident.hit": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/pierce1"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce2"
+      },
+      {
+        "name": "boop:modern/item/trident/pierce3"
+      }
+    ]
+  },
+  "modern.master.item.trident.hit_ground": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.music.item.trident.hit_ground": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.record.item.trident.hit_ground": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.weather.item.trident.hit_ground": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.block.item.trident.hit_ground": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.hostile.item.trident.hit_ground": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.neutral.item.trident.hit_ground": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.player.item.trident.hit_ground": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.ambient.item.trident.hit_ground": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.voice.item.trident.hit_ground": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "boop:modern/item/trident/ground_impact4",
+        "volume": 0.9
+      }
+    ]
+  },
+  "modern.master.item.trident.return": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.music.item.trident.return": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.record.item.trident.return": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.weather.item.trident.return": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.block.item.trident.return": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.hostile.item.trident.return": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.neutral.item.trident.return": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.player.item.trident.return": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.ambient.item.trident.return": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.voice.item.trident.return": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "boop:modern/item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "modern.master.item.trident.riptide_1": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.music.item.trident.riptide_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.record.item.trident.riptide_1": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.weather.item.trident.riptide_1": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.block.item.trident.riptide_1": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.hostile.item.trident.riptide_1": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.neutral.item.trident.riptide_1": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.player.item.trident.riptide_1": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.ambient.item.trident.riptide_1": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.voice.item.trident.riptide_1": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide1"
+      }
+    ]
+  },
+  "modern.master.item.trident.riptide_2": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.music.item.trident.riptide_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.record.item.trident.riptide_2": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.weather.item.trident.riptide_2": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.block.item.trident.riptide_2": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.hostile.item.trident.riptide_2": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.neutral.item.trident.riptide_2": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.player.item.trident.riptide_2": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.ambient.item.trident.riptide_2": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.voice.item.trident.riptide_2": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide2"
+      }
+    ]
+  },
+  "modern.master.item.trident.riptide_3": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.music.item.trident.riptide_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.record.item.trident.riptide_3": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.weather.item.trident.riptide_3": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.block.item.trident.riptide_3": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.hostile.item.trident.riptide_3": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.neutral.item.trident.riptide_3": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.player.item.trident.riptide_3": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.ambient.item.trident.riptide_3": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.voice.item.trident.riptide_3": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/riptide3"
+      }
+    ]
+  },
+  "modern.master.item.trident.throw": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.music.item.trident.throw": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.record.item.trident.throw": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.weather.item.trident.throw": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.block.item.trident.throw": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.hostile.item.trident.throw": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.neutral.item.trident.throw": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.player.item.trident.throw": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.ambient.item.trident.throw": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.voice.item.trident.throw": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/throw1"
+      },
+      {
+        "name": "boop:modern/item/trident/throw2"
+      }
+    ]
+  },
+  "modern.master.item.trident.thunder": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.music.item.trident.thunder": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.record.item.trident.thunder": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.weather.item.trident.thunder": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.block.item.trident.thunder": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.hostile.item.trident.thunder": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.neutral.item.trident.thunder": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.player.item.trident.thunder": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.ambient.item.trident.thunder": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.voice.item.trident.thunder": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/trident/thunder1"
+      },
+      {
+        "name": "boop:modern/item/trident/thunder2"
+      }
+    ]
+  },
+  "modern.master.block.respawn_anchor.ambient": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.music.block.respawn_anchor.ambient": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.record.block.respawn_anchor.ambient": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.weather.block.respawn_anchor.ambient": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.block.block.respawn_anchor.ambient": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.hostile.block.respawn_anchor.ambient": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.neutral.block.respawn_anchor.ambient": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.player.block.respawn_anchor.ambient": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.ambient.block.respawn_anchor.ambient": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.voice.block.respawn_anchor.ambient": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/ambient3"
+      }
+    ]
+  },
+  "modern.master.block.respawn_anchor.charge": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.music.block.respawn_anchor.charge": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.record.block.respawn_anchor.charge": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.weather.block.respawn_anchor.charge": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.block.block.respawn_anchor.charge": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.hostile.block.respawn_anchor.charge": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.neutral.block.respawn_anchor.charge": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.player.block.respawn_anchor.charge": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.ambient.block.respawn_anchor.charge": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.voice.block.respawn_anchor.charge": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/charge1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/charge3"
+      }
+    ]
+  },
+  "modern.master.block.respawn_anchor.deplete": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.music.block.respawn_anchor.deplete": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.record.block.respawn_anchor.deplete": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.weather.block.respawn_anchor.deplete": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.block.block.respawn_anchor.deplete": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.hostile.block.respawn_anchor.deplete": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.neutral.block.respawn_anchor.deplete": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.player.block.respawn_anchor.deplete": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.ambient.block.respawn_anchor.deplete": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.voice.block.respawn_anchor.deplete": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/deplete2"
+      }
+    ]
+  },
+  "modern.master.block.respawn_anchor.set_spawn": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.music.block.respawn_anchor.set_spawn": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.record.block.respawn_anchor.set_spawn": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.weather.block.respawn_anchor.set_spawn": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.block.block.respawn_anchor.set_spawn": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.hostile.block.respawn_anchor.set_spawn": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.neutral.block.respawn_anchor.set_spawn": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.player.block.respawn_anchor.set_spawn": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.ambient.block.respawn_anchor.set_spawn": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.voice.block.respawn_anchor.set_spawn": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn1"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn2"
+      },
+      {
+        "name": "boop:modern/block/respawn_anchor/set_spawn3"
+      }
+    ]
+  },
+  "modern.master.entity.wind_charge.throw": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.music.entity.wind_charge.throw": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.record.entity.wind_charge.throw": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.weather.entity.wind_charge.throw": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.block.entity.wind_charge.throw": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.hostile.entity.wind_charge.throw": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.neutral.entity.wind_charge.throw": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.player.entity.wind_charge.throw": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.ambient.entity.wind_charge.throw": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.voice.entity.wind_charge.throw": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/random/bow"
+      }
+    ]
+  },
+  "modern.master.entity.wind_charge.wind_burst": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.music.entity.wind_charge.wind_burst": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.record.entity.wind_charge.wind_burst": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.weather.entity.wind_charge.wind_burst": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.block.entity.wind_charge.wind_burst": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.hostile.entity.wind_charge.wind_burst": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.neutral.entity.wind_charge.wind_burst": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.player.entity.wind_charge.wind_burst": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.ambient.entity.wind_charge.wind_burst": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.voice.entity.wind_charge.wind_burst": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst1",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst2",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      },
+      {
+        "name": "boop:modern/entity/wind_charge/wind_burst3",
+        "attenuation_distance": 8,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "modern.master.entity.breeze.charge": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.music.entity.breeze.charge": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.record.entity.breeze.charge": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.weather.entity.breeze.charge": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.block.entity.breeze.charge": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.hostile.entity.breeze.charge": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.neutral.entity.breeze.charge": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.player.entity.breeze.charge": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.ambient.entity.breeze.charge": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.voice.entity.breeze.charge": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/charge1"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge2"
+      },
+      {
+        "name": "boop:modern/mob/breeze/charge3"
+      }
+    ]
+  },
+  "modern.master.entity.breeze.shoot": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.music.entity.breeze.shoot": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.record.entity.breeze.shoot": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.weather.entity.breeze.shoot": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.block.entity.breeze.shoot": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.hostile.entity.breeze.shoot": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.neutral.entity.breeze.shoot": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.player.entity.breeze.shoot": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.ambient.entity.breeze.shoot": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.voice.entity.breeze.shoot": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/shoot"
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.1
+      },
+      {
+        "name": "boop:modern/mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.master.entity.breeze.wind_burst": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.music.entity.breeze.wind_burst": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.record.entity.breeze.wind_burst": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.weather.entity.breeze.wind_burst": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.block.entity.breeze.wind_burst": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.hostile.entity.breeze.wind_burst": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.neutral.entity.breeze.wind_burst": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.player.entity.breeze.wind_burst": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.ambient.entity.breeze.wind_burst": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.voice.entity.breeze.wind_burst": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/mob/breeze/wind_burst1",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst2",
+        "pitch": 1.2
+      },
+      {
+        "name": "boop:modern/mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "modern.master.item.spyglass.use": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.music.item.spyglass.use": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.record.item.spyglass.use": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.weather.item.spyglass.use": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.block.item.spyglass.use": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.hostile.item.spyglass.use": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.neutral.item.spyglass.use": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.player.item.spyglass.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.ambient.item.spyglass.use": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.voice.item.spyglass.use": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.15,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.33,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.4,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/use",
+        "pitch": 1.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.master.item.spyglass.stop_using": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.music.item.spyglass.stop_using": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.record.item.spyglass.stop_using": {
+    "category": "record",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.weather.item.spyglass.stop_using": {
+    "category": "weather",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.block.item.spyglass.stop_using": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.hostile.item.spyglass.stop_using": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.neutral.item.spyglass.stop_using": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.player.item.spyglass.stop_using": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.ambient.item.spyglass.stop_using": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "modern.voice.item.spyglass.stop_using": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "boop:modern/item/spyglass/stop",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  }
+}

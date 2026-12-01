@@ -41,8 +41,9 @@ dependencies {
     embed(files("libs/jlayer.jar"))
     // ZXing core: the NetEase QR login code is generated client-side from the login URL.
     embed(files("libs/zxing-core-3.5.3.jar"))
-    // Java 8 backport of ViaVersion, ViaBackwards and ViaRewind, with their runtime stubs.
-    embed(files("libs/via-protocol-java8.jar"))
+    // Pinned Java 8 runtime: ViaVersion/Backwards 5.12.3, Rewind 4.2.0, Legacy 3.1.0,
+    // AprilFools 4.2.4 and jvmdowngrader API 2.0.1. Rebuild: tools/build_via_runtime.py
+    embed(files("libs/via-protocol-java8-26.3.jar"))
 }
 
 tasks.processResources {
@@ -55,6 +56,8 @@ tasks.jar {
     from(embed.map { if (it.isDirectory) it else zipTree(it) }) {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/MANIFEST.MF", "LICENSE.txt")
         exclude("META-INF/services/javax.annotation.processing.Processor")
+        // Built from source; exclude the duplicate embedded codec.
+        exclude("com/viaversion/viaversion/api/type/types/LongArrayType.class")
     }
     manifest.attributes(
         "TweakClass" to "org.spongepowered.asm.launch.MixinTweaker",

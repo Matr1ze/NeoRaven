@@ -1,0 +1,1 @@
+{"variants":{"facing=east":{"model":"boop:modern/soul_wall_torch"},"facing=north":{"model":"boop:modern/soul_wall_torch","y":270},"facing=south":{"model":"boop:modern/soul_wall_torch","y":90},"facing=west":{"model":"boop:modern/soul_wall_torch","y":180}}}

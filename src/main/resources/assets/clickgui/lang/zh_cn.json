@@ -1753,6 +1753,8 @@
   "All versions": "全部版本",
   "Apply": "应用",
   "Current": "当前",
+  "Native - no translation": "原生版本，无需转换",
+  "Connect using this version": "使用此版本连接服务器",
   "%d versions - pick one, then Apply": "%d 个版本，选择后点击“应用”",
   "%d protocols": "%d 种协议",
   "Couldn't save the protocol selection": "无法保存协议选择",

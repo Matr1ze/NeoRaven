@@ -34,6 +34,11 @@ public class ClickGuiMod {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     @Mod.EventHandler
+    public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
+        xyz.daikirai.via.modern.NeoRavenModernContent.register();
+    }
+
+    @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
         // Sample the config folder before anything creates it: a fresh install has no
         // "keystrokes" directory and gets the welcome screen.

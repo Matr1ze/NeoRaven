@@ -1,0 +1,998 @@
+{
+  "sourceVersion": "26.3",
+  "textures": {
+    "gust_0": {
+      "source": "assets/minecraft/textures/particle/gust_0.png",
+      "sha1": "334bd41edeee06a7c3566b29ea4fc2767b654be9",
+      "bytes": 99
+    },
+    "gust_1": {
+      "source": "assets/minecraft/textures/particle/gust_1.png",
+      "sha1": "7fe4e4b5cce1f89ab3758976208ab45228c5c82e",
+      "bytes": 144
+    },
+    "gust_2": {
+      "source": "assets/minecraft/textures/particle/gust_2.png",
+      "sha1": "b3812ef2b53cd086028d25330316c487e4f8ec41",
+      "bytes": 161
+    },
+    "gust_3": {
+      "source": "assets/minecraft/textures/particle/gust_3.png",
+      "sha1": "2593db90c2ada113aacd616903946ff634db513b",
+      "bytes": 157
+    },
+    "gust_4": {
+      "source": "assets/minecraft/textures/particle/gust_4.png",
+      "sha1": "ac0849fe9be5776987553e9411287d1afc83835d",
+      "bytes": 110
+    },
+    "gust_5": {
+      "source": "assets/minecraft/textures/particle/gust_5.png",
+      "sha1": "557b9dcf4b94271adb3d2c76d8e4d8d428cc6ec3",
+      "bytes": 126
+    },
+    "gust_6": {
+      "source": "assets/minecraft/textures/particle/gust_6.png",
+      "sha1": "3f3e18658e0a4c77509e970168aec24a0fd9e5b5",
+      "bytes": 157
+    },
+    "gust_7": {
+      "source": "assets/minecraft/textures/particle/gust_7.png",
+      "sha1": "9e1a1fb319f6df1219bb39718d1ecaec8ec186c6",
+      "bytes": 172
+    },
+    "gust_8": {
+      "source": "assets/minecraft/textures/particle/gust_8.png",
+      "sha1": "b684d75e7dc025a4a375573a97844534e51e5055",
+      "bytes": 181
+    },
+    "gust_9": {
+      "source": "assets/minecraft/textures/particle/gust_9.png",
+      "sha1": "e4bd8247cd184deaf89f2ed156720d85c41ffea0",
+      "bytes": 164
+    },
+    "gust_10": {
+      "source": "assets/minecraft/textures/particle/gust_10.png",
+      "sha1": "0ec15142b0e48f7f8dc62426f74de35d4003dd52",
+      "bytes": 117
+    },
+    "gust_11": {
+      "source": "assets/minecraft/textures/particle/gust_11.png",
+      "sha1": "88b93ec343141bb1b4b2441289b10933a8c05ee7",
+      "bytes": 88
+    },
+    "small_gust_0": {
+      "source": "assets/minecraft/textures/particle/small_gust_0.png",
+      "sha1": "df4c09f7d197575fc022cb61a3b8484c8c5e6194",
+      "bytes": 86
+    },
+    "small_gust_1": {
+      "source": "assets/minecraft/textures/particle/small_gust_1.png",
+      "sha1": "db0a834de43d5cbfbd3271f8d5eb082e72bd676b",
+      "bytes": 85
+    },
+    "small_gust_2": {
+      "source": "assets/minecraft/textures/particle/small_gust_2.png",
+      "sha1": "043afb749bdf530655c638121fcd2fe44a9ff842",
+      "bytes": 89
+    },
+    "small_gust_3": {
+      "source": "assets/minecraft/textures/particle/small_gust_3.png",
+      "sha1": "1f145d094a27014cbc9109799f062accff657c2d",
+      "bytes": 97
+    },
+    "small_gust_4": {
+      "source": "assets/minecraft/textures/particle/small_gust_4.png",
+      "sha1": "ebb634ab1094601aeea8d0531906e6a462b9859d",
+      "bytes": 99
+    },
+    "small_gust_5": {
+      "source": "assets/minecraft/textures/particle/small_gust_5.png",
+      "sha1": "74670bf7b154ee72b881deb0f75e86715046848b",
+      "bytes": 95
+    },
+    "small_gust_6": {
+      "source": "assets/minecraft/textures/particle/small_gust_6.png",
+      "sha1": "533ece13b2b9e6a4e058bb929285b362bb839d4e",
+      "bytes": 79
+    },
+    "sculk_charge_0": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_0.png",
+      "sha1": "5189324f02d46c46f1e17840e7b238a5c0d8c61f",
+      "bytes": 83
+    },
+    "sculk_charge_1": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_1.png",
+      "sha1": "bb2c5a202f131b921634fbe5f84bf8aa1c2c8e23",
+      "bytes": 103
+    },
+    "sculk_charge_2": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_2.png",
+      "sha1": "89d94cb82842dcddb9713a7c77dc85deff2ee73a",
+      "bytes": 116
+    },
+    "sculk_charge_3": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_3.png",
+      "sha1": "391b618a195e9314934670bb86937fe1b8a8c1e3",
+      "bytes": 125
+    },
+    "sculk_charge_4": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_4.png",
+      "sha1": "38d1fc2acafaa75f3fd07bdef8969487f352570f",
+      "bytes": 116
+    },
+    "sculk_charge_5": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_5.png",
+      "sha1": "4ec5fdbfa0c7b1abb02eb71cf11bd3db346fba34",
+      "bytes": 118
+    },
+    "sculk_charge_6": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_6.png",
+      "sha1": "08bc0424648d6516f21224a790eaccda7d018251",
+      "bytes": 98
+    },
+    "sculk_charge_pop_0": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_pop_0.png",
+      "sha1": "7cbe6fd07f29dac09a0a1a3933779041766ab6ed",
+      "bytes": 127
+    },
+    "sculk_charge_pop_1": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_pop_1.png",
+      "sha1": "c1d60c0f1a7a0a54ae1fcc1888f31e403de775bf",
+      "bytes": 124
+    },
+    "sculk_charge_pop_2": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_pop_2.png",
+      "sha1": "e072cd5ccc3d68c105b70591c7eac2f6398f6930",
+      "bytes": 108
+    },
+    "sculk_charge_pop_3": {
+      "source": "assets/minecraft/textures/particle/sculk_charge_pop_3.png",
+      "sha1": "dcd520d3e7feab9471c6551ecf3586adbb374580",
+      "bytes": 87
+    },
+    "shriek": {
+      "source": "assets/minecraft/textures/particle/shriek.png",
+      "sha1": "dada1590cb5824899cc3fed994fdadaca6b483da",
+      "bytes": 111
+    },
+    "sonic_boom_0": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_0.png",
+      "sha1": "068ad21a358ecfbb25ab335adc1de11b1bdb4764",
+      "bytes": 129
+    },
+    "sonic_boom_1": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_1.png",
+      "sha1": "6d1aa5872beca3de1e329f5ffe38c946ec64823f",
+      "bytes": 144
+    },
+    "sonic_boom_2": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_2.png",
+      "sha1": "988567936e314157e409d5afe93011b487cf378c",
+      "bytes": 138
+    },
+    "sonic_boom_3": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_3.png",
+      "sha1": "972900e2065db511c18edd35b8961d33c8c71e7f",
+      "bytes": 128
+    },
+    "sonic_boom_4": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_4.png",
+      "sha1": "dd015be0c9658c05dd1ea2919a4c07a4c2f20962",
+      "bytes": 132
+    },
+    "sonic_boom_5": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_5.png",
+      "sha1": "2bd88a1c7bb1afeca8fe0c1ae9459c7a9cfc53de",
+      "bytes": 124
+    },
+    "sonic_boom_6": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_6.png",
+      "sha1": "6233dfda71cc71d6f8a6e06fd05da5585d5bcf7e",
+      "bytes": 105
+    },
+    "sonic_boom_7": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_7.png",
+      "sha1": "2f3bdff023308ca83380fc984f262e4e33562cd1",
+      "bytes": 101
+    },
+    "sonic_boom_8": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_8.png",
+      "sha1": "93c4370c1d8a3da9cbef5c5423fb1d376c4f2c67",
+      "bytes": 145
+    },
+    "sonic_boom_9": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_9.png",
+      "sha1": "56c864ae74eef30f0985742a6b1bc50d20639673",
+      "bytes": 189
+    },
+    "sonic_boom_10": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_10.png",
+      "sha1": "5d21a8a7e8cc7a2f066804cb6c3a8c5a942e337d",
+      "bytes": 202
+    },
+    "sonic_boom_11": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_11.png",
+      "sha1": "560ca6750aec16fdf7bb7d51ae5376ce2b879e68",
+      "bytes": 170
+    },
+    "sonic_boom_12": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_12.png",
+      "sha1": "a8e28011e03bd6035bae3d0a1502a5c752d3090c",
+      "bytes": 166
+    },
+    "sonic_boom_13": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_13.png",
+      "sha1": "84b5e3c93c6aa1daff9c378d1909f625bfd6460c",
+      "bytes": 181
+    },
+    "sonic_boom_14": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_14.png",
+      "sha1": "d4f850549f3c821c08e8b82711b184b8880bac80",
+      "bytes": 146
+    },
+    "sonic_boom_15": {
+      "source": "assets/minecraft/textures/particle/sonic_boom_15.png",
+      "sha1": "223aa2d4500153af52a8ed9c8be033d31fbd7f98",
+      "bytes": 122
+    },
+    "trial_spawner_detection_0": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_0.png",
+      "sha1": "f30988f1e07aafed99889f23b0714a4b666afa5f",
+      "bytes": 86
+    },
+    "trial_spawner_detection_1": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_1.png",
+      "sha1": "a224a9431210401fc126f184b6ca65bbd45cdd51",
+      "bytes": 88
+    },
+    "trial_spawner_detection_2": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_2.png",
+      "sha1": "968133bcb6c1b3fa37c91492e75854da1491473b",
+      "bytes": 87
+    },
+    "trial_spawner_detection_3": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_3.png",
+      "sha1": "d5680782e70f61bb98a1d1befc7f450e5528b655",
+      "bytes": 75
+    },
+    "trial_spawner_detection_4": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_4.png",
+      "sha1": "dcff283f879fe65f8d0c8760e07b55608366c923",
+      "bytes": 75
+    },
+    "trial_spawner_detection_ominous_0": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_ominous_0.png",
+      "sha1": "54246d0587282f20a412956e9f9115e1d9622181",
+      "bytes": 86
+    },
+    "trial_spawner_detection_ominous_1": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_ominous_1.png",
+      "sha1": "56167cb0146fcc94ffda970a90b67fb684700f4f",
+      "bytes": 88
+    },
+    "trial_spawner_detection_ominous_2": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_ominous_2.png",
+      "sha1": "12aec32e64f38917128f73158b2c811ce2711eb4",
+      "bytes": 87
+    },
+    "trial_spawner_detection_ominous_3": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_ominous_3.png",
+      "sha1": "e50222e26a42af05f9547aa6c2fe178c091007d4",
+      "bytes": 75
+    },
+    "trial_spawner_detection_ominous_4": {
+      "source": "assets/minecraft/textures/particle/trial_spawner_detection_ominous_4.png",
+      "sha1": "4beab0371728d374710540c15acd0d483b90c38b",
+      "bytes": 75
+    },
+    "ominous_spawning": {
+      "source": "assets/minecraft/textures/particle/ominous_spawning.png",
+      "sha1": "997463b3901314cfbc89299a7f7dbb6a1b54f210",
+      "bytes": 76
+    },
+    "infested": {
+      "source": "assets/minecraft/textures/particle/infested.png",
+      "sha1": "6c5d9675391d47e9c270b81b1b7ff9402e8fd7be",
+      "bytes": 83
+    },
+    "leaf_0": {
+      "source": "assets/minecraft/textures/particle/leaf_0.png",
+      "sha1": "6587d9eb37cf50306357b6c615c19e175a2b538e",
+      "bytes": 87
+    },
+    "leaf_1": {
+      "source": "assets/minecraft/textures/particle/leaf_1.png",
+      "sha1": "eae2867ea3151894d5d8b5d3525f3881c849d38d",
+      "bytes": 85
+    },
+    "leaf_2": {
+      "source": "assets/minecraft/textures/particle/leaf_2.png",
+      "sha1": "60b1a09e3e10f5a4921781cd2b2dd3541bd27600",
+      "bytes": 88
+    },
+    "leaf_3": {
+      "source": "assets/minecraft/textures/particle/leaf_3.png",
+      "sha1": "42938d913ccc1b28110850566d9a4e558905aac7",
+      "bytes": 90
+    },
+    "leaf_4": {
+      "source": "assets/minecraft/textures/particle/leaf_4.png",
+      "sha1": "b616fb5f35affd24ad856ac241abfc079c827c74",
+      "bytes": 87
+    },
+    "leaf_5": {
+      "source": "assets/minecraft/textures/particle/leaf_5.png",
+      "sha1": "0fc7a0ab637db08264df78f754904866cf6f5b62",
+      "bytes": 85
+    },
+    "leaf_6": {
+      "source": "assets/minecraft/textures/particle/leaf_6.png",
+      "sha1": "0d01672a90d024b7d2b94dc18b420627b1d12642",
+      "bytes": 88
+    },
+    "leaf_7": {
+      "source": "assets/minecraft/textures/particle/leaf_7.png",
+      "sha1": "9084687ed0123e774eb09bcd21f468f04bdb6ec0",
+      "bytes": 90
+    },
+    "leaf_8": {
+      "source": "assets/minecraft/textures/particle/leaf_8.png",
+      "sha1": "b9fb1a57c43b476e490a7321dabf7ffd64a896d1",
+      "bytes": 87
+    },
+    "leaf_9": {
+      "source": "assets/minecraft/textures/particle/leaf_9.png",
+      "sha1": "4717f4c8e2792e853aca81dfd9ee7785509f39c2",
+      "bytes": 85
+    },
+    "leaf_10": {
+      "source": "assets/minecraft/textures/particle/leaf_10.png",
+      "sha1": "ec4b181a010485b5b5c22c39c5c2b08faf1df413",
+      "bytes": 88
+    },
+    "leaf_11": {
+      "source": "assets/minecraft/textures/particle/leaf_11.png",
+      "sha1": "2beafc24d4df3d51aa1e675aef8f2a87475bd644",
+      "bytes": 90
+    },
+    "glow": {
+      "source": "assets/minecraft/textures/particle/glow.png",
+      "sha1": "efbe8575a181647a6e3ad189cbcf4540920bd3a4",
+      "bytes": 112
+    },
+    "cherry_0": {
+      "source": "assets/minecraft/textures/particle/cherry_0.png",
+      "sha1": "275ad60fc545563ca290b154fbded9d7251068bb",
+      "bytes": 84
+    },
+    "cherry_1": {
+      "source": "assets/minecraft/textures/particle/cherry_1.png",
+      "sha1": "1c57e43568144be97eb0b5f18ce9a0ed25cbba4d",
+      "bytes": 84
+    },
+    "cherry_2": {
+      "source": "assets/minecraft/textures/particle/cherry_2.png",
+      "sha1": "bb08385b8561edaed66a5819868519a0f0493316",
+      "bytes": 84
+    },
+    "cherry_3": {
+      "source": "assets/minecraft/textures/particle/cherry_3.png",
+      "sha1": "c6ed5852bfe4dbc53a1907cf8fe51a8d1c2df875",
+      "bytes": 84
+    },
+    "cherry_4": {
+      "source": "assets/minecraft/textures/particle/cherry_4.png",
+      "sha1": "51a49171e71c07523405f7b5fac74ba2e58b5e90",
+      "bytes": 84
+    },
+    "cherry_5": {
+      "source": "assets/minecraft/textures/particle/cherry_5.png",
+      "sha1": "29804c285ae0baf886d1198d6a4107bec275593c",
+      "bytes": 84
+    },
+    "cherry_6": {
+      "source": "assets/minecraft/textures/particle/cherry_6.png",
+      "sha1": "37df4e53ed580e47a54f30fa720576da36ab2567",
+      "bytes": 82
+    },
+    "cherry_7": {
+      "source": "assets/minecraft/textures/particle/cherry_7.png",
+      "sha1": "59bfac012c5a5184c43712867356df8643b4433a",
+      "bytes": 81
+    },
+    "cherry_8": {
+      "source": "assets/minecraft/textures/particle/cherry_8.png",
+      "sha1": "b022bf1d01e2e6ce9cb734f83672c1df1514f21e",
+      "bytes": 82
+    },
+    "cherry_9": {
+      "source": "assets/minecraft/textures/particle/cherry_9.png",
+      "sha1": "aaaa1ca69102307028fa1d38659cbacebc117959",
+      "bytes": 82
+    },
+    "cherry_10": {
+      "source": "assets/minecraft/textures/particle/cherry_10.png",
+      "sha1": "af291929d9478ec5c1255c1acd3482438019d5dc",
+      "bytes": 82
+    },
+    "cherry_11": {
+      "source": "assets/minecraft/textures/particle/cherry_11.png",
+      "sha1": "3a584527aeb59941ec5019a3a1a7870fae0765a3",
+      "bytes": 82
+    },
+    "pale_oak_0": {
+      "source": "assets/minecraft/textures/particle/pale_oak_0.png",
+      "sha1": "4ceffae1e2c85c94bf4bbd1a4704c5d18efac615",
+      "bytes": 95
+    },
+    "pale_oak_1": {
+      "source": "assets/minecraft/textures/particle/pale_oak_1.png",
+      "sha1": "73e486dcb026a67e1f4e0fd74fc279a44ad6d2a8",
+      "bytes": 92
+    },
+    "pale_oak_2": {
+      "source": "assets/minecraft/textures/particle/pale_oak_2.png",
+      "sha1": "218f41451eb28b2be423fb9495946a62ac2f7fb4",
+      "bytes": 97
+    },
+    "pale_oak_3": {
+      "source": "assets/minecraft/textures/particle/pale_oak_3.png",
+      "sha1": "9784e5e34f275ba49a030064630ccc0811f52cc6",
+      "bytes": 94
+    },
+    "pale_oak_4": {
+      "source": "assets/minecraft/textures/particle/pale_oak_4.png",
+      "sha1": "2d4f15268358413992bc32259151892608970501",
+      "bytes": 95
+    },
+    "pale_oak_5": {
+      "source": "assets/minecraft/textures/particle/pale_oak_5.png",
+      "sha1": "1639059c2d5025ec783bb6503efa76707f71540e",
+      "bytes": 92
+    },
+    "pale_oak_6": {
+      "source": "assets/minecraft/textures/particle/pale_oak_6.png",
+      "sha1": "053812f60b1f732bf01b2910b5c2692a491952fb",
+      "bytes": 97
+    },
+    "pale_oak_7": {
+      "source": "assets/minecraft/textures/particle/pale_oak_7.png",
+      "sha1": "aee4ed54a1a0efa129dafc17273320d18b8beaab",
+      "bytes": 94
+    },
+    "pale_oak_8": {
+      "source": "assets/minecraft/textures/particle/pale_oak_8.png",
+      "sha1": "57f8771ebaec1f0321b7584d0597250b30204b75",
+      "bytes": 95
+    },
+    "pale_oak_9": {
+      "source": "assets/minecraft/textures/particle/pale_oak_9.png",
+      "sha1": "69cac90fadc8062a415e694928bcaa7638ac131b",
+      "bytes": 92
+    },
+    "pale_oak_10": {
+      "source": "assets/minecraft/textures/particle/pale_oak_10.png",
+      "sha1": "28556dd866305e2a6ef927f88b0b4316ec914e1e",
+      "bytes": 97
+    },
+    "pale_oak_11": {
+      "source": "assets/minecraft/textures/particle/pale_oak_11.png",
+      "sha1": "8af5c9e4f408f4cbb2cee10e68247b033ca242f8",
+      "bytes": 94
+    },
+    "red_poplar_1": {
+      "source": "assets/minecraft/textures/particle/red_poplar_1.png",
+      "sha1": "58f6e97c387bf3437017874df050ef748ee45b0e",
+      "bytes": 93
+    },
+    "red_poplar_2": {
+      "source": "assets/minecraft/textures/particle/red_poplar_2.png",
+      "sha1": "449b9be43f9e7e34c0ed90b1375cc5e2baa3cba9",
+      "bytes": 93
+    },
+    "red_poplar_3": {
+      "source": "assets/minecraft/textures/particle/red_poplar_3.png",
+      "sha1": "1e732de884d21bb179b78f23043de7d992abcf8d",
+      "bytes": 100
+    },
+    "red_poplar_4": {
+      "source": "assets/minecraft/textures/particle/red_poplar_4.png",
+      "sha1": "5c4c3ce935bb327b1da9b44aa3fd1245b69d4ad9",
+      "bytes": 96
+    },
+    "orange_poplar_1": {
+      "source": "assets/minecraft/textures/particle/orange_poplar_1.png",
+      "sha1": "f840e1bbd1b317cf8ce3f640f56a38722095b8d8",
+      "bytes": 93
+    },
+    "orange_poplar_2": {
+      "source": "assets/minecraft/textures/particle/orange_poplar_2.png",
+      "sha1": "6a5b5bb53288571d522f602790bc6664f0398d60",
+      "bytes": 93
+    },
+    "orange_poplar_3": {
+      "source": "assets/minecraft/textures/particle/orange_poplar_3.png",
+      "sha1": "9d7095854cbcd2992dfb030af61b47e8b0b5c463",
+      "bytes": 100
+    },
+    "orange_poplar_4": {
+      "source": "assets/minecraft/textures/particle/orange_poplar_4.png",
+      "sha1": "c78631fe0971ff1fc9aad2879168212f7a12681c",
+      "bytes": 97
+    },
+    "yellow_poplar_1": {
+      "source": "assets/minecraft/textures/particle/yellow_poplar_1.png",
+      "sha1": "c90f5ce7375538fccc5bc5a2c01da2e557da9457",
+      "bytes": 94
+    },
+    "yellow_poplar_2": {
+      "source": "assets/minecraft/textures/particle/yellow_poplar_2.png",
+      "sha1": "8738e43b14fad37c85a0e321ad43ca291abc4f45",
+      "bytes": 93
+    },
+    "yellow_poplar_3": {
+      "source": "assets/minecraft/textures/particle/yellow_poplar_3.png",
+      "sha1": "6b1c9bb1c41247324b08724b0904b7baa4462d69",
+      "bytes": 101
+    },
+    "yellow_poplar_4": {
+      "source": "assets/minecraft/textures/particle/yellow_poplar_4.png",
+      "sha1": "837deff4b94ef03ae26e1b4d556d9a6589e25cd0",
+      "bytes": 97
+    },
+    "noxious_gas_01": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_01.png",
+      "sha1": "d034e5a8ade0a7fadab61e605110e33651b5f0dd",
+      "bytes": 167
+    },
+    "noxious_gas_02": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_02.png",
+      "sha1": "689d0280286093552579eb759d9ea885dc5e9cf8",
+      "bytes": 174
+    },
+    "noxious_gas_03": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_03.png",
+      "sha1": "a8dfcbb61ae1cccc3ca880ee494fa0fb3275225e",
+      "bytes": 177
+    },
+    "noxious_gas_04": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_04.png",
+      "sha1": "85f239b7363b7aec7af75755fb22d0968381d6d3",
+      "bytes": 173
+    },
+    "noxious_gas_05": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_05.png",
+      "sha1": "2e924f22ce202f7fe9f830f0f64deadd6269d409",
+      "bytes": 164
+    },
+    "noxious_gas_06": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_06.png",
+      "sha1": "a1cea029da982dd53c73c3e0a81cde1caf97cae6",
+      "bytes": 150
+    },
+    "noxious_gas_07": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_07.png",
+      "sha1": "bcdb0b003a04294020a1dae9982858b1869c9c72",
+      "bytes": 124
+    },
+    "noxious_gas_08": {
+      "source": "assets/minecraft/textures/particle/noxious_gas_08.png",
+      "sha1": "bf6a5a17daaa19ac1ac8c10eb1ddf27377764c83",
+      "bytes": 97
+    },
+    "bubble_white": {
+      "source": "assets/minecraft/textures/particle/bubble_white.png",
+      "sha1": "75126c8eb7ada32ab037ebf4b193b4a5f683e014",
+      "bytes": 110
+    },
+    "geyser_base_01": {
+      "source": "assets/minecraft/textures/particle/geyser_base_01.png",
+      "sha1": "2446465620f9fcad5073e11efe822e491f970db2",
+      "bytes": 123
+    },
+    "geyser_base_02": {
+      "source": "assets/minecraft/textures/particle/geyser_base_02.png",
+      "sha1": "5a60b619df7bc2915b3f04a7fb81dc4cbc3c2c89",
+      "bytes": 132
+    },
+    "geyser_base_03": {
+      "source": "assets/minecraft/textures/particle/geyser_base_03.png",
+      "sha1": "a84c5a1703a125589a5eb15c9ecdf488ab805ff2",
+      "bytes": 138
+    },
+    "geyser_base_04": {
+      "source": "assets/minecraft/textures/particle/geyser_base_04.png",
+      "sha1": "7be64167d741c486f3ed7cbc0fa83994ca20d3f1",
+      "bytes": 137
+    },
+    "geyser_base_05": {
+      "source": "assets/minecraft/textures/particle/geyser_base_05.png",
+      "sha1": "a65a0090c706e64b2318aa8df7940e7177b72adb",
+      "bytes": 130
+    },
+    "geyser_base_06": {
+      "source": "assets/minecraft/textures/particle/geyser_base_06.png",
+      "sha1": "fbe388016270e6ac060d254851ca58a9b5290747",
+      "bytes": 133
+    },
+    "geyser_base_07": {
+      "source": "assets/minecraft/textures/particle/geyser_base_07.png",
+      "sha1": "368c05c1c40a42cefcdad746a28c0dc01b2c5047",
+      "bytes": 128
+    },
+    "geyser_base_08": {
+      "source": "assets/minecraft/textures/particle/geyser_base_08.png",
+      "sha1": "16f3230f8886fd14e0162187b4e86b6b4fc7da9f",
+      "bytes": 118
+    },
+    "geyser_plume_01": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_01.png",
+      "sha1": "5a7088863c508cbfe983df15e7f4ae9587eb2d81",
+      "bytes": 136
+    },
+    "geyser_plume_02": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_02.png",
+      "sha1": "a481fee5ba1648e875172a9f8a9139a67fcb2fcf",
+      "bytes": 139
+    },
+    "geyser_plume_03": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_03.png",
+      "sha1": "2491047d1cde906c0127a73cf67ce1db81287871",
+      "bytes": 143
+    },
+    "geyser_plume_04": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_04.png",
+      "sha1": "e62774d6e284c3d0107fcb452ecead0fbfdfc0fb",
+      "bytes": 142
+    },
+    "geyser_plume_05": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_05.png",
+      "sha1": "23825ab1193547c369133d1ec9fcfbe5bad456c7",
+      "bytes": 148
+    },
+    "geyser_plume_06": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_06.png",
+      "sha1": "918906fbff581316006c2021df5cbe18faa55946",
+      "bytes": 148
+    },
+    "geyser_plume_07": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_07.png",
+      "sha1": "b71201eba2e2040aa455969f2953d31a6ee9ab8d",
+      "bytes": 153
+    },
+    "geyser_plume_08": {
+      "source": "assets/minecraft/textures/particle/geyser_plume_08.png",
+      "sha1": "955c2ed685384c90c57c112a4eaeac831a83f396",
+      "bytes": 146
+    },
+    "geyser_poof_01": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_01.png",
+      "sha1": "b138b97b63227cf0b550611528c7b04f29d6d750",
+      "bytes": 120
+    },
+    "geyser_poof_02": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_02.png",
+      "sha1": "8d0f581e9152d30c250bf3f6252eba4c2f38ea31",
+      "bytes": 135
+    },
+    "geyser_poof_03": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_03.png",
+      "sha1": "45573d44e3f8fc3d4330099b184dd6f7354d8ce2",
+      "bytes": 128
+    },
+    "geyser_poof_04": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_04.png",
+      "sha1": "e96fef43324578a25a34c7b3d0330f330f24e771",
+      "bytes": 136
+    },
+    "geyser_poof_05": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_05.png",
+      "sha1": "adedd5ca39b3dc086f905b3d1e55bb268bfeb7c8",
+      "bytes": 131
+    },
+    "geyser_poof_06": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_06.png",
+      "sha1": "569bc1bb897a1a07c4e097786e2e3e1b3e10f68a",
+      "bytes": 128
+    },
+    "geyser_poof_07": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_07.png",
+      "sha1": "2b14862be45fbf65a40b7b5b900d8bcb3b223a3b",
+      "bytes": 113
+    },
+    "geyser_poof_08": {
+      "source": "assets/minecraft/textures/particle/geyser_poof_08.png",
+      "sha1": "f88708ad839e94850c2449a8776ee102b94b67d1",
+      "bytes": 91
+    },
+    "sulfur_cube_goo": {
+      "source": "assets/minecraft/textures/particle/sulfur_cube_goo.png",
+      "sha1": "4dc0592ec992573696170a2a329c419690b8726d",
+      "bytes": 185
+    },
+    "vault_connection": {
+      "source": "assets/minecraft/textures/particle/vault_connection.png",
+      "sha1": "010cf3e8b1dd3e2cfb795eaaf3568b5578344205",
+      "bytes": 78
+    },
+    "trial_omen": {
+      "source": "assets/minecraft/textures/particle/trial_omen.png",
+      "sha1": "c5f430d82b738f99ac63f40056f0494893d03fdc",
+      "bytes": 93
+    }
+  },
+  "particles": {
+    "gust": [
+      "gust_0",
+      "gust_1",
+      "gust_2",
+      "gust_3",
+      "gust_4",
+      "gust_5",
+      "gust_6",
+      "gust_7",
+      "gust_8",
+      "gust_9",
+      "gust_10",
+      "gust_11"
+    ],
+    "small_gust": [
+      "small_gust_0",
+      "small_gust_1",
+      "small_gust_2",
+      "small_gust_3",
+      "small_gust_4",
+      "small_gust_5",
+      "small_gust_6"
+    ],
+    "gust_emitter": [
+      "gust_0",
+      "gust_1",
+      "gust_2",
+      "gust_3",
+      "gust_4",
+      "gust_5",
+      "gust_6",
+      "gust_7",
+      "gust_8",
+      "gust_9",
+      "gust_10",
+      "gust_11"
+    ],
+    "gust_emitter_large": [
+      "gust_0",
+      "gust_1",
+      "gust_2",
+      "gust_3",
+      "gust_4",
+      "gust_5",
+      "gust_6",
+      "gust_7",
+      "gust_8",
+      "gust_9",
+      "gust_10",
+      "gust_11"
+    ],
+    "gust_emitter_small": [
+      "small_gust_0",
+      "small_gust_1",
+      "small_gust_2",
+      "small_gust_3",
+      "small_gust_4",
+      "small_gust_5",
+      "small_gust_6"
+    ],
+    "wind": [
+      "gust_0",
+      "gust_1",
+      "gust_2",
+      "gust_3",
+      "gust_4",
+      "gust_5",
+      "gust_6",
+      "gust_7",
+      "gust_8",
+      "gust_9",
+      "gust_10",
+      "gust_11"
+    ],
+    "sculk_charge": [
+      "sculk_charge_0",
+      "sculk_charge_1",
+      "sculk_charge_2",
+      "sculk_charge_3",
+      "sculk_charge_4",
+      "sculk_charge_5",
+      "sculk_charge_6"
+    ],
+    "sculk_charge_pop": [
+      "sculk_charge_pop_0",
+      "sculk_charge_pop_1",
+      "sculk_charge_pop_2",
+      "sculk_charge_pop_3"
+    ],
+    "shriek": [
+      "shriek"
+    ],
+    "sonic_boom": [
+      "sonic_boom_0",
+      "sonic_boom_1",
+      "sonic_boom_2",
+      "sonic_boom_3",
+      "sonic_boom_4",
+      "sonic_boom_5",
+      "sonic_boom_6",
+      "sonic_boom_7",
+      "sonic_boom_8",
+      "sonic_boom_9",
+      "sonic_boom_10",
+      "sonic_boom_11",
+      "sonic_boom_12",
+      "sonic_boom_13",
+      "sonic_boom_14",
+      "sonic_boom_15"
+    ],
+    "trial_spawner_detection": [
+      "trial_spawner_detection_0",
+      "trial_spawner_detection_1",
+      "trial_spawner_detection_2",
+      "trial_spawner_detection_3",
+      "trial_spawner_detection_4"
+    ],
+    "trial_spawner_detection_ominous": [
+      "trial_spawner_detection_ominous_0",
+      "trial_spawner_detection_ominous_1",
+      "trial_spawner_detection_ominous_2",
+      "trial_spawner_detection_ominous_3",
+      "trial_spawner_detection_ominous_4"
+    ],
+    "ominous_spawning": [
+      "ominous_spawning"
+    ],
+    "infested": [
+      "infested"
+    ],
+    "leaf_litter": [
+      "leaf_0",
+      "leaf_1",
+      "leaf_2",
+      "leaf_3",
+      "leaf_4",
+      "leaf_5",
+      "leaf_6",
+      "leaf_7",
+      "leaf_8",
+      "leaf_9",
+      "leaf_10",
+      "leaf_11"
+    ],
+    "scrape": [
+      "glow"
+    ],
+    "wax_on": [
+      "glow"
+    ],
+    "wax_off": [
+      "glow"
+    ],
+    "electric_spark": [
+      "glow"
+    ],
+    "glow": [
+      "glow"
+    ],
+    "cherry_leaves": [
+      "cherry_0",
+      "cherry_1",
+      "cherry_2",
+      "cherry_3",
+      "cherry_4",
+      "cherry_5",
+      "cherry_6",
+      "cherry_7",
+      "cherry_8",
+      "cherry_9",
+      "cherry_10",
+      "cherry_11"
+    ],
+    "pale_oak_leaves": [
+      "pale_oak_0",
+      "pale_oak_1",
+      "pale_oak_2",
+      "pale_oak_3",
+      "pale_oak_4",
+      "pale_oak_5",
+      "pale_oak_6",
+      "pale_oak_7",
+      "pale_oak_8",
+      "pale_oak_9",
+      "pale_oak_10",
+      "pale_oak_11"
+    ],
+    "red_poplar_leaves": [
+      "red_poplar_1",
+      "red_poplar_2",
+      "red_poplar_3",
+      "red_poplar_4"
+    ],
+    "orange_poplar_leaves": [
+      "orange_poplar_1",
+      "orange_poplar_2",
+      "orange_poplar_3",
+      "orange_poplar_4"
+    ],
+    "yellow_poplar_leaves": [
+      "yellow_poplar_1",
+      "yellow_poplar_2",
+      "yellow_poplar_3",
+      "yellow_poplar_4"
+    ],
+    "tinted_leaves": [
+      "leaf_0",
+      "leaf_1",
+      "leaf_2",
+      "leaf_3",
+      "leaf_4",
+      "leaf_5",
+      "leaf_6",
+      "leaf_7",
+      "leaf_8",
+      "leaf_9",
+      "leaf_10",
+      "leaf_11"
+    ],
+    "noxious_gas": [
+      "noxious_gas_01",
+      "noxious_gas_02",
+      "noxious_gas_03",
+      "noxious_gas_04",
+      "noxious_gas_05",
+      "noxious_gas_06",
+      "noxious_gas_07",
+      "noxious_gas_08"
+    ],
+    "sulfur_bubbles": [
+      "bubble_white"
+    ],
+    "geyser_base": [
+      "geyser_base_01",
+      "geyser_base_02",
+      "geyser_base_03",
+      "geyser_base_04",
+      "geyser_base_05",
+      "geyser_base_06",
+      "geyser_base_07",
+      "geyser_base_08"
+    ],
+    "geyser_plume": [
+      "geyser_plume_01",
+      "geyser_plume_02",
+      "geyser_plume_03",
+      "geyser_plume_04",
+      "geyser_plume_05",
+      "geyser_plume_06",
+      "geyser_plume_07",
+      "geyser_plume_08"
+    ],
+    "geyser_poof": [
+      "geyser_poof_01",
+      "geyser_poof_02",
+      "geyser_poof_03",
+      "geyser_poof_04",
+      "geyser_poof_05",
+      "geyser_poof_06",
+      "geyser_poof_07",
+      "geyser_poof_08"
+    ],
+    "sulfur_cube_goo": [
+      "sulfur_cube_goo"
+    ],
+    "vault_connection": [
+      "vault_connection"
+    ],
+    "trial_omen": [
+      "trial_omen"
+    ]
+  }
+}

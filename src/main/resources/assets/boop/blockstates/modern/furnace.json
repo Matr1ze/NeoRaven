@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"boop:modern/furnace"},"facing=south":{"model":"boop:modern/furnace","y":180},"facing=west":{"model":"boop:modern/furnace","y":270},"facing=east":{"model":"boop:modern/furnace","y":90}}}

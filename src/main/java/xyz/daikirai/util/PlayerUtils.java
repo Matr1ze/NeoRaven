@@ -502,14 +502,8 @@ public final class PlayerUtils {
         attacking = true;
         swing(packetSwing, false);
         mc.playerController.attackEntity(mc.thePlayer, entity);
-        // ViaRewind cancels the legacy C0A and queues it until the next movement packet. Left
-        // buffered, the swing lands after the attack's movement packet (Grim PacketOrderB
-        // "post-attack") or not before the next attack at all ("pre-attack"). Vanilla attacks
-        // already drain the queue right after the attack in MixinMinecraft; module attacks have to
-        // do the same so every attack is followed immediately by its swing.
-        if (mc.getNetHandler() != null) {
-            xyz.daikirai.via.ViaCompatibility.flushAttackSwing(mc.getNetHandler().getNetworkManager());
-        }
+        // Module attacks bypass Minecraft.clickMouse, so finish their native swing here.
+        xyz.daikirai.via.modern.ViaHooks.onNativeAttack(mc.thePlayer);
         attacking = false;
         ClickUtils.onAttackClick();
     }

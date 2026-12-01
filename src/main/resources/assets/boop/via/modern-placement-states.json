@@ -1,0 +1,944 @@
+{
+  "schema": 1,
+  "sourceVersion": "26.3",
+  "sourceBlockItemRegistrySha256": "06b57909548ec7d9bb46f362afefadf26a04ef5a4f20e76d1ca3b5319804e94c",
+  "scope": "Official BlockItem mapping; only ordinary solid blocks with exactly one source state and no properties. Runtime additionally requires an actual native ItemBlock placement.",
+  "items": [
+    {
+      "itemId": 9,
+      "stateId": 33776,
+      "item": "cobbled_deepslate",
+      "block": "cobbled_deepslate"
+    },
+    {
+      "itemId": 10,
+      "stateId": 34187,
+      "item": "polished_deepslate",
+      "block": "polished_deepslate"
+    },
+    {
+      "itemId": 11,
+      "stateId": 30517,
+      "item": "calcite",
+      "block": "calcite"
+    },
+    {
+      "itemId": 12,
+      "stateId": 26809,
+      "item": "tuff",
+      "block": "tuff"
+    },
+    {
+      "itemId": 16,
+      "stateId": 27631,
+      "item": "chiseled_tuff",
+      "block": "chiseled_tuff"
+    },
+    {
+      "itemId": 17,
+      "stateId": 27220,
+      "item": "polished_tuff",
+      "block": "polished_tuff"
+    },
+    {
+      "itemId": 21,
+      "stateId": 27632,
+      "item": "tuff_bricks",
+      "block": "tuff_bricks"
+    },
+    {
+      "itemId": 25,
+      "stateId": 28043,
+      "item": "chiseled_tuff_bricks",
+      "block": "chiseled_tuff_bricks"
+    },
+    {
+      "itemId": 26,
+      "stateId": 28044,
+      "item": "sulfur",
+      "block": "sulfur"
+    },
+    {
+      "itemId": 31,
+      "stateId": 28460,
+      "item": "polished_sulfur",
+      "block": "polished_sulfur"
+    },
+    {
+      "itemId": 35,
+      "stateId": 28871,
+      "item": "sulfur_bricks",
+      "block": "sulfur_bricks"
+    },
+    {
+      "itemId": 39,
+      "stateId": 29282,
+      "item": "chiseled_sulfur",
+      "block": "chiseled_sulfur"
+    },
+    {
+      "itemId": 40,
+      "stateId": 29283,
+      "item": "cinnabar",
+      "block": "cinnabar"
+    },
+    {
+      "itemId": 44,
+      "stateId": 29694,
+      "item": "polished_cinnabar",
+      "block": "polished_cinnabar"
+    },
+    {
+      "itemId": 48,
+      "stateId": 30105,
+      "item": "cinnabar_bricks",
+      "block": "cinnabar_bricks"
+    },
+    {
+      "itemId": 52,
+      "stateId": 30516,
+      "item": "chiseled_cinnabar",
+      "block": "chiseled_cinnabar"
+    },
+    {
+      "itemId": 53,
+      "stateId": 33565,
+      "item": "dripstone_block",
+      "block": "dripstone_block"
+    },
+    {
+      "itemId": 58,
+      "stateId": 33771,
+      "item": "rooted_dirt",
+      "block": "rooted_dirt"
+    },
+    {
+      "itemId": 59,
+      "stateId": 33772,
+      "item": "mud",
+      "block": "mud"
+    },
+    {
+      "itemId": 60,
+      "stateId": 24331,
+      "item": "crimson_nylium",
+      "block": "crimson_nylium"
+    },
+    {
+      "itemId": 61,
+      "stateId": 24314,
+      "item": "warped_nylium",
+      "block": "warped_nylium"
+    },
+    {
+      "itemId": 68,
+      "stateId": 20,
+      "item": "cherry_planks",
+      "block": "cherry_planks"
+    },
+    {
+      "itemId": 70,
+      "stateId": 25,
+      "item": "pale_oak_planks",
+      "block": "pale_oak_planks"
+    },
+    {
+      "itemId": 71,
+      "stateId": 26,
+      "item": "mangrove_planks",
+      "block": "mangrove_planks"
+    },
+    {
+      "itemId": 72,
+      "stateId": 27,
+      "item": "poplar_planks",
+      "block": "poplar_planks"
+    },
+    {
+      "itemId": 73,
+      "stateId": 28,
+      "item": "bamboo_planks",
+      "block": "bamboo_planks"
+    },
+    {
+      "itemId": 74,
+      "stateId": 24389,
+      "item": "crimson_planks",
+      "block": "crimson_planks"
+    },
+    {
+      "itemId": 75,
+      "stateId": 24390,
+      "item": "warped_planks",
+      "block": "warped_planks"
+    },
+    {
+      "itemId": 76,
+      "stateId": 29,
+      "item": "bamboo_mosaic",
+      "block": "bamboo_mosaic"
+    },
+    {
+      "itemId": 94,
+      "stateId": 137,
+      "item": "deepslate_coal_ore",
+      "block": "deepslate_coal_ore"
+    },
+    {
+      "itemId": 96,
+      "stateId": 135,
+      "item": "deepslate_iron_ore",
+      "block": "deepslate_iron_ore"
+    },
+    {
+      "itemId": 97,
+      "stateId": 31147,
+      "item": "copper_ore",
+      "block": "copper_ore"
+    },
+    {
+      "itemId": 98,
+      "stateId": 31148,
+      "item": "deepslate_copper_ore",
+      "block": "deepslate_copper_ore"
+    },
+    {
+      "itemId": 100,
+      "stateId": 133,
+      "item": "deepslate_gold_ore",
+      "block": "deepslate_gold_ore"
+    },
+    {
+      "itemId": 104,
+      "stateId": 11316,
+      "item": "deepslate_emerald_ore",
+      "block": "deepslate_emerald_ore"
+    },
+    {
+      "itemId": 106,
+      "stateId": 663,
+      "item": "deepslate_lapis_ore",
+      "block": "deepslate_lapis_ore"
+    },
+    {
+      "itemId": 108,
+      "stateId": 6864,
+      "item": "deepslate_diamond_ore",
+      "block": "deepslate_diamond_ore"
+    },
+    {
+      "itemId": 109,
+      "stateId": 138,
+      "item": "nether_gold_ore",
+      "block": "nether_gold_ore"
+    },
+    {
+      "itemId": 111,
+      "stateId": 25176,
+      "item": "ancient_debris",
+      "block": "ancient_debris"
+    },
+    {
+      "itemId": 113,
+      "stateId": 35427,
+      "item": "raw_iron_block",
+      "block": "raw_iron_block"
+    },
+    {
+      "itemId": 114,
+      "stateId": 35428,
+      "item": "raw_copper_block",
+      "block": "raw_copper_block"
+    },
+    {
+      "itemId": 115,
+      "stateId": 35429,
+      "item": "raw_gold_block",
+      "block": "raw_gold_block"
+    },
+    {
+      "itemId": 117,
+      "stateId": 26759,
+      "item": "amethyst_block",
+      "block": "amethyst_block"
+    },
+    {
+      "itemId": 118,
+      "stateId": 26760,
+      "item": "budding_amethyst",
+      "block": "budding_amethyst"
+    },
+    {
+      "itemId": 120,
+      "stateId": 31139,
+      "item": "copper_block",
+      "block": "copper_block"
+    },
+    {
+      "itemId": 121,
+      "stateId": 31140,
+      "item": "exposed_copper",
+      "block": "exposed_copper"
+    },
+    {
+      "itemId": 122,
+      "stateId": 31141,
+      "item": "weathered_copper",
+      "block": "weathered_copper"
+    },
+    {
+      "itemId": 123,
+      "stateId": 31142,
+      "item": "oxidized_copper",
+      "block": "oxidized_copper"
+    },
+    {
+      "itemId": 124,
+      "stateId": 31143,
+      "item": "waxed_copper_block",
+      "block": "waxed_copper_block"
+    },
+    {
+      "itemId": 125,
+      "stateId": 31144,
+      "item": "waxed_exposed_copper",
+      "block": "waxed_exposed_copper"
+    },
+    {
+      "itemId": 126,
+      "stateId": 31145,
+      "item": "waxed_weathered_copper",
+      "block": "waxed_weathered_copper"
+    },
+    {
+      "itemId": 127,
+      "stateId": 31146,
+      "item": "waxed_oxidized_copper",
+      "block": "waxed_oxidized_copper"
+    },
+    {
+      "itemId": 130,
+      "stateId": 25175,
+      "item": "netherite_block",
+      "block": "netherite_block"
+    },
+    {
+      "itemId": 131,
+      "stateId": 31157,
+      "item": "chiseled_copper",
+      "block": "chiseled_copper"
+    },
+    {
+      "itemId": 132,
+      "stateId": 31158,
+      "item": "exposed_chiseled_copper",
+      "block": "exposed_chiseled_copper"
+    },
+    {
+      "itemId": 133,
+      "stateId": 31159,
+      "item": "weathered_chiseled_copper",
+      "block": "weathered_chiseled_copper"
+    },
+    {
+      "itemId": 134,
+      "stateId": 31160,
+      "item": "oxidized_chiseled_copper",
+      "block": "oxidized_chiseled_copper"
+    },
+    {
+      "itemId": 135,
+      "stateId": 31161,
+      "item": "waxed_chiseled_copper",
+      "block": "waxed_chiseled_copper"
+    },
+    {
+      "itemId": 136,
+      "stateId": 31162,
+      "item": "waxed_exposed_chiseled_copper",
+      "block": "waxed_exposed_chiseled_copper"
+    },
+    {
+      "itemId": 137,
+      "stateId": 31163,
+      "item": "waxed_weathered_chiseled_copper",
+      "block": "waxed_weathered_chiseled_copper"
+    },
+    {
+      "itemId": 138,
+      "stateId": 31164,
+      "item": "waxed_oxidized_chiseled_copper",
+      "block": "waxed_oxidized_chiseled_copper"
+    },
+    {
+      "itemId": 139,
+      "stateId": 31149,
+      "item": "cut_copper",
+      "block": "cut_copper"
+    },
+    {
+      "itemId": 140,
+      "stateId": 31150,
+      "item": "exposed_cut_copper",
+      "block": "exposed_cut_copper"
+    },
+    {
+      "itemId": 141,
+      "stateId": 31151,
+      "item": "weathered_cut_copper",
+      "block": "weathered_cut_copper"
+    },
+    {
+      "itemId": 142,
+      "stateId": 31152,
+      "item": "oxidized_cut_copper",
+      "block": "oxidized_cut_copper"
+    },
+    {
+      "itemId": 143,
+      "stateId": 31153,
+      "item": "waxed_cut_copper",
+      "block": "waxed_cut_copper"
+    },
+    {
+      "itemId": 144,
+      "stateId": 31154,
+      "item": "waxed_exposed_cut_copper",
+      "block": "waxed_exposed_cut_copper"
+    },
+    {
+      "itemId": 145,
+      "stateId": 31155,
+      "item": "waxed_weathered_cut_copper",
+      "block": "waxed_weathered_cut_copper"
+    },
+    {
+      "itemId": 146,
+      "stateId": 31156,
+      "item": "waxed_oxidized_cut_copper",
+      "block": "waxed_oxidized_cut_copper"
+    },
+    {
+      "itemId": 333,
+      "stateId": 33712,
+      "item": "moss_block",
+      "block": "moss_block"
+    },
+    {
+      "itemId": 336,
+      "stateId": 35553,
+      "item": "pale_moss_block",
+      "block": "pale_moss_block"
+    },
+    {
+      "itemId": 372,
+      "stateId": 15329,
+      "item": "smooth_quartz",
+      "block": "smooth_quartz"
+    },
+    {
+      "itemId": 373,
+      "stateId": 15330,
+      "item": "smooth_red_sandstone",
+      "block": "smooth_red_sandstone"
+    },
+    {
+      "itemId": 374,
+      "stateId": 15328,
+      "item": "smooth_sandstone",
+      "block": "smooth_sandstone"
+    },
+    {
+      "itemId": 375,
+      "stateId": 15321,
+      "item": "smooth_stone",
+      "block": "smooth_stone"
+    },
+    {
+      "itemId": 399,
+      "stateId": 16687,
+      "item": "purpur_block",
+      "block": "purpur_block"
+    },
+    {
+      "itemId": 430,
+      "stateId": 10066,
+      "item": "pumpkin",
+      "block": "pumpkin"
+    },
+    {
+      "itemId": 435,
+      "stateId": 8669,
+      "item": "soul_soil",
+      "block": "soul_soil"
+    },
+    {
+      "itemId": 438,
+      "stateId": 35426,
+      "item": "smooth_basalt",
+      "block": "smooth_basalt"
+    },
+    {
+      "itemId": 453,
+      "stateId": 9492,
+      "item": "packed_mud",
+      "block": "packed_mud"
+    },
+    {
+      "itemId": 454,
+      "stateId": 9493,
+      "item": "mud_bricks",
+      "block": "mud_bricks"
+    },
+    {
+      "itemId": 455,
+      "stateId": 35009,
+      "item": "deepslate_bricks",
+      "block": "deepslate_bricks"
+    },
+    {
+      "itemId": 456,
+      "stateId": 35421,
+      "item": "cracked_deepslate_bricks",
+      "block": "cracked_deepslate_bricks"
+    },
+    {
+      "itemId": 457,
+      "stateId": 34598,
+      "item": "deepslate_tiles",
+      "block": "deepslate_tiles"
+    },
+    {
+      "itemId": 458,
+      "stateId": 35422,
+      "item": "cracked_deepslate_tiles",
+      "block": "cracked_deepslate_tiles"
+    },
+    {
+      "itemId": 459,
+      "stateId": 35420,
+      "item": "chiseled_deepslate",
+      "block": "chiseled_deepslate"
+    },
+    {
+      "itemId": 460,
+      "stateId": 35442,
+      "item": "reinforced_deepslate",
+      "block": "reinforced_deepslate"
+    },
+    {
+      "itemId": 487,
+      "stateId": 10655,
+      "item": "resin_block",
+      "block": "resin_block"
+    },
+    {
+      "itemId": 488,
+      "stateId": 10656,
+      "item": "resin_bricks",
+      "block": "resin_bricks"
+    },
+    {
+      "itemId": 492,
+      "stateId": 11067,
+      "item": "chiseled_resin_bricks",
+      "block": "chiseled_resin_bricks"
+    },
+    {
+      "itemId": 499,
+      "stateId": 26451,
+      "item": "cracked_nether_bricks",
+      "block": "cracked_nether_bricks"
+    },
+    {
+      "itemId": 500,
+      "stateId": 26450,
+      "item": "chiseled_nether_bricks",
+      "block": "chiseled_nether_bricks"
+    },
+    {
+      "itemId": 503,
+      "stateId": 31000,
+      "item": "sculk",
+      "block": "sculk"
+    },
+    {
+      "itemId": 510,
+      "stateId": 16777,
+      "item": "end_stone_bricks",
+      "block": "end_stone_bricks"
+    },
+    {
+      "itemId": 558,
+      "stateId": 26452,
+      "item": "quartz_bricks",
+      "block": "quartz_bricks"
+    },
+    {
+      "itemId": 650,
+      "stateId": 16826,
+      "item": "magma_block",
+      "block": "magma_block"
+    },
+    {
+      "itemId": 651,
+      "stateId": 16827,
+      "item": "nether_wart_block",
+      "block": "nether_wart_block"
+    },
+    {
+      "itemId": 652,
+      "stateId": 24316,
+      "item": "warped_wart_block",
+      "block": "warped_wart_block"
+    },
+    {
+      "itemId": 653,
+      "stateId": 16828,
+      "item": "red_nether_bricks",
+      "block": "red_nether_bricks"
+    },
+    {
+      "itemId": 689,
+      "stateId": 17011,
+      "item": "white_concrete",
+      "block": "white_concrete"
+    },
+    {
+      "itemId": 690,
+      "stateId": 17012,
+      "item": "orange_concrete",
+      "block": "orange_concrete"
+    },
+    {
+      "itemId": 691,
+      "stateId": 17013,
+      "item": "magenta_concrete",
+      "block": "magenta_concrete"
+    },
+    {
+      "itemId": 692,
+      "stateId": 17014,
+      "item": "light_blue_concrete",
+      "block": "light_blue_concrete"
+    },
+    {
+      "itemId": 693,
+      "stateId": 17015,
+      "item": "yellow_concrete",
+      "block": "yellow_concrete"
+    },
+    {
+      "itemId": 694,
+      "stateId": 17016,
+      "item": "lime_concrete",
+      "block": "lime_concrete"
+    },
+    {
+      "itemId": 695,
+      "stateId": 17017,
+      "item": "pink_concrete",
+      "block": "pink_concrete"
+    },
+    {
+      "itemId": 696,
+      "stateId": 17018,
+      "item": "gray_concrete",
+      "block": "gray_concrete"
+    },
+    {
+      "itemId": 697,
+      "stateId": 17019,
+      "item": "light_gray_concrete",
+      "block": "light_gray_concrete"
+    },
+    {
+      "itemId": 698,
+      "stateId": 17020,
+      "item": "cyan_concrete",
+      "block": "cyan_concrete"
+    },
+    {
+      "itemId": 699,
+      "stateId": 17021,
+      "item": "purple_concrete",
+      "block": "purple_concrete"
+    },
+    {
+      "itemId": 700,
+      "stateId": 17022,
+      "item": "blue_concrete",
+      "block": "blue_concrete"
+    },
+    {
+      "itemId": 701,
+      "stateId": 17023,
+      "item": "brown_concrete",
+      "block": "brown_concrete"
+    },
+    {
+      "itemId": 702,
+      "stateId": 17024,
+      "item": "green_concrete",
+      "block": "green_concrete"
+    },
+    {
+      "itemId": 703,
+      "stateId": 17025,
+      "item": "red_concrete",
+      "block": "red_concrete"
+    },
+    {
+      "itemId": 704,
+      "stateId": 17026,
+      "item": "black_concrete",
+      "block": "black_concrete"
+    },
+    {
+      "itemId": 737,
+      "stateId": 18403,
+      "item": "white_concrete_powder",
+      "block": "white_concrete_powder"
+    },
+    {
+      "itemId": 738,
+      "stateId": 18404,
+      "item": "orange_concrete_powder",
+      "block": "orange_concrete_powder"
+    },
+    {
+      "itemId": 739,
+      "stateId": 18405,
+      "item": "magenta_concrete_powder",
+      "block": "magenta_concrete_powder"
+    },
+    {
+      "itemId": 740,
+      "stateId": 18406,
+      "item": "light_blue_concrete_powder",
+      "block": "light_blue_concrete_powder"
+    },
+    {
+      "itemId": 741,
+      "stateId": 18407,
+      "item": "yellow_concrete_powder",
+      "block": "yellow_concrete_powder"
+    },
+    {
+      "itemId": 742,
+      "stateId": 18408,
+      "item": "lime_concrete_powder",
+      "block": "lime_concrete_powder"
+    },
+    {
+      "itemId": 743,
+      "stateId": 18409,
+      "item": "pink_concrete_powder",
+      "block": "pink_concrete_powder"
+    },
+    {
+      "itemId": 744,
+      "stateId": 18410,
+      "item": "gray_concrete_powder",
+      "block": "gray_concrete_powder"
+    },
+    {
+      "itemId": 745,
+      "stateId": 18411,
+      "item": "light_gray_concrete_powder",
+      "block": "light_gray_concrete_powder"
+    },
+    {
+      "itemId": 746,
+      "stateId": 18412,
+      "item": "cyan_concrete_powder",
+      "block": "cyan_concrete_powder"
+    },
+    {
+      "itemId": 747,
+      "stateId": 18413,
+      "item": "purple_concrete_powder",
+      "block": "purple_concrete_powder"
+    },
+    {
+      "itemId": 748,
+      "stateId": 18414,
+      "item": "blue_concrete_powder",
+      "block": "blue_concrete_powder"
+    },
+    {
+      "itemId": 749,
+      "stateId": 18415,
+      "item": "brown_concrete_powder",
+      "block": "brown_concrete_powder"
+    },
+    {
+      "itemId": 750,
+      "stateId": 18416,
+      "item": "green_concrete_powder",
+      "block": "green_concrete_powder"
+    },
+    {
+      "itemId": 751,
+      "stateId": 18417,
+      "item": "red_concrete_powder",
+      "block": "red_concrete_powder"
+    },
+    {
+      "itemId": 752,
+      "stateId": 18418,
+      "item": "black_concrete_powder",
+      "block": "black_concrete_powder"
+    },
+    {
+      "itemId": 756,
+      "stateId": 18494,
+      "item": "dead_tube_coral_block",
+      "block": "dead_tube_coral_block"
+    },
+    {
+      "itemId": 757,
+      "stateId": 18495,
+      "item": "dead_brain_coral_block",
+      "block": "dead_brain_coral_block"
+    },
+    {
+      "itemId": 758,
+      "stateId": 18496,
+      "item": "dead_bubble_coral_block",
+      "block": "dead_bubble_coral_block"
+    },
+    {
+      "itemId": 759,
+      "stateId": 18497,
+      "item": "dead_fire_coral_block",
+      "block": "dead_fire_coral_block"
+    },
+    {
+      "itemId": 760,
+      "stateId": 18498,
+      "item": "dead_horn_coral_block",
+      "block": "dead_horn_coral_block"
+    },
+    {
+      "itemId": 761,
+      "stateId": 18499,
+      "item": "tube_coral_block",
+      "block": "tube_coral_block"
+    },
+    {
+      "itemId": 762,
+      "stateId": 18500,
+      "item": "brain_coral_block",
+      "block": "brain_coral_block"
+    },
+    {
+      "itemId": 763,
+      "stateId": 18501,
+      "item": "bubble_coral_block",
+      "block": "bubble_coral_block"
+    },
+    {
+      "itemId": 764,
+      "stateId": 18502,
+      "item": "fire_coral_block",
+      "block": "fire_coral_block"
+    },
+    {
+      "itemId": 765,
+      "stateId": 18503,
+      "item": "horn_coral_block",
+      "block": "horn_coral_block"
+    },
+    {
+      "itemId": 786,
+      "stateId": 18632,
+      "item": "blue_ice",
+      "block": "blue_ice"
+    },
+    {
+      "itemId": 1144,
+      "stateId": 18446,
+      "item": "dried_kelp_block",
+      "block": "dried_kelp_block"
+    },
+    {
+      "itemId": 1509,
+      "stateId": 24127,
+      "item": "cartography_table",
+      "block": "cartography_table"
+    },
+    {
+      "itemId": 1510,
+      "stateId": 24128,
+      "item": "fletching_table",
+      "block": "fletching_table"
+    },
+    {
+      "itemId": 1512,
+      "stateId": 24157,
+      "item": "smithing_table",
+      "block": "smithing_table"
+    },
+    {
+      "itemId": 1529,
+      "stateId": 24333,
+      "item": "shroomlight",
+      "block": "shroomlight"
+    },
+    {
+      "itemId": 1534,
+      "stateId": 25174,
+      "item": "honeycomb_block",
+      "block": "honeycomb_block"
+    },
+    {
+      "itemId": 1535,
+      "stateId": 25187,
+      "item": "lodestone",
+      "block": "lodestone"
+    },
+    {
+      "itemId": 1536,
+      "stateId": 25177,
+      "item": "crying_obsidian",
+      "block": "crying_obsidian"
+    },
+    {
+      "itemId": 1537,
+      "stateId": 25188,
+      "item": "blackstone",
+      "block": "blackstone"
+    },
+    {
+      "itemId": 1540,
+      "stateId": 26013,
+      "item": "gilded_blackstone",
+      "block": "gilded_blackstone"
+    },
+    {
+      "itemId": 1541,
+      "stateId": 25599,
+      "item": "polished_blackstone",
+      "block": "polished_blackstone"
+    },
+    {
+      "itemId": 1544,
+      "stateId": 25602,
+      "item": "chiseled_polished_blackstone",
+      "block": "chiseled_polished_blackstone"
+    },
+    {
+      "itemId": 1545,
+      "stateId": 25600,
+      "item": "polished_blackstone_bricks",
+      "block": "polished_blackstone_bricks"
+    },
+    {
+      "itemId": 1548,
+      "stateId": 25601,
+      "item": "cracked_polished_blackstone_bricks",
+      "block": "cracked_polished_blackstone_bricks"
+    }
+  ]
+}

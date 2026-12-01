@@ -1,0 +1,1 @@
+{"variants":{"facing=down":{"model":"boop:modern/end_rod","x":180},"facing=east":{"model":"boop:modern/end_rod","x":90,"y":90},"facing=north":{"model":"boop:modern/end_rod","x":90},"facing=south":{"model":"boop:modern/end_rod","x":90,"y":180},"facing=up":{"model":"boop:modern/end_rod"},"facing=west":{"model":"boop:modern/end_rod","x":90,"y":270}}}

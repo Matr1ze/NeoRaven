@@ -40,7 +40,12 @@ public final class VanillaButtons {
     public static boolean textButton(GuiButton button) {
         String name = button.getClass().getName();
         return name.startsWith("net.minecraft.client.gui.") || name.equals("net.optifine.gui.GuiButtonOF")
-                || name.equals("net.optifine.gui.GuiOptionButtonOF") || name.equals("net.optifine.gui.GuiOptionSliderOF");
+                || name.equals("net.optifine.gui.GuiOptionButtonOF") || name.equals("net.optifine.gui.GuiOptionSliderOF")
+                // Via's protocol selector is injected into the vanilla multiplayer screen, but it
+                // belongs to the same Material control family as the Android list's footer actions.
+                // Keep its input/position vanilla while routing its surface and label through this
+                // renderer; otherwise it remains the one rectangular gray control on that screen.
+                || name.equals("xyz.daikirai.via.ViaMenuButton$ProtocolButton");
     }
 
     public static boolean sliderButton(GuiButton button) {

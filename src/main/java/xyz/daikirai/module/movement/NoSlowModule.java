@@ -15,7 +15,7 @@ import xyz.daikirai.util.MoveUtils;
 import xyz.daikirai.util.PacketQueue;
 import xyz.daikirai.util.PacketUtils;
 import xyz.daikirai.util.PlayerUtils;
-import xyz.daikirai.via.ViaCompatibility;
+import xyz.daikirai.via.modern.ViaHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.Entity;
@@ -75,7 +75,7 @@ public class NoSlowModule extends Module {
 
     public static boolean requiresVanillaItemUse() {
         EntityPlayerSP player = mc().thePlayer;
-        return player != null && ViaCompatibility.usesMovement1206(player.sendQueue.getNetworkManager());
+        return player != null && ViaHooks.nativeInteractionSessionIdentity(player) != null;
     }
 
     public void link() {

@@ -1,0 +1,9 @@
+{
+  "totem": {
+    "category": "ambient",
+    "subtitle": "minecraft.totem",
+    "sounds": [
+      "minecraft:totem"
+    ]
+  }
+}

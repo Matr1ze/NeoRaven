@@ -16,6 +16,8 @@ import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.CustomGuiModule;
 import xyz.daikirai.util.RenderUtils;
+import xyz.daikirai.via.modern.ViaOffhandBridge;
+import xyz.daikirai.via.modern.ViaOffhandState;
 
 /**
  * Material 3 hotbar, ported from OpenOnyx's {@code CustomGuiModule} hotbar (drawn by
@@ -37,6 +39,8 @@ public final class Hotbar {
     private static final float SLOT = 22.0F;
     private static final float PAD = 3.0F;
     private static final float RADIUS = 7.0F;
+    private static final float OFFHAND_LEFT = -H - 6.0F;
+    private static final int OFFHAND = 9;
 
     private static final float XP_LINE = 3.0F;
     /**
@@ -71,8 +75,8 @@ public final class Hotbar {
     private final Anim visible = new Anim(0.0F);
     private final Anim selection = new Anim(0.0F);
     private final Anim lift = new Anim(0.0F);
-    private final Anim[] pops = new Anim[9];
-    private final ItemStack[] stacks = new ItemStack[9];
+    private final Anim[] pops = new Anim[10];
+    private final ItemStack[] stacks = new ItemStack[10];
 
     private long lastFrame;
     private int frames;
@@ -111,16 +115,16 @@ public final class Hotbar {
         Scheme scheme = Theme.scheme();
         ScaledResolution resolution = new ScaledResolution(mc);
         float scale = module.hotbarScale();
-        animate(module, player, delta);
+        ItemStack offhand = offhandStack(true);
+        animate(module, player, offhand, delta);
 
-        float width = W * scale;
-        float height = H * scale;
-        float x = (resolution.getScaledWidth() - width) / 2.0F;
+        Layout layout = layout(resolution.getScaledWidth(), resolution.getScaledHeight(), scale, lift.value());
+        float x = layout.x;
         // Flush with the window edge: the health/food rows sit 39px up in vanilla, and a 28px bar
         // plus this 2px margin tops out at 30px, i.e. directly underneath them.
-        float y = resolution.getScaledHeight() - BOTTOM - lift.value() - height;
+        float y = layout.y;
         this.top = y;
-        this.bottom = y + height;
+        this.bottom = y + layout.height;
         this.lastScale = scale;
 
         try {
@@ -134,7 +138,7 @@ public final class Hotbar {
             ui.push();
             ui.translate(x, y);
             ui.scale(scale, 0.0F, 0.0F);
-            drawBar(module, scheme, player);
+            drawBar(module, scheme, player, offhand);
             ui.pop();
             ui.alphaPop();
         } finally {
@@ -148,7 +152,7 @@ public final class Hotbar {
     // Animation state
     // ------------------------------------------------------------------ //
 
-    private void animate(CustomGuiModule module, EntityPlayerSP player, float delta) {
+    private void animate(CustomGuiModule module, EntityPlayerSP player, ItemStack offhand, float delta) {
         int current = player.inventory.currentItem;
         if (module.hotbarSlotGlide()) {
             selection.to(current, 200.0F, Ease.EMPHASIZED_DECELERATE);
@@ -162,16 +166,9 @@ public final class Hotbar {
         lift.update(delta);
 
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = player.inventory.mainInventory[i];
-            if (changed(stacks[i], stack)) {
-                stacks[i] = stack;
-                if (module.hotbarItemPop() && stack != null) {
-                    pops[i].set(0.55F);
-                    pops[i].to(1.0F, 250.0F, Ease.EMPHASIZED_DECELERATE);
-                }
-            }
-            pops[i].update(delta);
+            animateItem(module, player.inventory.mainInventory[i], i, delta);
         }
+        animateItem(module, offhand, OFFHAND, delta);
 
         if (current != lastSlot) {
             lastSlot = current;
@@ -179,6 +176,17 @@ public final class Hotbar {
             heldName = held == null ? null : held.getDisplayName();
             nameUntil = System.currentTimeMillis() + NAME_MS;
         }
+    }
+
+    private void animateItem(CustomGuiModule module, ItemStack stack, int index, float delta) {
+        if (changed(stacks[index], stack)) {
+            stacks[index] = stack;
+            if (module.hotbarItemPop() && stack != null) {
+                pops[index].set(0.55F);
+                pops[index].to(1.0F, 250.0F, Ease.EMPHASIZED_DECELERATE);
+            }
+        }
+        pops[index].update(delta);
     }
 
     private static boolean changed(ItemStack previous, ItemStack current) {
@@ -195,12 +203,8 @@ public final class Hotbar {
     // Drawing
     // ------------------------------------------------------------------ //
 
-    private void drawBar(CustomGuiModule module, Scheme scheme, EntityPlayerSP player) {
-        int surface = Material.withAlpha(scheme.surfaceContainerHigh, 1.0F);
-        if (!module.hotbarFrosted() || !(ui.hudDispersion(0.0F, 0.0F, W, H, RADIUS, surface)
-                || ui.hudFrost(0.0F, 0.0F, W, H, RADIUS, surface, BLUR_COVERAGE))) {
-            ui.rounded(0.0F, 0.0F, W, H, RADIUS, surface);
-        }
+    private void drawBar(CustomGuiModule module, Scheme scheme, EntityPlayerSP player, ItemStack offhand) {
+        drawSurface(module, scheme, 0.0F, W);
 
         float selected = PAD + selection.value() * SLOT;
         ui.rounded(selected, PAD, SLOT, SLOT, RADIUS, Material.withAlpha(scheme.primary, 0.28F));
@@ -211,6 +215,7 @@ public final class Hotbar {
         for (int i = 0; i < 9; i++) {
             drawItem(scheme, player.inventory.mainInventory[i], i);
         }
+        drawOffhand(module, scheme, offhand);
 
         if (heldName != null && System.currentTimeMillis() < nameUntil) {
             // Above the status rows, which now ride on the bar's top edge.
@@ -218,6 +223,21 @@ public final class Hotbar {
                     W / 2.0F, -STATUS_ROW - 24.0F,
                     Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_CENTER);
         }
+    }
+
+    /** Shares the main bar's material, tint and frost fallback inside the same HUD transform. */
+    private void drawSurface(CustomGuiModule module, Scheme scheme, float x, float width) {
+        int surface = Material.withAlpha(scheme.surfaceContainerHigh, 1.0F);
+        if (!module.hotbarFrosted() || !(ui.hudDispersion(x, 0.0F, width, H, RADIUS, surface)
+                || ui.hudFrost(x, 0.0F, width, H, RADIUS, surface, BLUR_COVERAGE))) {
+            ui.rounded(x, 0.0F, width, H, RADIUS, surface);
+        }
+    }
+
+    private void drawOffhand(CustomGuiModule module, Scheme scheme, ItemStack stack) {
+        if (stack == null) return;
+        drawSurface(module, scheme, OFFHAND_LEFT, H);
+        drawItem(scheme, stack, OFFHAND_LEFT + H / 2.0F, H / 2.0F, pops[OFFHAND].value());
     }
 
     /**
@@ -250,8 +270,12 @@ public final class Hotbar {
         }
         float centerX = PAD + index * SLOT + SLOT / 2.0F;
         float centerY = PAD + SLOT / 2.0F;
-        float pop = Material.clamp(pops[index].value(), 0.0F, 1.0F);
+        float pop = pops[index].value();
+        drawItem(scheme, stack, centerX, centerY, pop);
+    }
 
+    private void drawItem(Scheme scheme, ItemStack stack, float centerX, float centerY, float pop) {
+        pop = Material.clamp(pop, 0.0F, 1.0F);
         ui.push();
         ui.scale(pop, centerX, centerY);
         // RenderUtils.drawItem binds the item atlas but never enables texturing, which the UI
@@ -354,6 +378,35 @@ public final class Hotbar {
         return bottom;
     }
 
+    /** One owner per frame: the custom pass survives Forge's cancelled vanilla HOTBAR event. */
+    public static ItemStack offhandStack(boolean customPass) {
+        if (CustomGuiModule.replacesHotbar() != customPass) return null;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!ViaOffhandBridge.active() || mc.thePlayer == null || mc.gameSettings.hideGUI
+                || mc.thePlayer.isSpectator() || mc.getRenderViewEntity() != mc.thePlayer) return null;
+        ItemStack stack = ViaOffhandState.get(mc.thePlayer);
+        return stack != null && stack.stackSize > 0 ? stack : null;
+    }
+
+    /** Screen-space bounds shared by the bar and its adjacent offhand slot. */
+    public static Layout layout(float screenWidth, float screenHeight, float scale, float chatLift) {
+        return new Layout((screenWidth - W * scale) / 2.0F,
+                screenHeight - BOTTOM - chatLift - H * scale, scale);
+    }
+
+    public static final class Layout {
+        public final float x, y, width, height, offhandX, offhandY, offhandSize;
+        private Layout(float x, float y, float scale) {
+            this.x = x;
+            this.y = y;
+            this.width = W * scale;
+            this.height = H * scale;
+            this.offhandX = x + OFFHAND_LEFT * scale;
+            this.offhandY = y;
+            this.offhandSize = H * scale;
+        }
+    }
+
     public void reset() {
         visible.set(0.0F);
         selection.set(0.0F);
@@ -364,7 +417,7 @@ public final class Hotbar {
         nameUntil = 0L;
         top = 0.0F;
         bottom = 0.0F;
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < pops.length; i++) {
             pops[i].set(1.0F);
             stacks[i] = null;
         }
