@@ -24,6 +24,7 @@ loom-cache/
 .settings/
 .project
 .classpath
+bin/
 
 # Java
 *.class
