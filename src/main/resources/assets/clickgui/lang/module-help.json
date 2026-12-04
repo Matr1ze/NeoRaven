@@ -159,6 +159,7 @@
   "Hit Afterimage": ["Leave a fading entity image after a hit.", "命中目标后留下逐渐消失的残影。"],
   "Floating Fog": ["Add drifting fog around the scene.", "为场景添加漂浮雾气。"],
   "Cinematic": ["Apply cinematic visual effects to the scene.", "为场景添加电影风格效果。"],
+  "Haze Filter": ["Dreamy filter with chromatic dispersion, overexposure and soft haze.", "带有色散、过曝与朦胧柔光的梦幻滤镜。"],
   "Rain Reflections": ["Render reflective surfaces during rain.", "在雨天绘制地表反射效果。"],
   "Meteors": ["Add decorative meteors to the sky.", "在天空中显示流星效果。"],
   "Orbit Particles": ["Draw particles orbiting around entities.", "在实体周围绘制环绕粒子。"]
