@@ -281,6 +281,7 @@ public final class ModuleManager {
             case "Flag Detector": return new xyz.daikirai.module.player.FlagDetectorModule(key);
             case "ChinaHat": return new xyz.daikirai.module.render.ChinaHatModule(key);
             case "Fog Blur": return new xyz.daikirai.module.render.FogBlurModule(key);
+            case "Haze Filter": return new xyz.daikirai.module.render.HazeFilterModule(key);
             case "Floating Fog": return new xyz.daikirai.module.render.FloatingFogModule(key);
             case RainReflectionsModule.NAME: return new RainReflectionsModule(key);
             case WeaponWispsModule.NAME: return new WeaponWispsModule(key);
