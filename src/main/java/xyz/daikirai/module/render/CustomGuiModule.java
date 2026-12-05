@@ -9,6 +9,7 @@ import xyz.daikirai.client.Overlay;
 import xyz.daikirai.gui.ScoreboardPositionEditor;
 import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.gui.onyx.hud.Hotbar;
+import xyz.daikirai.gui.onyx.hud.HudViewMotion;
 import xyz.daikirai.gui.onyx.hud.Scoreboard;
 import xyz.daikirai.gui.onyx.render.GuiFont;
 import xyz.daikirai.gui.onyx.render.GuiOpenAnimation;
@@ -113,12 +114,12 @@ public final class CustomGuiModule extends Module {
                 }
                 ClickGuiModule.sync();
                 // HUD modules run in a RenderTick listener, outside the per-frame font scope.
-                xyz.daikirai.gui.onyx.render.GuiFont.begin();
+                GuiFont.begin();
                 try {
-                    HUD.render(instance, false);
-                    HOTBAR.render(instance);
+                    HudViewMotion.render(CustomGuiModule::renderScoreboard);
+                    renderHotbar();
                 } finally {
-                    xyz.daikirai.gui.onyx.render.GuiFont.end();
+                    GuiFont.end();
                 }
             }
 
@@ -227,12 +228,12 @@ public final class CustomGuiModule extends Module {
         return HUD;
     }
 
-    /** Draws the scoreboard and the ported hotbar once from inside a screen (see {@code HudPass}). */
-    public static void renderHud() {
-        if (instance == null) {
-            return;
-        }
-        HUD.render(instance, false);
+    public static void renderScoreboard() {
+        if (instance != null) HUD.render(instance, false);
+    }
+
+    /** The ported bar uses the same fixed screen space as its vanilla status rows. */
+    public static void renderHotbar() {
         HOTBAR.render(instance);
     }
 

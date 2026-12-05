@@ -14,7 +14,10 @@ import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.ColorSetting;
+import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
+
+import java.util.ArrayList;
 
 /**
  * Material 3 Expressive module list, ported from OpenOnyx's {@code StyleModule} ("Array List").
@@ -32,6 +35,7 @@ public final class ArrayListModule extends Module {
     private static final ArrayListHud HUD = new ArrayListHud();
     private static Object listener;
 
+    private final SliderSetting mode = mode("Mode", 0, "Onyx", "Moon");
     private final SliderSetting style = mode("Style", 0, "Accent Bar", "Pills", "Text");
     private final SliderSetting animation = mode("Animation", 2, "Slide", "Fade", "Slide + Fade", "Scale");
     private final SliderSetting sort = mode("Sort", 0, "Longest first", "Shortest first", "A-Z");
@@ -66,10 +70,77 @@ public final class ArrayListModule extends Module {
     /** Right column, just under the watermark island, which owns the corner by default. */
     private final SliderSetting positionY = slider("Position Y", 12, 0, 100, 0.01, "%");
     private final ButtonSetting editPosition = button("Edit position");
+    private final ArrayList<Setting> onyxSettings = new ArrayList<>(settings);
+    public final MoonSettings moon = new MoonSettings();
+    private final ArrayList<Setting> moonSettings = new ArrayList<>();
 
     public ArrayListModule(int key) {
         super("ArrayList", Category.render, key);
         instance = this;
+        moonSettings.add(mode);
+        moonSettings.addAll(settings.subList(onyxSettings.size(), settings.size()));
+    }
+
+    public final class MoonSettings {
+        public final SliderSetting suffixStyle = mode("Suffix style", 0, "Space", "Dash", "Brackets", "None");
+        public final ButtonSetting lowercase = flag("Lowercase", false);
+        public final ButtonSetting shadow = flag("Text shadow", true);
+        public final SliderSetting colors = mode("Colors", 1, "Static", "Gradient", "Pulse", "Rainbow", "Category");
+        public final ColorSetting color = colorSetting(new ColorSetting("Color", 0xFF8DAEF8));
+        public final ColorSetting secondColor = colorSetting(new ColorSetting("Second Color", 0xFFFF9CCB, 75.0F));
+        public final SliderSetting colorSpeed = slider("Color speed", 0.8, 0.1, 3, 0.1, "x");
+        public final ButtonSetting background = flag("Background", true);
+        public final ButtonSetting blur = flag("Blur", true);
+        public final SliderSetting backgroundShape = mode("Background shape", 0, "Stepped", "Rows");
+        public final ColorSetting backgroundColor = colorSetting(new ColorSetting("Background color", () -> Theme.scheme().surfaceContainerHigh));
+        public final SliderSetting backgroundOpacity = slider("Background opacity", 70, 0, 100, 1, "%");
+        public final SliderSetting cornerRadius = slider("Corner radius", 3, 0, 6, 0.5, "");
+        public final SliderSetting sidebar = mode("Sidebar", 1, "None", "Right", "Left", "Outline");
+        public final ButtonSetting sidebarSync = flag("Sync sidebar color", true);
+        public final ColorSetting sidebarColor = colorSetting(new ColorSetting("Sidebar color", 0xFFFFFFFF));
+        public final SliderSetting sidebarWidth = slider("Sidebar width", 1.5, 0.5, 3, 0.25, "");
+        public final SliderSetting padding = slider("Horizontal padding", 5, 3, 9, 0.5, "");
+        private final SliderSetting rowSpacing = slider("Row spacing", 2, 0, 8, 0.5, "");
+        private final SliderSetting animationSpeed = slider("Animation speed", 1, 0.25, 3, 0.05, "x");
+        private final SliderSetting scale = slider("Scale", 1, 0.5, 2, 0.05, "x");
+        private final SliderSetting positionX = slider("Position X", 98, 0, 100, 0.01, "%");
+        private final SliderSetting positionY = slider("Position Y", 4, 0, 100, 0.01, "%");
+        private final ButtonSetting editPosition = button("Edit position");
+        private final ButtonSetting showCombat = flag("Show combat", true);
+        private final ButtonSetting showMovement = flag("Show movement", true);
+        private final ButtonSetting showPlayer = flag("Show player", true);
+        private final ButtonSetting showRender = flag("Show render", true);
+        private final ButtonSetting showOther = flag("Show other categories", true);
+
+        private MoonSettings() {
+            blur.nestInOnyx(background, "Blur");
+            backgroundShape.nestInOnyx(background, "Background shape");
+            backgroundColor.nestInOnyx(background, "Background color");
+            backgroundOpacity.nestInOnyx(background, "Background opacity");
+            cornerRadius.nestInOnyx(background, "Corner radius");
+        }
+    }
+
+    public boolean isMoon() {
+        return mode.getInput() == 1.0D;
+    }
+
+    @Override
+    public ArrayList<Setting> getSettings() {
+        return isMoon() ? moonSettings : onyxSettings;
+    }
+
+    @Override
+    public ArrayList<Setting> persistedSettings() {
+        return settings;
+    }
+
+    public String profileSettingKey(Setting setting) {
+        return onyxSettings.contains(setting) ? setting.getName() : "Moon." + setting.getName();
+    }
+
+    public void resetProfileMode() {
+        mode.setValue(mode.defaultValue);
     }
 
     // ------------------------------------------------------------------ //
@@ -128,7 +199,7 @@ public final class ArrayListModule extends Module {
                     return;
                 }
                 ClickGuiModule.sync();
-                HUD.render(instance, false);
+                xyz.daikirai.gui.onyx.hud.HudViewMotion.render(() -> HUD.render(instance, false));
             }
         };
         MinecraftForge.EVENT_BUS.register(listener);
@@ -136,7 +207,7 @@ public final class ArrayListModule extends Module {
 
     @Override
     public void guiButtonToggled(ButtonSetting setting) {
-        if (setting == editPosition) {
+        if (setting == editPosition || setting == moon.editPosition) {
             mc.displayGuiScreen(new ArrayListPositionEditor());
         } else if (setting instanceof ColorSetting) {
             mc.displayGuiScreen(new ColorEditor(mc.currentScreen, (ColorSetting) setting));
@@ -248,32 +319,32 @@ public final class ArrayListModule extends Module {
     }
 
     public float scale() {
-        return (float) scale.getInput();
+        return (float) (isMoon() ? moon.scale : scale).getInput();
     }
 
     public void setScale(float value) {
-        scale.setValue(value);
+        (isMoon() ? moon.scale : scale).setValue(value);
     }
 
     public float rowSpacing() {
-        return (float) rowSpacing.getInput();
+        return (float) (isMoon() ? moon.rowSpacing : rowSpacing).getInput();
     }
 
     public float animationSpeed() {
-        return (float) animationSpeed.getInput();
+        return (float) (isMoon() ? moon.animationSpeed : animationSpeed).getInput();
     }
 
     public float positionX() {
-        return (float) positionX.getInput();
+        return (float) (isMoon() ? moon.positionX : positionX).getInput();
     }
 
     public float positionY() {
-        return (float) positionY.getInput();
+        return (float) (isMoon() ? moon.positionY : positionY).getInput();
     }
 
     public void setPosition(float percentX, float percentY) {
-        positionX.setValue(percentX);
-        positionY.setValue(percentY);
+        (isMoon() ? moon.positionX : positionX).setValue(percentX);
+        (isMoon() ? moon.positionY : positionY).setValue(percentY);
     }
 
     /**
@@ -289,17 +360,18 @@ public final class ArrayListModule extends Module {
         if (module.isHidden() || module.isProfile() || module.isScript()) {
             return false;
         }
+        boolean moonMode = isMoon();
         switch (module.moduleCategory()) {
             case combat:
-                return showCombat.isToggled();
+                return (moonMode ? moon.showCombat : showCombat).isToggled();
             case movement:
-                return showMovement.isToggled();
+                return (moonMode ? moon.showMovement : showMovement).isToggled();
             case player:
-                return showPlayer.isToggled();
+                return (moonMode ? moon.showPlayer : showPlayer).isToggled();
             case render:
-                return showRender.isToggled();
+                return (moonMode ? moon.showRender : showRender).isToggled();
             default:
-                return showOther.isToggled();
+                return (moonMode ? moon.showOther : showOther).isToggled();
         }
     }
 }

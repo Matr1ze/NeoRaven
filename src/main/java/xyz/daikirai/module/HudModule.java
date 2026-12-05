@@ -1,6 +1,6 @@
 package xyz.daikirai.module;
 
-import xyz.daikirai.client.Overlay;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.HudPositionEditor;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.UI;
@@ -9,8 +9,6 @@ import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.util.RenderUtils;
 import xyz.daikirai.util.Theme;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -87,15 +85,11 @@ public class HudModule extends Module {
         outline = Outline.values()[(int) outlineSetting.getInput()];
     }
 
-    @SubscribeEvent
-    public void onRenderTick(TickEvent.RenderTickEvent e) {
-        if (e.phase != TickEvent.Phase.END) {
-            return;
-        }
-        if (!Overlay.canRender()) {
-            return;
-        }
-        render();
+    private static final HudTransition TRANSITION = new HudTransition();
+
+    public static void renderHud() {
+        Module module = ModuleManager.get("HUD");
+        if (module != null) TRANSITION.render(module.isEnabled(), HudModule::render);
     }
 
     public static float slide(Module m, long now) {
@@ -159,6 +153,8 @@ public class HudModule extends Module {
                     || m instanceof xyz.daikirai.module.render.CustomGuiModule
                     || m instanceof xyz.daikirai.module.render.TargetHudModule
                     || m instanceof xyz.daikirai.module.render.PotionHudModule
+                    || m instanceof xyz.daikirai.module.render.HealthHeartsModule
+                    || m instanceof xyz.daikirai.module.render.MusicLyricsModule
                     || m instanceof xyz.daikirai.module.render.ArrayListModule) {
                 it.remove();
                 continue;

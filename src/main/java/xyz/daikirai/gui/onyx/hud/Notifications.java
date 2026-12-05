@@ -13,6 +13,7 @@ import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.NotificationsModule;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ public final class Notifications {
     private static final float HEIGHT = 34.0F, GAP = 5.0F, RADIUS = 12.0F, MARGIN = 10.0F;
     private static final Typeface.Style TITLE = Typeface.custom(9.0F, 11.0F, 14.0F, true);
     private static final Typeface.Style SUBTITLE = Typeface.custom(9.0F, 8.0F, 10.0F, true);
+    private static final Typeface.Style WAVE_SUBTITLE = Typeface.CAPTION;
     private static final Ease EXIT = Ease.NOTIFICATION_EXIT;
     private final UI ui = new UI();
     private final List<Entry> entries = new ArrayList<Entry>();
@@ -55,13 +57,20 @@ public final class Notifications {
         }
     }
 
+    private final HudTransition transition = new HudTransition();
+
     public void render(NotificationsModule module, boolean preview) {
-        if (module == null || !preview && !module.isEnabled()) { suspend(); return; }
+        if (module == null) return;
+        if (preview) drawHud(module, true);
+        else transition.render(module.isEnabled(), () -> drawHud(module, false));
+    }
+
+    private void drawHud(NotificationsModule module, boolean preview) {
         long now = System.nanoTime();
         float delta = lastFrame == 0L ? 16.0F : Math.min((now - lastFrame) / 1000000.0F, 100.0F);
         lastFrame = now;
         trim(module.maxStack());
-        if (!preview) advance(delta);
+        if (!preview && module.isEnabled()) advance(delta);
         Minecraft mc = Minecraft.getMinecraft();
         boolean chat = mc.currentScreen instanceof GuiChat;
         List<Entry> drawn = entries;
@@ -70,10 +79,13 @@ public final class Notifications {
             drawn = java.util.Collections.singletonList(example);
         }
         if (drawn.isEmpty()) { w = h = 0.0F; dragging = false; return; }
+        boolean wave = module.liquidWave();
         float width = 130.0F;
         for (Entry entry : drawn) {
             float text = TITLE.width(entry.title);
-            if (module.subtitles() && entry.message != null) text = Math.max(text, SUBTITLE.width(entry.message));
+            if (module.subtitles() && entry.message != null) {
+                text = Math.max(text, (wave ? WAVE_SUBTITLE : SUBTITLE).width(entry.message));
+            }
             width = Math.max(width, 45.0F + text);
         }
         width = Math.min(width, 240.0F);
@@ -97,7 +109,7 @@ public final class Notifications {
             boolean bottom = module.positionY() > 50.0F;
             for (int i = 0; i < drawn.size(); i++) {
                 int index = bottom ? drawn.size() - 1 - i : i;
-                draw(module, scheme, drawn.get(i), index * (HEIGHT + GAP), width);
+                draw(module, scheme, drawn.get(i), index * (HEIGHT + GAP), width, wave);
             }
             ui.pop();
         } finally {
@@ -108,22 +120,31 @@ public final class Notifications {
         }
     }
 
-    private void draw(NotificationsModule module, Scheme scheme, Entry entry, float top, float width) {
+    private void draw(NotificationsModule module, Scheme scheme, Entry entry, float top, float width, boolean wave) {
         float show = entry.show.value();
         if (show <= 0.001F) return;
         int accent = entry.accent == null ? entry.level.color(scheme) : entry.accent;
         ui.alphaPush(show); ui.push();
         ui.translate((1.0F - show) * 14.0F, top);
-        ui.shadow(0, 0, width, HEIGHT, RADIUS, 3);
-        ui.hudBackground(0, 0, width, HEIGHT, RADIUS, scheme.surfaceContainerHigh, module.frosted(), 0.55F);
+        float progress = entry.hold > 0.0F ? Material.clamp(entry.remaining / entry.hold, 0.0F, 1.0F) : 0.0F;
+        if (wave) {
+            float phase = (1.0F - progress) * entry.hold * 0.0024F;
+            ui.liquidWave(0, 0, width, HEIGHT, entry == example ? 0.58F : progress, phase,
+                    scheme, module.waveColor().color(), true, module.frosted());
+        } else {
+            ui.shadow(0, 0, width, HEIGHT, RADIUS, 3);
+            ui.hudBackground(0, 0, width, HEIGHT, RADIUS, scheme.surfaceContainerHigh, module.frosted(), 0.55F);
+        }
         ui.icon(entry.level.icon, 18.0F, 17.0F, 16.0F, accent);
         boolean subtitle = module.subtitles() && entry.message != null;
         ui.text(TITLE, ui.truncate(TITLE, entry.title, width - 45.0F), 35.0F, subtitle ? 11.5F : 17.0F,
-                Theme.hudText(accent, scheme.onSurface), UI.ALIGN_LEFT);
-        if (subtitle) ui.text(SUBTITLE, ui.truncate(SUBTITLE, entry.message, width - 45.0F),
-                35.0F, 21.5F, scheme.onSurfaceVariant, UI.ALIGN_LEFT);
-        if (module.progress() && entry.hold > 0.0F) {
-            float progress = Material.clamp(entry.remaining / entry.hold, 0.0F, 1.0F);
+                wave ? scheme.onSurface : Theme.hudText(accent, scheme.onSurface), UI.ALIGN_LEFT);
+        if (subtitle) {
+            Typeface.Style font = wave ? WAVE_SUBTITLE : SUBTITLE;
+            ui.text(font, ui.truncate(font, entry.message, width - 45.0F),
+                    35.0F, wave ? 23.0F : 21.5F, scheme.onSurfaceVariant, UI.ALIGN_LEFT);
+        }
+        if (!wave && module.progress() && entry.hold > 0.0F) {
             ui.rounded(10.0F, 29.0F, (width - 20.0F) * progress, 2.0F, 1.0F, Material.withAlpha(accent, 0.85F));
         }
         ui.pop(); ui.alphaPop();

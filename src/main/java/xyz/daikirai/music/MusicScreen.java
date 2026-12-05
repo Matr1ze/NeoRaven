@@ -1,6 +1,9 @@
 package xyz.daikirai.music;
 
 import net.minecraft.client.gui.GuiScreen;
+import xyz.daikirai.client.Profiles;
+import xyz.daikirai.client.UiLanguage;
+import xyz.daikirai.module.render.MusicLyricsModule;
 import xyz.daikirai.module.render.WatermarkModule;
 import xyz.daikirai.gui.onyx.hud.Island;
 import org.lwjgl.input.Mouse;
@@ -214,7 +217,8 @@ public final class MusicScreen extends GuiScreen {
             islandBounds = island.width() > 0.0F
                     ? new float[] {island.left(), island.top(), island.width(), island.height()}
                     : island.measure();
-            endpointMini = islandBounds[3] / islandBounds[2] > 0.3F && MusicIsland.hasTrack();
+            endpointMini = !WatermarkModule.countdownVisible()
+                    && islandBounds[3] / islandBounds[2] > 0.3F && MusicIsland.hasTrack();
             open.set(0.0F);
             open.to(1.0F, OPEN_MS, Ease.LINEAR);
             scrim.set(0.0F);
@@ -544,7 +548,7 @@ public final class MusicScreen extends GuiScreen {
         if (!closing) {
             closingBounds = shellW > 0.0F ? new float[] {shellX, shellY, shellW, shellH} : islandBounds.clone();
             closing = true;
-            returnMini = MusicIsland.hasTrack();
+            returnMini = !WatermarkModule.countdownVisible() && MusicIsland.hasTrack();
             endpointMini = returnMini;
             // Prime the HUD endpoint now, then measure it: the morph must land on the exact rect
             // the island will occupy on the next HUD frame.
@@ -1138,6 +1142,19 @@ public final class MusicScreen extends GuiScreen {
                         manager.setLyricAnimation(value);
                     }
                 });
+        final MusicLyricsModule lyricsHud = MusicLyricsModule.instance;
+        if (lyricsHud != null) {
+            y = switchRow(current, UiLanguage.text("Music Lyrics"), UiLanguage.text("Show lyrics on the HUD."), y,
+                    lyricsHud.isEnabled(), value -> {
+                        if (value) lyricsHud.enable();
+                        else lyricsHud.disable();
+                        Profiles.markModified();
+                    });
+        }
+        if (WatermarkModule.musicDisplay != null) {
+            y = switchRow(current, UiLanguage.text("Island lyrics"), UiLanguage.text("Show lyrics on the Dynamic Island."), y,
+                    WatermarkModule.musicShowsLyric(), value -> WatermarkModule.musicDisplay.setValue(value ? 1 : 0));
+        }
         y = settingRowHeader(current, "3D 歌词", y);
         final MusicManager.Lyrics3DSettings l3 = m.lyrics3d;
         y = switchRow(current, "3D 歌词", "把当前歌词漂在世界里（歌词来自内置播放器）", y, l3.enabled,

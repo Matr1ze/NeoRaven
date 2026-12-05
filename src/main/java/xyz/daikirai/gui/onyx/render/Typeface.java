@@ -240,6 +240,20 @@ public final class Typeface {
         return fromFont(googleSans(medium, medium ? 24.0F : 9.0F), size, lineHeight);
     }
 
+    /** High-resolution, regular Google Sans for large numeric readouts. */
+    public static Style googleDisplay(float size, float lineHeight) {
+        return fromFont(DisplayFace.FONT, size, lineHeight);
+    }
+
+    private static final class DisplayFace {
+        private static final TtfFont FONT = load();
+
+        private static TtfFont load() {
+            TtfFont font = TtfFont.load(ROOT + "24pt-regular.ttf", 48.0F, 4.0F, 1024);
+            return font == null ? googleSans(false, 24.0F) : font;
+        }
+    }
+
     /** A style pinned to MiSans, for Chinese copy that must stay MiSans in every mode. */
     public static Style misans(float size, float lineHeight) {
         // Same optical split as font(): rasterising the 9pt face up to 22px would blur the strokes.

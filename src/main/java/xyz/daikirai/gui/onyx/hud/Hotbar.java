@@ -13,6 +13,7 @@ import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.CustomGuiModule;
 import xyz.daikirai.util.RenderUtils;
@@ -95,14 +96,17 @@ public final class Hotbar {
 
     /** Draws the bar; must be called from the render tick, after the world. */
     public void render(CustomGuiModule module) {
-        if (module == null) {
-            return;
-        }
+        if (module != null) transition.render(module.hotbarEnabled(), () -> drawHud(module));
+    }
+
+    private final HudTransition transition = new HudTransition();
+
+    private void drawHud(CustomGuiModule module) {
         float delta = tick();
         frames++;
         Minecraft mc = Minecraft.getMinecraft();
         EntityPlayerSP player = mc.thePlayer;
-        boolean active = module.hotbarEnabled() && player != null && mc.playerController != null
+        boolean active = player != null && mc.playerController != null
                 && !mc.playerController.isSpectator();
         visible.to(active ? 1.0F : 0.0F, active ? 180.0F : 140.0F,
                 active ? Ease.EMPHASIZED : Ease.DECELERATE);

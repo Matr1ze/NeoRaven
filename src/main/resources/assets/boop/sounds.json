@@ -1,4 +1,8 @@
 {
+  "totem": {
+    "category": "ambient",
+    "sounds": ["minecraft:totem"]
+  },
   "modern.master.entity.player.attack.crit": {
     "category": "master",
     "sounds": [

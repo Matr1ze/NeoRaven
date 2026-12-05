@@ -2,6 +2,7 @@ package xyz.daikirai.gui.onyx.hud;
 
 import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
@@ -17,6 +18,7 @@ import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.PotionHudModule;
 
@@ -67,6 +69,8 @@ public final class PotionHud {
     private static final float ROW_ENTER_MS = 150.0F;
     private static final float ROW_LEAVE_MS = 100.0F;
     private static final int LOW_TIME_TICKS = 200;
+    private static final float WAVE_HEIGHT = 32.0F;
+    private static final float WAVE_GAP = 5.0F;
 
     private static final String[] ROMAN = {
             "", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"
@@ -81,6 +85,8 @@ public final class PotionHud {
     private final Anim cardWidth = new Anim(MIN_WIDTH);
     private final Anim cardHeight = new Anim(60.0F);
     private final Map<Integer, Anim> rowAnims = new HashMap<Integer, Anim>();
+    private final Map<Integer, WaveTimer> waveTimers = new HashMap<>();
+    private EntityPlayerSP wavePlayer;
 
     private long lastFrame;
     private float x;
@@ -92,18 +98,24 @@ public final class PotionHud {
     private float dragOffsetX;
     private float dragOffsetY;
 
+    private final HudTransition transition = new HudTransition();
+
     /** Draws (and updates) the card; {@code preview} keeps sample rows for the position editor. */
     public void render(PotionHudModule module, boolean preview) {
-        if (module == null) {
-            return;
-        }
+        if (module == null) return;
+        if (preview) drawHud(module, true);
+        else transition.render(module.isEnabled(), () -> drawHud(module, false));
+    }
+
+    private void drawHud(PotionHudModule module, boolean preview) {
         float delta = tick();
         Minecraft mc = Minecraft.getMinecraft();
         boolean chatOpen = mc.currentScreen instanceof GuiChat;
         List<Row> rows = collect(module, preview, chatOpen);
         animateRows(rows, delta);
+        if (!preview) updateWaveTimers(mc.thePlayer, rows, delta);
 
-        boolean active = (preview || module.isEnabled()) && !rows.isEmpty();
+        boolean active = !rows.isEmpty();
         visible.to(active ? 1.0F : 0.0F, active ? 240.0F : 180.0F,
                 active ? Ease.EMPHASIZED : Ease.DECELERATE);
         visible.update(delta);
@@ -117,17 +129,28 @@ public final class PotionHud {
 
         Scheme scheme = Theme.scheme();
         ScaledResolution resolution = new ScaledResolution(mc);
-        float targetWidth = contentWidth(module, rows);
-        float targetHeight = HEADER + rows.size() * ROW_H + BOTTOM_PAD;
-        cardWidth.to(targetWidth, 240.0F, Ease.EMPHASIZED_DECELERATE);
-        cardHeight.to(targetHeight, 240.0F, Ease.EMPHASIZED_DECELERATE);
-        cardWidth.update(delta);
-        cardHeight.update(delta);
-
+        boolean wave = module.liquidWave();
+        if (wave) {
+            float width = 128.0F;
+            for (Row row : rows) {
+                width = Math.max(width, (module.showIcons() ? 46.0F : 26.0F) + Typeface.BODY_MEDIUM.width(row.name));
+            }
+            cardWidth.set(Math.min(width, MAX_WIDTH));
+            cardHeight.set(Math.max(1, rows.size()) * (WAVE_HEIGHT + WAVE_GAP) - WAVE_GAP);
+        } else {
+            cardWidth.to(contentWidth(module, rows), 240.0F, Ease.EMPHASIZED_DECELERATE);
+            cardHeight.to(HEADER + rows.size() * ROW_H + BOTTOM_PAD, 240.0F, Ease.EMPHASIZED_DECELERATE);
+            cardWidth.update(delta);
+            cardHeight.update(delta);
+        }
         float base = module.scale();
-        float scale = base * (0.94F + 0.06F * fade);
         float layoutWidth = cardWidth.value();
         float layoutHeight = cardHeight.value();
+        if (wave) {
+            base = Math.min(base, Math.min(Math.max(1.0F, resolution.getScaledWidth() - EDGE) / layoutWidth,
+                    Math.max(1.0F, resolution.getScaledHeight() - EDGE) / layoutHeight));
+        }
+        float scale = base * (0.94F + 0.06F * fade);
         this.w = layoutWidth * base;
         this.h = layoutHeight * base;
 
@@ -155,7 +178,8 @@ public final class PotionHud {
             ui.scale(scale, 0.0F, 0.0F);
             ui.translate(-layoutWidth / 2.0F, -layoutHeight / 2.0F);
 
-            drawCard(module, scheme, rows, layoutWidth, layoutHeight);
+            if (wave) drawWave(module, scheme, rows, layoutWidth, preview);
+            else drawCard(module, scheme, rows, layoutWidth, layoutHeight);
 
             ui.pop();
             ui.alphaPop();
@@ -311,6 +335,62 @@ public final class PotionHud {
         return anim == null ? 1.0F : Material.clamp(anim.value(), 0.0F, 1.0F);
     }
 
+    private void updateWaveTimers(EntityPlayerSP player, List<Row> rows, float delta) {
+        if (player != wavePlayer) {
+            waveTimers.clear();
+            wavePlayer = player;
+        }
+        waveTimers.keySet().removeIf(id -> !contains(rows, id));
+        float blend = 1.0F - (float) Math.exp(-delta / 105.0F);
+        for (Row row : rows) {
+            if (row.id < 0) continue;
+            WaveTimer timer = waveTimers.computeIfAbsent(row.id, id -> new WaveTimer(row));
+            if (row.level != timer.level || row.ticks > timer.ticks || timer.ticks == Integer.MAX_VALUE) {
+                timer.total = row.ticks;
+            }
+            timer.level = row.level;
+            timer.ticks = row.ticks;
+            float target = Material.clamp(row.ticks / (float) Math.max(1, timer.total), 0.0F, 1.0F);
+            timer.fraction += (target - timer.fraction) * blend;
+        }
+    }
+
+    private void drawWave(PotionHudModule module, Scheme scheme, List<Row> rows, float width, boolean preview) {
+        float phase = (lastFrame % 2_700_000_000L) * (float) (2.0 * Math.PI / 2_700_000_000L);
+        int waveColor = module.waveColor().color();
+        boolean tintByPotion = module.potionColor() && module.waveColor().followsTheme();
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
+            float alpha = preview ? 1.0F : rowAlpha(rows, rowAnims, row);
+            if (alpha <= 0.004F) continue;
+            WaveTimer timer = waveTimers.get(row.id);
+            float fraction = preview ? 0.92F - i * 0.31F : timer == null ? 1.0F : timer.fraction;
+            float centerY = WAVE_HEIGHT / 2.0F;
+            boolean icon = module.showIcons() && row.icon >= 0;
+            boolean duration = module.showDuration() && row.durationText != null;
+            float textX = icon ? 34.0F : 13.0F;
+            String title = row.id < 0 ? UiLanguage.text(row.name) : row.name;
+            float textWidth = width - textX - 13.0F;
+
+            ui.alphaPush(alpha);
+            ui.push();
+            ui.translate(0, i * (WAVE_HEIGHT + WAVE_GAP) + (1.0F - alpha) * 3.0F);
+            int accent = tintByPotion && row.id >= 0 ? Material.mix(waveColor, row.color, 0.25F) : waveColor;
+            ui.liquidWave(0, 0, width, WAVE_HEIGHT, fraction, phase + row.id * 0.68F,
+                    scheme, accent, false, module.frosted());
+            if (icon) drawIcon(row.icon, 9.0F, centerY - ICON / 2.0F);
+            ui.text(Typeface.BODY_MEDIUM, ui.truncate(Typeface.BODY_MEDIUM, title, textWidth), textX,
+                    duration ? 10.5F : centerY, scheme.onSurface, UI.ALIGN_LEFT);
+            if (duration) {
+                String time = "**:**".equals(row.durationText) ? "\u221E" : row.durationText;
+                int ink = row.low && module.lowTimeWarning() ? scheme.error : scheme.onSurfaceVariant;
+                ui.text(Typeface.CAPTION, time, textX, 22.5F, ink, UI.ALIGN_LEFT);
+            }
+            ui.pop();
+            ui.alphaPop();
+        }
+    }
+
     // ------------------------------------------------------------------ //
     // Drawing
     // ------------------------------------------------------------------ //
@@ -351,7 +431,7 @@ public final class PotionHud {
                             Material.withAlpha(opaque(row.color), 0.22F));
                 }
                 if (row.icon >= 0) {
-                    drawIcon(row.icon, iconY);
+                    drawIcon(row.icon, ICON_X, iconY);
                 }
             }
 
@@ -373,11 +453,11 @@ public final class PotionHud {
     }
 
     /** Draws one vanilla effect icon out of the container texture (8 icons per row). */
-    private void drawIcon(int index, float iconY) {
+    private void drawIcon(int index, float iconX, float iconY) {
         float u = (index % 8) * ICON / 256.0F;
         float v = (198.0F + (index / 8) * ICON) / 256.0F;
         float size = ICON / 256.0F;
-        ui.image(INVENTORY, ICON_X, iconY, ICON, ICON, u, v, u + size, v + size, 0xFFFFFFFF);
+        ui.image(INVENTORY, iconX, iconY, ICON, ICON, u, v, u + size, v + size, 0xFFFFFFFF);
     }
 
     // ------------------------------------------------------------------ //
@@ -436,6 +516,8 @@ public final class PotionHud {
 
     public void reset() {
         rowAnims.clear();
+        waveTimers.clear();
+        wavePlayer = null;
         visible.set(0.0F);
         cardWidth.set(MIN_WIDTH);
         cardHeight.set(60.0F);
@@ -481,6 +563,18 @@ public final class PotionHud {
                 Math.round(Material.red(from) + (Material.red(to) - Material.red(from)) * t),
                 Math.round(Material.green(from) + (Material.green(to) - Material.green(from)) * t),
                 Math.round(Material.blue(from) + (Material.blue(to) - Material.blue(from)) * t));
+    }
+
+    private static final class WaveTimer {
+        private int level;
+        private int ticks;
+        private int total;
+        private float fraction = 1.0F;
+
+        private WaveTimer(Row row) {
+            level = row.level;
+            ticks = total = row.ticks;
+        }
     }
 
     /** One effect row: what to draw plus the keys used for sorting and the enter animation. */

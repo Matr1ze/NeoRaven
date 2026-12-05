@@ -20,10 +20,13 @@ import xyz.daikirai.module.player.AutoSwapModule;
 import xyz.daikirai.module.player.BedAuraModule;
 import xyz.daikirai.module.player.Scaffold2Module;
 import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.ColorSetting;
+import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.music.MusicManager;
 import xyz.daikirai.music.Song;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -33,6 +36,9 @@ public final class NotificationsModule extends Module {
     private static final Notifications HUD = new Notifications();
     private static Object listener;
     public static SliderSetting scale, positionX, positionY, hold, maxStack, lowBlocks;
+    private static SliderSetting style;
+    private ColorSetting waveColor;
+    private ArrayList<Setting> classicSettings;
     public static ButtonSetting frostedGlass, editPosition, moduleToggles, scaffoldBlocks, bedBreaker,
             nowPlaying, progressBar, subtitle;
 
@@ -48,12 +54,16 @@ public final class NotificationsModule extends Module {
     }
 
     @Override public void link() {
+        style = slider("Style");
+        waveColor = (ColorSetting) ModuleManager.setting(this, "Wave color");
         scale = slider("Scale"); positionX = slider("Position X"); positionY = slider("Position Y");
         hold = slider("Hold"); maxStack = slider("Max stack"); lowBlocks = slider("Low blocks");
         frostedGlass = button("Frosted glass"); editPosition = button("Edit position");
         moduleToggles = button("Module toggles"); scaffoldBlocks = button("Scaffold blocks");
         bedBreaker = button("Bed breaker"); nowPlaying = button("Now playing");
         progressBar = button("Progress bar"); subtitle = button("Subtitle");
+        classicSettings = new ArrayList<>(settings);
+        classicSettings.remove(waveColor);
         if (listener != null) return;
         listener = new Object() {
             @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
@@ -66,7 +76,7 @@ public final class NotificationsModule extends Module {
                 if (event.phase != TickEvent.Phase.END || instance == null) return;
                 if (!Overlay.canRender()) { HUD.suspend(); return; }
                 ClickGuiModule.sync();
-                HUD.render(instance, false);
+                xyz.daikirai.gui.onyx.hud.HudViewMotion.render(() -> HUD.render(instance, false));
             }
         };
         MinecraftForge.EVENT_BUS.register(listener);
@@ -81,6 +91,12 @@ public final class NotificationsModule extends Module {
         return instance != null && instance.isEnabled() && on(nowPlaying) && mc.theWorld != null;
     }
     public boolean frosted() { return on(frostedGlass); }
+    public boolean liquidWave() { return style != null && style.getInput() == 1; }
+    public ColorSetting waveColor() { return waveColor; }
+    @Override public ArrayList<Setting> getSettings() {
+        return classicSettings == null || liquidWave() ? settings : classicSettings;
+    }
+    @Override public ArrayList<Setting> persistedSettings() { return settings; }
     public boolean subtitles() { return on(subtitle); }
     public boolean progress() { return on(progressBar); }
     public float scale() { return scale == null ? 0.85F : (float) scale.getInput(); }
@@ -126,7 +142,6 @@ public final class NotificationsModule extends Module {
     }
 
     @Override public void onEnable() { reset(); }
-    @Override public void onDisable() { reset(); }
     private void reset() {
         HUD.reset(); states.clear(); primed = false; scaffoldLow = scaffoldEmpty = false;
         lastBed = null; lastSong = ""; world = null;

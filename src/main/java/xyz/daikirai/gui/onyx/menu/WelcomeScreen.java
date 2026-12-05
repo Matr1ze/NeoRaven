@@ -2,13 +2,13 @@ package xyz.daikirai.gui.onyx.menu;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.client.gui.GuiLanguage;
 import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
 import xyz.daikirai.client.FirstRun;
 import xyz.daikirai.client.FontPreference;
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.Icons;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -26,7 +26,7 @@ import xyz.daikirai.gui.onyx.render.UI;
  * Material scheme derived from the ClickGUI accent, independent of the title screen's light/dark
  * setting — the screen is meant to be the shut-off tablet look.</p>
  *
- * <p>Both rows jump straight into the vanilla screens ({@code GuiLanguage} / {@code GuiOptions});
+ * <p>The language row switches the client locale and the accessibility row opens {@code GuiOptions}.
  * "Get started" hands over to the configured title screen. The third row opens
  * {@link FontSelectScreen}, the first-launch font picker.</p>
  *
@@ -94,7 +94,6 @@ public final class WelcomeScreen extends GuiScreen {
     private float dt;
     private long lastFrame;
     private float angle;
-    private String appliedLanguage;
     private boolean firstFrame = true;
 
     // Palette, resolved once per frame from the accent.
@@ -125,7 +124,6 @@ public final class WelcomeScreen extends GuiScreen {
 
     @Override
     public void initGui() {
-        syncLanguage();
         this.scale = fitScale();
         // Offsets are kept in design units, exactly like MenuScreen, so input inverts the same matrix.
         this.ox = (width / scale - DESIGN_WIDTH) / 2.0F;
@@ -282,12 +280,7 @@ public final class WelcomeScreen extends GuiScreen {
     }
 
     private String languageLabel() {
-        try {
-            String name = mc.getLanguageManager().getCurrentLanguage().toString();
-            return name == null || name.isEmpty() ? "English (United States)" : name;
-        } catch (Throwable ignored) {
-            return "English (United States)";
-        }
+        return UiLanguage.text("Client language") + " · " + (UiLanguage.isChinese() ? "简体中文" : "English");
     }
 
     private void drawButton(float slide) {
@@ -354,7 +347,7 @@ public final class WelcomeScreen extends GuiScreen {
         }
         if (rowHit(0)) {
             click();
-            mc.displayGuiScreen(new GuiLanguage(this, mc.gameSettings, mc.getLanguageManager()));
+            UiLanguage.select(UiLanguage.isChinese() ? UiLanguage.Language.ENGLISH : UiLanguage.Language.CHINESE);
             return;
         }
         if (rowHit(1)) {
@@ -367,19 +360,6 @@ public final class WelcomeScreen extends GuiScreen {
             // The picker returns here, so "Get started" stays the only way out of the flow.
             mc.displayGuiScreen(new FontSelectScreen(this));
         }
-    }
-
-    /** Re-entering from GuiLanguage applies both text and face before the first frame. */
-    private void syncLanguage() {
-        String code = mc.getLanguageManager().getCurrentLanguage().getLanguageCode();
-        if (code.equals(appliedLanguage)) return;
-        appliedLanguage = code;
-        xyz.daikirai.client.UiLanguage.Language language = code.startsWith("zh")
-                ? xyz.daikirai.client.UiLanguage.Language.CHINESE
-                : xyz.daikirai.client.UiLanguage.Language.ENGLISH;
-        xyz.daikirai.client.UiLanguage.select(language);
-        FontPreference.select(language == xyz.daikirai.client.UiLanguage.Language.CHINESE
-                ? FontPreference.Face.MISANS : FontPreference.Face.AUTO);
     }
 
     @Override

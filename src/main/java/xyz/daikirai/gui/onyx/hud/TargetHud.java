@@ -21,6 +21,7 @@ import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.combat.KillAuraModule;
 import xyz.daikirai.module.render.TargetHudModule;
@@ -119,11 +120,19 @@ public final class TargetHud {
     private float dragOffsetY;
     private long lastFrame;
 
+    private final HudTransition transition = new HudTransition();
+
     /** Draws (and updates) the card; {@code preview} keeps it visible for the position editor. */
     public void render(TargetHudModule module, boolean preview, float partialTicks) {
-        if (module == null) {
-            return;
+        if (module == null) return;
+        if (preview) drawHud(module, true, partialTicks);
+        else {
+            transition.render(module.isEnabled(), () -> drawHud(module, false, partialTicks));
+            if (!module.isEnabled() && transition.reveal() <= 0.0F && entity != null) reset();
         }
+    }
+
+    private void drawHud(TargetHudModule module, boolean preview, float partialTicks) {
         float delta = tick();
         Minecraft mc = Minecraft.getMinecraft();
         long now = System.currentTimeMillis();
@@ -134,7 +143,7 @@ public final class TargetHud {
         else particles.clear();
         updateTarget(module, preview, scheme, now, delta, partialTicks);
 
-        boolean active = (preview || module.isEnabled()) && entity != null;
+        boolean active = entity != null;
         visible.to(active ? 1.0F : 0.0F, active ? 180.0F : 200.0F,
                 active ? Ease.EMPHASIZED : Ease.EMPHASIZED_ACCELERATE);
         visible.update(delta);

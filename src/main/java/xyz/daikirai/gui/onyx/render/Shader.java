@@ -5,10 +5,14 @@ import org.lwjgl.BufferUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Minimal GLSL program wrapper, ported from Onyx's {@code render.extra.Cls}.
@@ -21,6 +25,7 @@ public final class Shader {
 
     private static final String ROOT = "/assets/onyx/shaders/core/";
     private static final int LOG_SIZE = 1024;
+    private static final Pattern INCLUDE = Pattern.compile("(?m)^#include \"([a-z0-9_]+\\.glsl)\"[ \\t]*\\r?$");
 
     private final String name;
     private String vertexName;
@@ -86,7 +91,7 @@ public final class Shader {
 
     private int compileShader(int type, String file) throws IOException {
         int shader = OpenGlHelper.glCreateShader(type);
-        OpenGlHelper.glShaderSource(shader, read(ROOT + file));
+        OpenGlHelper.glShaderSource(shader, source(file));
         OpenGlHelper.glCompileShader(shader);
         if (OpenGlHelper.glGetShaderi(shader, OpenGlHelper.GL_COMPILE_STATUS) == 0) {
             System.err.println("[onyx] failed to compile '" + file + "': "
@@ -97,29 +102,29 @@ public final class Shader {
         return shader;
     }
 
-    private static ByteBuffer read(String path) throws IOException {
-        InputStream in = Shader.class.getResourceAsStream(path);
-        if (in == null) {
-            throw new IOException("Missing shader resource " + path);
+    private static ByteBuffer source(String file) throws IOException {
+        Matcher includes = INCLUDE.matcher(read(file));
+        StringBuffer source = new StringBuffer();
+        while (includes.find()) {
+            includes.appendReplacement(source, Matcher.quoteReplacement(read(includes.group(1))));
         }
-        try {
-            byte[] bytes = new byte[8192];
-            int length = 0;
-            int read;
-            while ((read = in.read(bytes, length, bytes.length - length)) != -1) {
-                length += read;
-                if (length == bytes.length) {
-                    byte[] bigger = new byte[bytes.length * 2];
-                    System.arraycopy(bytes, 0, bigger, 0, length);
-                    bytes = bigger;
-                }
+        includes.appendTail(source);
+        byte[] bytes = source.toString().getBytes(StandardCharsets.UTF_8);
+        ByteBuffer buffer = BufferUtils.createByteBuffer(bytes.length);
+        buffer.put(bytes).flip();
+        return buffer;
+    }
+
+    private static String read(String file) throws IOException {
+        try (InputStream in = Shader.class.getResourceAsStream(ROOT + file)) {
+            if (in == null) throw new IOException("Missing shader resource " + file);
+            ByteArrayOutputStream source = new ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            int length;
+            while ((length = in.read(chunk)) != -1) {
+                source.write(chunk, 0, length);
             }
-            ByteBuffer buffer = BufferUtils.createByteBuffer(length);
-            buffer.put(bytes, 0, length);
-            buffer.flip();
-            return buffer;
-        } finally {
-            in.close();
+            return new String(source.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 

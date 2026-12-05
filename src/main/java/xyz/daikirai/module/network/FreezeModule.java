@@ -1,5 +1,6 @@
 package xyz.daikirai.module.network;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.client.Chat;
 import xyz.daikirai.client.Hypixel;
 import xyz.daikirai.hook.Hooks;
@@ -126,21 +127,26 @@ public class FreezeModule extends Module {
         halfWidth = (float) mc().fontRendererObj.getStringWidth(text) / 2.0f - 0.5f;
     }
 
+    private static final HudTransition COUNT_TRANSITION = new HudTransition();
+
     public static void render() {
+        if (instance == null) return;
+        if (showKnockbackDirection.isToggled() && knockback) renderArrow();
+        boolean enabled = instance.isEnabled() && showFreezeTicks.isToggled();
+        boolean show = enabled && text != null && BlinkModule.text == null;
+        COUNT_TRANSITION.render(show, () -> drawCount(enabled));
+        if (!enabled && COUNT_TRANSITION.reveal() <= 0.0F) text = null;
+    }
+
+    private static void drawCount(boolean enabled) {
+        if (text == null) return;
         Minecraft mc = mc();
-        if (instance == null) {
-            return;
-        }
-        if (showKnockbackDirection.isToggled() && knockback) {
-            renderArrow();
-        }
-        if (!showFreezeTicks.isToggled() || text == null || xyz.daikirai.module.network.BlinkModule.text != null) {
-            return;
-        }
         long now = System.currentTimeMillis();
         int a;
         long age;
-        if (shown) {
+        if (!enabled) {
+            a = 240;
+        } else if (shown) {
             age = now - shownAt;
             if (age < 125L) {
                 a = (int) ((float) age / (float) 125 * (float) 240);

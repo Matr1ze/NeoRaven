@@ -7,6 +7,7 @@ import xyz.daikirai.via.modern.ViaModernShieldRenderer;
 import xyz.daikirai.via.modern.ViaModernWeaponRenderer;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.ItemRenderer;
@@ -20,21 +21,36 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xyz.daikirai.module.render.WeaponModelModule;
 
 /** Adds a left-hand item layer without replacing the native right-hand/cosmetic layers. */
 @Mixin(LayerHeldItem.class)
 public abstract class MixinLayerHeldItemOffhandVia {
     @Shadow @Final private RendererLivingEntity<?> livingEntityRenderer;
+    @Unique private boolean boop$weaponModelRendered;
+
+    @Inject(method = "doRenderLayer", at = @At("HEAD"))
+    private void boop$renderWeaponModel(EntityLivingBase entity, float limbSwing, float limbSwingAmount,
+                                       float partialTicks, float ageInTicks, float netHeadYaw,
+                                       float headPitch, float scale, CallbackInfo callback) {
+        WeaponModelModule module = WeaponModelModule.instance;
+        boop$weaponModelRendered = module != null && entity instanceof AbstractClientPlayer
+                && livingEntityRenderer.getMainModel() instanceof ModelBiped
+                && module.renderThirdPerson((ModelBiped) livingEntityRenderer.getMainModel(),
+                        (AbstractClientPlayer) entity, partialTicks);
+    }
 
     @Redirect(method = "doRenderLayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/ItemRenderer;renderItem(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;)V"),
             require = 1, expect = 1, allow = 1)
     private void boop$rightShield(ItemRenderer renderer, EntityLivingBase entity, ItemStack stack,
                                   ItemCameraTransforms.TransformType transform) {
+        if (boop$weaponModelRendered) return;
         if (ViaOffhandBridge.active() && ViaModernItemUsePhysics.isShield(stack)) {
             // Undo only native LayerHeldItem's translations, retaining its posed right arm.
             if (entity.isSneaking()) GlStateManager.translate(0F, -.203125F, 0F);

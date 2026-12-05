@@ -34,6 +34,8 @@ public final class TtfFont {
     private static final int PADDING = 8;
     static final float DRAW_BASELINE = PADDING - 1;
     private static final int MIP_LEVELS = 4;
+    private static final int CELL_ALIGNMENT = 1 << (MIP_LEVELS - 1);
+    private static final int SAMPLE_INSET = CELL_ALIGNMENT / 2;
     private static final Glyph EMPTY = new Glyph(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
     private static final Glyph NO_ATLAS = new Glyph(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
 
@@ -214,8 +216,9 @@ public final class TtfFont {
             return new Glyph(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, advance);
         }
 
-        int width = bounds.width + PADDING * 2;
-        int height = bounds.height + PADDING * 2;
+        // Rasterise the full aligned slot, so every mip contains its transparent trailing pixels.
+        int width = align(bounds.width + PADDING * 2);
+        int height = align(bounds.height + PADDING * 2);
         if (width > atlasSize || height > atlasSize) {
             return NO_ATLAS;
         }
@@ -236,41 +239,41 @@ public final class TtfFont {
         }
         upload(image, slot[0], slot[1], width, height);
 
+        // Keep bilinear sampling at least half a coarsest-level texel inside the uploaded slot.
+        // Move the quad edges along with the UVs to preserve glyph positions and metrics.
         return new Glyph(
-                (float) slot[0] / atlasSize,
-                (float) slot[1] / atlasSize,
-                (float) (slot[0] + width) / atlasSize,
-                (float) (slot[1] + height) / atlasSize,
-                (bounds.x - PADDING) * scale,
-                (bounds.y - PADDING) * scale,
-                width * scale,
-                height * scale,
+                (float) (slot[0] + SAMPLE_INSET) / atlasSize,
+                (float) (slot[1] + SAMPLE_INSET) / atlasSize,
+                (float) (slot[0] + width - SAMPLE_INSET) / atlasSize,
+                (float) (slot[1] + height - SAMPLE_INSET) / atlasSize,
+                (bounds.x - PADDING + SAMPLE_INSET) * scale,
+                (bounds.y - PADDING + SAMPLE_INSET) * scale,
+                (width - 2 * SAMPLE_INSET) * scale,
+                (height - 2 * SAMPLE_INSET) * scale,
                 advance);
     }
 
     private static int align(int value) {
-        return value + 8 - 1 & -8;
+        return (value + CELL_ALIGNMENT - 1) & -CELL_ALIGNMENT;
     }
 
     private int[] allocate(int width, int height) {
         if (full) {
             return null;
         }
-        int w = align(width);
-        int h = align(height);
-        if (penX + w > atlasSize) {
+        if (penX + width > atlasSize) {
             penX = 0;
             penY += rowHeight;
             rowHeight = 0;
         }
-        if (penY + h > atlasSize) {
+        if (penY + height > atlasSize) {
             full = true;
             System.err.println("[onyx] glyph atlas full at " + atlasSize + "px");
             return null;
         }
         int[] slot = {penX, penY};
-        penX += w;
-        rowHeight = Math.max(rowHeight, h);
+        penX += width;
+        rowHeight = Math.max(rowHeight, height);
         return slot;
     }
 

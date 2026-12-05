@@ -6,6 +6,7 @@ import xyz.daikirai.module.render.ArrayListModule;
 import xyz.daikirai.module.render.ClockModule;
 import xyz.daikirai.module.render.CustomGuiModule;
 import xyz.daikirai.module.render.KeybindsModule;
+import xyz.daikirai.module.render.MusicLyricsModule;
 import xyz.daikirai.module.render.NotificationsModule;
 import xyz.daikirai.module.render.PotionHudModule;
 import xyz.daikirai.module.render.TargetHudModule;
@@ -32,7 +33,7 @@ public final class HudPass {
     /** Shade owns this pass; Forge END listeners remain suppressed to avoid duplicate rendering. */
     public static void renderNotificationReturn(float partialTicks) {
         render(partialTicks);
-        WatermarkModule.renderHud(true, false);
+        HudViewMotion.render(() -> WatermarkModule.renderHud(true, false));
     }
 
     /** @param partialTicks frame interpolation, needed by the target card's health smoothing */
@@ -41,14 +42,25 @@ public final class HudPass {
             return;
         }
         ClickGuiModule.sync();
-        ArrayListModule.renderHud();
-        ClockModule.renderHud();
-        xyz.daikirai.module.render.StrengthTimerModule.renderHud();
-        CustomGuiModule.renderHud();
-        KeybindsModule.renderHud();
-        PotionHudModule.renderHud();
+        HudViewMotion.render(() -> {
+            ArrayListModule.renderHud();
+            ClockModule.renderHud();
+            xyz.daikirai.module.render.StrengthTimerModule.renderHud(partialTicks);
+            xyz.daikirai.module.render.RadarModule.renderHud();
+            xyz.daikirai.module.HudModule.renderHud();
+            xyz.daikirai.module.player.ScaffoldModule.renderCount();
+            xyz.daikirai.module.player.Scaffold2Module.renderCount();
+            xyz.daikirai.module.player.FastPlaceModule.renderCount();
+            xyz.daikirai.module.player.AutoPlaceModule.renderCount();
+            CustomGuiModule.renderScoreboard();
+            KeybindsModule.renderHud();
+            PotionHudModule.renderHud();
+            MusicLyricsModule.renderHud();
+            xyz.daikirai.module.render.HealthHeartsModule.renderHud();
+            NotificationsModule.renderHud();
+            WatermarkModule.renderHud(false, true);
+        });
+        CustomGuiModule.renderHotbar();
         TargetHudModule.renderHud(partialTicks);
-        NotificationsModule.renderHud();
-        WatermarkModule.renderHud(false, true);
     }
 }

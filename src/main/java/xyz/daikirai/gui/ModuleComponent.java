@@ -84,7 +84,8 @@ public class ModuleComponent extends Component {
     @Override
     public void setOffset(float n) {
         this.offset = this.yPos = n;
-        if (this.opened && this.mod instanceof xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule) {
+        if (this.opened && (this.mod instanceof xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule
+                || this.mod instanceof xyz.daikirai.module.render.ArrayListModule)) {
             List<Setting> rows = this.mod.getSettings();
             if (!renderedSettings.equals(rows)) buildSettings(rows);
         }

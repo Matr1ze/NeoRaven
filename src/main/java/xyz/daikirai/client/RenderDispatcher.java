@@ -5,6 +5,7 @@ import xyz.daikirai.module.render.BedESPModule;
 import xyz.daikirai.module.render.FallViewModule;
 import xyz.daikirai.module.render.NametagsModule;
 import xyz.daikirai.module.render.PlayerESPModule;
+import xyz.daikirai.gui.onyx.hud.HudViewMotion;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.util.Render3D;
 import xyz.daikirai.util.Strings;
@@ -121,19 +122,29 @@ public final class RenderDispatcher {
             xyz.daikirai.module.combat.KillAuraModule.onRenderTick();
             xyz.daikirai.module.minigames.SpeedBuildersModule.render();
             boolean visible = Overlay.canRender();
-            if (visible) {
-                xyz.daikirai.module.player.ScaffoldModule.renderCount();
-                xyz.daikirai.module.player.Scaffold2Module.renderCount();
-                xyz.daikirai.module.player.FastPlaceModule.renderCount();
-                xyz.daikirai.module.player.AutoPlaceModule.renderCount();
-                xyz.daikirai.module.network.BlinkModule.updateDisplayState();
-                xyz.daikirai.module.network.FreezeModule.render();
-                FallViewModule.render();
-                if (Console.bps) {
-                    mc.fontRendererObj.drawString(bps(mc.thePlayer, 2) + "bps", 20.0f, 20.0f, -1, true);
+            HudViewMotion.render(() -> {
+                xyz.daikirai.module.render.IndicatorsModule.renderHud(e.renderTickTime);
+                if (visible) {
+                    xyz.daikirai.module.HudModule.renderHud();
+                    xyz.daikirai.module.render.ClockModule.renderHud();
+                    xyz.daikirai.module.render.StrengthTimerModule.renderHud(e.renderTickTime);
+                    xyz.daikirai.module.render.RadarModule.renderHud();
+                    xyz.daikirai.module.movement.FlyModule.renderHud();
+                    xyz.daikirai.module.minigames.BridgeInfoModule.renderHud();
+                    xyz.daikirai.module.minigames.SkyWarsModule.renderTimer();
+                    xyz.daikirai.module.player.ScaffoldModule.renderCount();
+                    xyz.daikirai.module.player.Scaffold2Module.renderCount();
+                    xyz.daikirai.module.player.FastPlaceModule.renderCount();
+                    xyz.daikirai.module.player.AutoPlaceModule.renderCount();
+                    xyz.daikirai.module.network.BlinkModule.updateDisplayState();
+                    xyz.daikirai.module.network.FreezeModule.render();
+                    FallViewModule.render();
+                    if (Console.bps) {
+                        mc.fontRendererObj.drawString(bps(mc.thePlayer, 2) + "bps", 20.0f, 20.0f, -1, true);
+                    }
                 }
-            }
-            InfoHud.render(visible);
+                InfoHud.render(visible);
+            });
         }
     }
 

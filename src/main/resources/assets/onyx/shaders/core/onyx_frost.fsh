@@ -7,6 +7,8 @@
 varying vec4 vertexColor;
 varying vec2 localPos;
 
+#include "onyx_step_mask.glsl"
+
 uniform sampler2D Sampler0;
 uniform vec2 uHalfExtents;
 uniform vec4 uCornerRadii;
@@ -137,7 +139,9 @@ float clockDistance(vec2 p) {
 }
 
 void main() {
-    float maskDistance = roundedBoxDistance(localPos, uHalfExtents, uCornerRadii);
+    bool band = uBandDirection != 0.0;
+    float maskDistance = band ? stepBandDistance(localPos, uHalfExtents)
+                              : roundedBoxDistance(localPos, uHalfExtents, uCornerRadii);
     vec2 backdropPosition = gl_FragCoord.xy + vec2(0.0, uBackdropOffset);
     if (uDispersionHalo > 0.0) {
         float distance = uSteppedSide == 0.0 ? maskDistance : steppedDistance();
@@ -163,7 +167,8 @@ void main() {
     float rimWidth = clamp(min(uHalfExtents.x, halfHeight) * 0.65, 0.001, 9.0);
     vec2 opticalCenter = vec2(0.0, (uJoinedEdges.x - uJoinedEdges.y) * rimWidth * 0.5);
     vec2 opticalSize = uHalfExtents + vec2(0.0, (uJoinedEdges.x + uJoinedEdges.y) * rimWidth * 0.5);
-    float opticalDistance = roundedBoxDistance(localPos + opticalCenter, opticalSize, uCornerRadii);
+    float opticalDistance = band ? maskDistance
+                                 : roundedBoxDistance(localPos + opticalCenter, opticalSize, uCornerRadii);
     vec2 gradient = vec2(dFdx(opticalDistance), dFdy(opticalDistance));
     float unitsPerPixel = max(length(gradient), 0.0001);
     vec2 normal = gradient / unitsPerPixel;
