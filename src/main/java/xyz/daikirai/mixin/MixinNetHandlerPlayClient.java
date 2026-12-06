@@ -39,6 +39,12 @@ public abstract class MixinNetHandlerPlayClient {
         BlockRateTracker.metadataReceived(packet);
     }
 
+    /** A server-set position/rotation was applied: Warp Transition re-bases its free look so the view never jumps. */
+    @Inject(method = "handlePlayerPosLook", at = @At("RETURN"), require = 1)
+    private void clickgui$warpPosLookApplied(net.minecraft.network.play.server.S08PacketPlayerPosLook packet, CallbackInfo ci) {
+        xyz.daikirai.module.render.WarpTransitionModule.afterPosLook();
+    }
+
     @Inject(method = "handleEntityEquipment", at = @At("RETURN"), require = 1)
     private void onyx$blockRateEquipment(S04PacketEntityEquipment packet, CallbackInfo ci) {
         BlockRateTracker.equipmentReceived(packet.getEntityID());

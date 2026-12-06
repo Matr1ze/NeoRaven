@@ -11257,7 +11257,7 @@
   {
     "name": "Warp Transition",
     "category": "render",
-    "enabled": false,
+    "enabled": true,
     "noToggle": false,
     "hidden": false,
     "key": 0,

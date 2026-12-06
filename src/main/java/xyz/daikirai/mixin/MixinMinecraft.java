@@ -35,9 +35,56 @@ public class MixinMinecraft {
     private void onyx$keepServerTransitionVisible(LoadingScreenRenderer screen, String text,
                                                   WorldClient nextWorld, String loadingMessage) {
         // This call swaps a vanilla dirt frame immediately, before the next GUI can draw.
+        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
         if (!AndroidScreens.coversWorldLoading((Minecraft) (Object) this, nextWorld == null)) {
             screen.displayLoadingString(text);
         }
+    }
+
+    /** Lets Warp Transition keep the departure world at the exact moment of a world switch, whatever path caused it. */
+    @Inject(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V", at = @At("HEAD"))
+    private void clickgui$warpBeforeWorldSwitch(WorldClient nextWorld, String loadingMessage, CallbackInfo ci) {
+        xyz.daikirai.module.render.WarpTransitionModule.beforeLoadWorld(nextWorld);
+    }
+
+    /** loadWorld forces a full GC on every world switch: a visible freeze in the middle of the warp animation. */
+    @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+            at = @At(value = "INVOKE", target = "Ljava/lang/System;gc()V"))
+    private void clickgui$warpSkipsFullGc() {
+        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
+        System.gc();
+    }
+
+    /** The other direct-to-screen loading frame in loadWorld (the texture-pack background); hidden during a warp. */
+    @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/LoadingScreenRenderer;resetProgressAndMessage(Ljava/lang/String;)V"))
+    private void clickgui$warpHidesLoadingReset(LoadingScreenRenderer screen, String text,
+                                               WorldClient nextWorld, String loadingMessage) {
+        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
+        screen.resetProgressAndMessage(text);
+    }
+
+    /**
+     * No terrain screen during a warp: the animation covers the screen, and keeping the screen closed
+     * keeps the mouse grabbed so the view can still turn while the new world loads in the background.
+     */
+    @Inject(method = "displayGuiScreen", at = @At("HEAD"), cancellable = true)
+    private void clickgui$warpSkipsTerrainScreen(GuiScreen screen, CallbackInfo ci) {
+        if (screen instanceof net.minecraft.client.gui.GuiDownloadTerrain
+                && xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) {
+            ci.cancel();
+        }
+    }
+
+    /** During a cross-world Warp Transition the renderer stays on the departure (fake) world. */
+    @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/RenderGlobal;setWorldAndLoadRenderers(Lnet/minecraft/client/multiplayer/WorldClient;)V"))
+    private void clickgui$warpKeepsRenderer(net.minecraft.client.renderer.RenderGlobal renderer, WorldClient world,
+                                           WorldClient nextWorld, String loadingMessage) {
+        if (nextWorld != null && xyz.daikirai.module.render.WarpTransitionModule.keepsRenderer()) return;
+        renderer.setWorldAndLoadRenderers(world);
     }
 
     @Inject(method = "displayGuiScreen", at = @At("RETURN"))
