@@ -11255,6 +11255,17 @@
     "settings": []
   },
   {
+    "name": "Warp Transition",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "name": "Rain Reflections",
     "category": "render",
     "enabled": false,

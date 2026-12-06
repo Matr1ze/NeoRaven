@@ -738,6 +738,7 @@ public final class Hooks {
         }
         if (packet instanceof S08PacketPlayerPosLook && mc.thePlayer != null) {
             PacketUtils.lastPosLook = System.currentTimeMillis();
+            if ((m = on("Warp Transition")) != null && !m.onReceivePacket(packet, handler)) return;
         }
         if (packet instanceof S08PacketPlayerPosLook && (m = on("Flag Detector")) != null) {
             m.onReceivePacket(packet, handler);

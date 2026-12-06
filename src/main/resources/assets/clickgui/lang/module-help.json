@@ -168,6 +168,7 @@
   "Cinematic": ["Apply cinematic visual effects to the scene.", "为场景添加电影风格效果。"],
   "Projectile Effects": ["Draw luminous trails, halos, sparks and impact rings on flying projectiles.", "为飞行中的投掷物绘制发光拖尾、光环、火花和命中扩散环。"],
   "Haze Filter": ["Dreamy filter with chromatic dispersion, overexposure and soft haze.", "带有色散、过曝与朦胧柔光的梦幻滤镜。"],
+  "Warp Transition": ["Wireframe transition played when you click an NPC to teleport.", "点击NPC传送时播放的线框转场动画。"],
   "Rain Reflections": ["Render reflective surfaces during rain.", "在雨天绘制地表反射效果。"],
   "Meteors": ["Add decorative meteors to the sky.", "在天空中显示流星效果。"],
   "Orbit Particles": ["Draw particles orbiting around entities.", "在实体周围绘制环绕粒子。"]
