@@ -1,5 +1,6 @@
 package xyz.daikirai.module.render;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -24,12 +25,11 @@ import xyz.daikirai.render.WarpRenderer;
 /**
  * Teleport transition triggered by a world change (S07) or a far server-forced move (S08).
  *
- * <p>The teleport itself is never delayed. When a trigger packet arrives, incoming packets are held
- * only until the next world frame has been drawn; that frame (colour, depth and camera) is captured
- * as the departure world and the held packets are replayed in order on the next client tick, so the
- * player really moves at once. The inward sweep then plays over the captured departure frame, the
- * screen goes black, and once the new area is ready the wireframe reveal radiates outward over the
- * live new world, followed by the real scene and the hand.</p>
+ * <p>The teleport itself is never delayed: packets are held only until the next world frame, which
+ * is captured (colour, depth, camera) as the departure world, then replayed at once. The inward
+ * sweep plays over that frame, re-aimed every frame with the player's current view direction so the
+ * camera can still turn. After black, the new world is revealed from the player's feet outward:
+ * black beyond a glowing front, wireframe just behind it, the real scene further behind.</p>
  */
 public final class WarpTransitionModule extends VisualModule {
     private static final int IDLE = 0, CAPTURE = 1, SWEEP = 2, BLACK = 3, REVEAL = 4;
@@ -44,6 +44,8 @@ public final class WarpTransitionModule extends VisualModule {
     private static final double CAPTURE_LIMIT = 0.25;
     /** Black is always shown at least this long between the sweep and the reveal. */
     private static final double MIN_BLACK = 0.3;
+    /** Width of the glowing wave front in blocks, as in onyx_warp.fsh. */
+    private static final double BAND = 9.0;
 
     public final SliderSetting sweepTime  = slider("Sweep time",  5.0, 0.5, 8.0, 0.1, " s");
     public final SliderSetting expandTime = slider("Expand time", 5.0, 0.5, 8.0, 0.1, " s");
@@ -56,13 +58,16 @@ public final class WarpTransitionModule extends VisualModule {
     public int mode;
     public double centerX, centerY, centerZ;
 
+    private static final WeakReference<Object> NONE = new WeakReference<Object>(null);
+
     private final WarpRenderer renderer = new WarpRenderer();
     private volatile int phase = IDLE;
     private volatile long phaseStart;
     private long blackStart;
     private volatile long idleSince = System.nanoTime() - 10_000_000_000L;
     private volatile boolean releasePending;
-    private volatile Object fromWorld, fromPlayer;
+    /** Weak, so a departed world is never kept alive by the transition. */
+    private volatile WeakReference<Object> fromWorld = NONE, fromPlayer = NONE;
     /** Distance of the farthest terrain in the captured departure frame: where the sweep starts. */
     private volatile float sweepFar;
 
@@ -92,6 +97,8 @@ public final class WarpTransitionModule extends VisualModule {
         phase = IDLE;
         releasePending = false;
         release(); // never leave packets stuck
+        fromWorld = NONE;
+        fromPlayer = NONE;
         renderer.dispose();
     }
 
@@ -103,21 +110,14 @@ public final class WarpTransitionModule extends VisualModule {
                 || packet instanceof S46PacketSetCompressionLevel;
     }
 
-    /**
-     * Called first thing in Hooks.onReceive (Netty thread, or the client thread while replaying).
-     * Returns false when the packet was taken into the short hold queue.
-     */
     @Override
     @SuppressWarnings("rawtypes")
     public boolean onReceivePacket(Packet packet, INetHandler handler) {
-        // Only the client's own play connection. In singleplayer the integrated server's
-        // NetworkManager runs through the same hook with server-side handlers; those must never
-        // touch the hold (they used to reset it and drop the held teleport).
+        // Only the client's own play connection; the integrated server shares this hook.
         if (!(handler instanceof INetHandlerPlayClient)) return true;
         synchronized (lock) {
             if (holding) {
                 if (handler != heldHandler) {
-                    // A new connection: the one we were holding for is gone.
                     held.clear();
                     holding = false;
                     heldHandler = null;
@@ -130,7 +130,6 @@ public final class WarpTransitionModule extends VisualModule {
                 return false;
             }
             if (phase != IDLE || mc.thePlayer == null || mc.theWorld == null) return true;
-            // Servers often send follow-up S08s right after a warp; never chain transitions.
             if ((System.nanoTime() - idleSince) * 1e-9 < COOLDOWN) return true;
 
             String reason = null;
@@ -139,7 +138,6 @@ public final class WarpTransitionModule extends VisualModule {
                 reason = "S07 respawn";
             } else if (packet instanceof S08PacketPlayerPosLook) {
                 S08PacketPlayerPosLook p = (S08PacketPlayerPosLook) packet;
-                // Relative flags mean the packet carries an offset, not a position.
                 Set<S08PacketPlayerPosLook.EnumFlags> flags = p.func_179834_f();
                 double x = p.getX() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.X) ? mc.thePlayer.posX : 0.0);
                 double y = p.getY() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.Y) ? mc.thePlayer.posY : 0.0);
@@ -160,8 +158,8 @@ public final class WarpTransitionModule extends VisualModule {
             holding = true;
             heldHandler = handler;
             held.add(packet);
-            fromWorld  = mc.theWorld;
-            fromPlayer = mc.thePlayer;
+            fromWorld  = new WeakReference<Object>(mc.theWorld);
+            fromPlayer = new WeakReference<Object>(mc.thePlayer);
             centerX = mc.thePlayer.posX;
             centerY = mc.thePlayer.posY;
             centerZ = mc.thePlayer.posZ;
@@ -205,6 +203,15 @@ public final class WarpTransitionModule extends VisualModule {
         phase = next;
     }
 
+    /** Back to idle; drops everything that could keep the old world or its frame in memory. */
+    private void finish() {
+        idleSince = System.nanoTime();
+        phase = IDLE;
+        fromWorld = NONE;
+        fromPlayer = NONE;
+        renderer.releaseFrozen();
+    }
+
     private double elapsed() {
         return (System.nanoTime() - phaseStart) * 1e-9;
     }
@@ -224,7 +231,7 @@ public final class WarpTransitionModule extends VisualModule {
     private boolean arrived() {
         if (mc.thePlayer == null || mc.theWorld == null) return false;
         if (mc.currentScreen instanceof GuiDownloadTerrain) return false;
-        if (mc.theWorld != fromWorld || mc.thePlayer != fromPlayer) return true;
+        if (mc.theWorld != fromWorld.get() || mc.thePlayer != fromPlayer.get()) return true;
         if (!hasDest) return false; // world change still pending
         double dx = mc.thePlayer.posX - destX;
         double dy = mc.thePlayer.posY - destY;
@@ -232,13 +239,12 @@ public final class WarpTransitionModule extends VisualModule {
         return dx * dx + dy * dy + dz * dz < 4.0;
     }
 
-    /** Captures the departure frame, and drives the reveal over the live new world. */
+    /** Captures the departure frame, tracks the camera during the sweep, drives the reveal. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void world(RenderWorldLastEvent event) {
         if (mc.theWorld == null || mc.thePlayer == null) return;
-        if (phase == CAPTURE) {
-            // The old world exactly as this frame drew it. The sweep starts at its farthest terrain,
-            // so the ring is on visible blocks from the first frame instead of crossing empty fog.
+        int current = phase;
+        if (current == CAPTURE) {
             boolean captured = renderer.capture(this);
             double measured = captured ? renderer.farthest() : 0.0;
             sweepFar = (float) Math.max(16.0, Math.min(reach(), measured > 0.0 ? measured + 3.0 : reach()));
@@ -251,17 +257,24 @@ public final class WarpTransitionModule extends VisualModule {
             releasePending = true; // the teleport is applied on the next tick
             return;
         }
-        if (phase != REVEAL) return;
+        if (current == SWEEP || current == BLACK) {
+            renderer.trackCamera(); // lets the frozen frame follow where the player looks
+            return;
+        }
+        if (current != REVEAL) return;
         double t = elapsed();
         double expand = Math.max(0.2, expandTime.getInput());
         double reach = reach();
-        radius   = (float) Math.min(reach * (t / expand), reach);
+        // The front starts on the player's own block and eases out, so the first second stays close.
+        double total = reach + 12.0 + BAND * 5.0;
+        double u = Math.min(1.0, t / expand);
+        radius   = (float) (total * u * u);
         far      = (float) reach;
-        sceneMix = smooth(expand * 0.45, expand, t);
+        sceneMix = smooth(expand * 0.9, expand, t);
         fade     = 0.0F;
+        mode     = 0;
         if (t >= expand) {
-            idleSince = System.nanoTime();
-            phase = IDLE;
+            finish();
             return;
         }
         renderer.render(this, false);
@@ -272,7 +285,6 @@ public final class WarpTransitionModule extends VisualModule {
     public void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         if (phase == CAPTURE && elapsed() > CAPTURE_LIMIT) {
-            // No world frame to freeze (world not rendering): skip the sweep, go straight to black.
             System.out.println("[NeoRaven] Warp Transition: no frame captured, skipping the sweep");
             blackStart = System.nanoTime();
             enter(BLACK);
@@ -296,7 +308,6 @@ public final class WarpTransitionModule extends VisualModule {
         if (current == SWEEP) {
             double t = elapsed();
             double sweep = Math.max(0.2, sweepTime.getInput());
-            // Constant speed: the ring crosses visible terrain from the very first frame.
             radius   = (float) (far * (1.0 - Math.min(1.0, t / sweep)));
             sceneMix = 1.0F;
             fade     = smooth(sweep * 0.92, sweep, t);
@@ -311,7 +322,6 @@ public final class WarpTransitionModule extends VisualModule {
             sceneMix = 0.0F;
             fade     = 1.0F;
             double blackT = (System.nanoTime() - blackStart) * 1e-9;
-            // The sweep has fully finished: hold black briefly, then the new world's reveal starts.
             revealNext = !releasePending && blackT >= MIN_BLACK && (arrived() || blackT > BLACK_TIMEOUT);
         }
         renderer.render(this, true);

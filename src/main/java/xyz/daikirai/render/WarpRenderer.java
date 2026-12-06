@@ -15,10 +15,9 @@ import xyz.daikirai.gui.onyx.render.Shader;
 import xyz.daikirai.module.render.WarpTransitionModule;
 
 /**
- * Block-wireframe teleport transition: the depth buffer is unprojected into one-block cells that
- * light up around a centre. The inward sweep runs over a departure frame captured once (colour,
- * depth and camera), so it keeps showing the old world after the client has already moved; the
- * outward reveal composites the live new world every frame.
+ * Block-wireframe teleport transition. The inward sweep runs over a departure frame captured once
+ * (colour, depth, camera) and re-aimed with the current view direction, so the player can look
+ * around while it plays; the outward reveal composites the live new world every frame.
  */
 public final class WarpRenderer {
     private final Minecraft mc = Minecraft.getMinecraft();
@@ -26,28 +25,41 @@ public final class WarpRenderer {
     private boolean failed;
     /** Live copies for the reveal, refreshed every frame. */
     private int scene = -1, depth = -1, width, height;
-    private final Matrix4f inverse = new Matrix4f();
+    private final Matrix4f inverse = new Matrix4f(), live = new Matrix4f();
     private final float[] offset = new float[3], player = new float[3];
     /** The captured departure frame for the sweep. */
     private int frozenScene = -1, frozenDepth = -1, frozenWidth, frozenHeight;
     private boolean frozen;
-    private final Matrix4f frozenInverse = new Matrix4f();
+    private final Matrix4f frozenForward = new Matrix4f(), frozenInverse = new Matrix4f();
     private final float[] frozenOffset = new float[3], frozenPlayer = new float[3];
+    /** Latest camera seen while the frozen frame is shown. */
+    private final Matrix4f look = new Matrix4f(), lookInverse = new Matrix4f();
+    private boolean haveLook;
     /** Camera distance of the farthest non-sky pixel in the captured frame, 0 when unknown. */
     private float farthest;
-    private FloatBuffer depthRead;
+    /** One framebuffer row of depth: the only CPU-side copy ever made. */
+    private FloatBuffer row;
 
     private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
     private final IntBuffer viewportBuffer = BufferUtils.createIntBuffer(16);
     private final Matrix4f projection = new Matrix4f(), view = new Matrix4f();
 
-    public void reset() { failed = false; frozen = false; }
+    public void reset() { failed = false; frozen = false; haveLook = false; }
 
     public void dispose() {
-        for (int texture : new int[]{scene, depth, frozenScene, frozenDepth}) if (texture != -1) GL11.glDeleteTextures(texture);
-        scene = depth = frozenScene = frozenDepth = -1;
-        width = height = frozenWidth = frozenHeight = 0;
+        for (int texture : new int[]{scene, depth}) if (texture != -1) GL11.glDeleteTextures(texture);
+        scene = depth = -1;
+        width = height = 0;
+        releaseFrozen();
+    }
+
+    /** Frees the departure frame once the transition is over. */
+    public void releaseFrozen() {
+        for (int texture : new int[]{frozenScene, frozenDepth}) if (texture != -1) GL11.glDeleteTextures(texture);
+        frozenScene = frozenDepth = -1;
+        frozenWidth = frozenHeight = 0;
         frozen = false;
+        haveLook = false;
     }
 
     private boolean usable(Framebuffer target) {
@@ -57,17 +69,19 @@ public final class WarpRenderer {
     /** Copies the world as drawn this frame. Call from RenderWorldLastEvent, before the hand. */
     public boolean capture(WarpTransitionModule settings) {
         frozen = false;
+        haveLook = false;
+        farthest = 0.0F;
         Framebuffer target = mc.getFramebuffer();
         if (!usable(target)) return false;
         if (GL11.glGetInteger(0x8CA6) != target.framebufferObject) return false;
-        if (!cameraInverse(frozenInverse)) return false;
+        cameraForward(frozenForward);
+        if (Matrix4f.invert(frozenForward, frozenInverse) == null) return false;
         anchor(settings, frozenOffset, frozenPlayer);
         int w = target.framebufferWidth, h = target.framebufferHeight;
         int[] previousTexture = saveTextures();
         try {
             if (frozenScene == -1 || frozenWidth != w || frozenHeight != h) {
-                if (frozenScene != -1) GL11.glDeleteTextures(frozenScene);
-                if (frozenDepth != -1) GL11.glDeleteTextures(frozenDepth);
+                releaseFrozen();
                 frozenScene = texture(w, h, false);
                 frozenDepth = texture(w, h, true);
                 frozenWidth = w;
@@ -87,26 +101,28 @@ public final class WarpRenderer {
         return frozen;
     }
 
+    /** Remembers the current camera so the frozen frame can be re-aimed. Call from RenderWorldLastEvent. */
+    public void trackCamera() {
+        if (!frozen) return;
+        cameraForward(look);
+        if (Matrix4f.invert(look, lookInverse) != null) haveLook = true;
+    }
+
     /** Farthest terrain distance (blocks) in the last captured frame; 0 when nothing was measured. */
     public float farthest() { return farthest; }
 
-    /**
-     * Reads the current depth buffer once and returns the camera distance of the farthest pixel
-     * that is not sky, sampling a coarse grid. Runs only on the capture frame.
-     */
+    /** Samples a coarse grid of the depth buffer, one row at a time, for the farthest non-sky pixel. */
     private float measureFarthest(int w, int h) {
         try {
-            int count = w * h;
-            if (depthRead == null || depthRead.capacity() < count) depthRead = BufferUtils.createFloatBuffer(count);
-            depthRead.clear();
-            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
-            GL11.glReadPixels(0, 0, w, h, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, depthRead);
+            if (row == null || row.capacity() < w) row = BufferUtils.createFloatBuffer(w);
             Vector4f ndc = new Vector4f(), out = new Vector4f();
             int step = Math.max(2, Math.min(w, h) / 120);
             float best = 0.0F;
-            for (int y = 0; y < h; y += step) {
-                for (int x = 0; x < w; x += step) {
-                    float d = depthRead.get(y * w + x);
+            for (int y = step / 2; y < h; y += step) {
+                row.clear();
+                GL11.glReadPixels(0, y, w, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, row);
+                for (int x = step / 2; x < w; x += step) {
+                    float d = row.get(x);
                     if (d >= 0.99999F) continue; // sky
                     ndc.set((x + 0.5F) / w * 2.0F - 1.0F, (y + 0.5F) / h * 2.0F - 1.0F, d * 2.0F - 1.0F, 1.0F);
                     Matrix4f.transform(frozenInverse, ndc, out);
@@ -124,8 +140,8 @@ public final class WarpRenderer {
     }
 
     /**
-     * useFrozen: draw the captured departure frame over whatever is on screen (RenderTickEvent END);
-     * falls back to plain black when nothing was captured. Otherwise composite the live world
+     * useFrozen: draw the captured departure frame over whatever is on screen (RenderTickEvent END),
+     * falling back to plain black when nothing was captured. Otherwise composite the live world
      * (RenderWorldLastEvent).
      */
     public void render(WarpTransitionModule settings, boolean useFrozen) {
@@ -136,7 +152,8 @@ public final class WarpRenderer {
             if (!frozen || !usable(target)) { black(target, previousFbo); return; }
         } else {
             if (!usable(target) || previousFbo != target.framebufferObject) return;
-            if (!cameraInverse(inverse)) return;
+            cameraForward(live);
+            if (Matrix4f.invert(live, inverse) == null) return;
             anchor(settings, offset, player);
         }
         Matrix4f inv = useFrozen ? frozenInverse : inverse;
@@ -185,10 +202,11 @@ public final class WarpRenderer {
                 composite.use();
                 composite.uniform1i("SceneSampler", 0);
                 composite.uniform1i("DepthSampler", 1);
-                composite.uniform4f("uInverse0", inv.m00, inv.m01, inv.m02, inv.m03);
-                composite.uniform4f("uInverse1", inv.m10, inv.m11, inv.m12, inv.m13);
-                composite.uniform4f("uInverse2", inv.m20, inv.m21, inv.m22, inv.m23);
-                composite.uniform4f("uInverse3", inv.m30, inv.m31, inv.m32, inv.m33);
+                matrix("uInverse", inv);
+                boolean reproject = useFrozen && haveLook;
+                composite.uniform1f("uReproject", reproject ? 1.0F : 0.0F);
+                matrix("uLook", reproject ? lookInverse : inv);
+                matrix("uFrozen", frozenForward);
                 composite.uniform3f("uOffset", off[0], off[1], off[2]);
                 composite.uniform3f("uPlayer", pl[0], pl[1], pl[2]);
                 composite.uniform4f("uState", settings.radius, settings.sceneMix, settings.fade, 0.0F);
@@ -214,6 +232,14 @@ public final class WarpRenderer {
             dispose();
             System.err.println("[onyx] Warp Transition disabled after render failure: " + error);
         }
+    }
+
+    /** Column-major upload as four vec4 uniforms (name0..name3). */
+    private void matrix(String name, Matrix4f m) {
+        composite.uniform4f(name + "0", m.m00, m.m01, m.m02, m.m03);
+        composite.uniform4f(name + "1", m.m10, m.m11, m.m12, m.m13);
+        composite.uniform4f(name + "2", m.m20, m.m21, m.m22, m.m23);
+        composite.uniform4f(name + "3", m.m30, m.m31, m.m32, m.m33);
     }
 
     /** Plain black over the whole frame: the fallback when no departure frame could be captured. */
@@ -253,8 +279,8 @@ public final class WarpRenderer {
         }
     }
 
-    /** inverse(projection x modelview) of the camera currently loaded. */
-    private boolean cameraInverse(Matrix4f out) {
+    /** projection x modelview of the camera currently loaded. */
+    private void cameraForward(Matrix4f out) {
         matrixBuffer.clear();
         GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, matrixBuffer);
         projection.load(matrixBuffer);
@@ -262,7 +288,6 @@ public final class WarpRenderer {
         GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, matrixBuffer);
         view.load(matrixBuffer);
         Matrix4f.mul(projection, view, out);
-        return Matrix4f.invert(out, out) != null;
     }
 
     /** Cells are anchored on a whole block near the centre: small shader coordinates, exact borders. */
@@ -286,7 +311,6 @@ public final class WarpRenderer {
         return previous;
     }
 
-    /** Puts unit bindings back and keeps GlStateManager's per-unit texture cache in step with the driver. */
     private static void restoreTextures(int[] previous) {
         for (int unit = 0; unit < previous.length; unit++) {
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit + unit);
