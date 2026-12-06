@@ -4,7 +4,11 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.gui.GuiDownloadTerrain;
+import net.minecraft.client.gui.GuiGameOver;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.network.INetHandler;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.INetHandlerPlayClient;
@@ -13,6 +17,7 @@ import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S40PacketDisconnect;
 import net.minecraft.network.play.server.S46PacketSetCompressionLevel;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -46,6 +51,10 @@ public final class WarpTransitionModule extends VisualModule {
     private static final double MIN_BLACK = 0.3;
     /** Width of the glowing wave front in blocks, as in onyx_warp.fsh. */
     private static final double BAND = 9.0;
+    /** A far S08 this soon after throwing an ender pearl is the pearl landing, not a warp. */
+    private static final double PEARL_WINDOW = 10.0;
+    /** Nothing triggers this long after a death respawn (the respawn S07 and its S08). */
+    private static final double RESPAWN_QUIET = 3.0;
 
     public final SliderSetting sweepTime  = slider("Sweep time",  5.0, 0.5, 8.0, 0.1, " s");
     public final SliderSetting expandTime = slider("Expand time", 5.0, 0.5, 8.0, 0.1, " s");
@@ -70,6 +79,12 @@ public final class WarpTransitionModule extends VisualModule {
     private volatile WeakReference<Object> fromWorld = NONE, fromPlayer = NONE;
     /** Distance of the farthest terrain in the captured departure frame: where the sweep starts. */
     private volatile float sweepFar;
+    /** Same-world warp: the sweep renders the live old world from a camera left at the departure point. */
+    private volatile boolean liveSweep;
+    private EntityOtherPlayerMP camera;
+    private boolean wasInvisible;
+    private volatile long pearlTime, quietUntil;
+    private int pearlCount = -1;
 
     /** Packets held between the trigger and the capture (about one frame). Guarded by lock. */
     private final Object lock = new Object();
@@ -99,6 +114,8 @@ public final class WarpTransitionModule extends VisualModule {
         release(); // never leave packets stuck
         fromWorld = NONE;
         fromPlayer = NONE;
+        restoreCamera();
+        liveSweep = false;
         renderer.dispose();
     }
 
@@ -132,8 +149,13 @@ public final class WarpTransitionModule extends VisualModule {
             if (phase != IDLE || mc.thePlayer == null || mc.theWorld == null) return true;
             if ((System.nanoTime() - idleSince) * 1e-9 < COOLDOWN) return true;
 
+            if (System.nanoTime() < quietUntil) return true;
             String reason = null;
             if (packet instanceof S07PacketRespawn) {
+                if (mc.thePlayer.getHealth() <= 0.0F || mc.thePlayer.isDead || mc.currentScreen instanceof GuiGameOver) {
+                    quietUntil = System.nanoTime() + (long) (RESPAWN_QUIET * 1e9);
+                    return true; // death respawn, not a teleport
+                }
                 hasDest = false;
                 reason = "S07 respawn";
             } else if (packet instanceof S08PacketPlayerPosLook) {
@@ -147,6 +169,10 @@ public final class WarpTransitionModule extends VisualModule {
                 double dz = z - mc.thePlayer.posZ;
                 double dist2 = dx * dx + dy * dy + dz * dz;
                 if (dist2 > TELEPORT_THRESHOLD * TELEPORT_THRESHOLD) {
+                    if (pearlTime != 0L && (System.nanoTime() - pearlTime) * 1e-9 < PEARL_WINDOW) {
+                        pearlTime = 0L;
+                        return true; // ender pearl landing
+                    }
                     hasDest = true;
                     destX = x; destY = y; destZ = z;
                     reason = String.format("S08 %.1f blocks", Math.sqrt(dist2));
@@ -165,6 +191,7 @@ public final class WarpTransitionModule extends VisualModule {
             centerZ = mc.thePlayer.posZ;
             mode = 1;
             sweepFar = 0.0F;
+            liveSweep = !(packet instanceof S07PacketRespawn);
             phaseStart = System.nanoTime();
             phase = CAPTURE;
             return false;
@@ -209,6 +236,8 @@ public final class WarpTransitionModule extends VisualModule {
         phase = IDLE;
         fromWorld = NONE;
         fromPlayer = NONE;
+        restoreCamera();
+        liveSweep = false;
         renderer.releaseFrozen();
     }
 
@@ -245,6 +274,7 @@ public final class WarpTransitionModule extends VisualModule {
         if (mc.theWorld == null || mc.thePlayer == null) return;
         int current = phase;
         if (current == CAPTURE) {
+            if (liveSweep) return; // the camera is set up on the next client tick
             boolean captured = renderer.capture(this);
             double measured = captured ? renderer.farthest() : 0.0;
             sweepFar = (float) Math.max(16.0, Math.min(reach(), measured > 0.0 ? measured + 3.0 : reach()));
@@ -257,10 +287,12 @@ public final class WarpTransitionModule extends VisualModule {
             releasePending = true; // the teleport is applied on the next tick
             return;
         }
-        if (current == SWEEP || current == BLACK) {
-            renderer.trackCamera(); // lets the frozen frame follow where the player looks
+        if (current == SWEEP && liveSweep) {
+            sweepLive();
             return;
         }
+        // Cross-world: the old world is gone, so the captured frame stays as it was (view locked).
+        if (current == SWEEP || current == BLACK) return;
         if (current != REVEAL) return;
         double t = elapsed();
         double expand = Math.max(0.2, expandTime.getInput());
@@ -284,6 +316,15 @@ public final class WarpTransitionModule extends VisualModule {
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
+        trackPearls();
+        if (camera != null && (phase != SWEEP || mc.theWorld == null || camera.worldObj != mc.theWorld)) {
+            restoreCamera();
+            if (phase == SWEEP) { blackStart = System.nanoTime(); enter(BLACK); }
+        }
+        if (phase == CAPTURE && liveSweep) {
+            startLive();
+            releasePending = true; // the teleport is applied right away, the camera stays behind
+        }
         if (phase == CAPTURE && elapsed() > CAPTURE_LIMIT) {
             System.out.println("[NeoRaven] Warp Transition: no frame captured, skipping the sweep");
             blackStart = System.nanoTime();
@@ -302,6 +343,7 @@ public final class WarpTransitionModule extends VisualModule {
         if (event.phase != TickEvent.Phase.END) return;
         int current = phase;
         if (current != SWEEP && current != BLACK) return;
+        if (current == SWEEP && liveSweep) return; // drawn in the world pass instead
         far  = sweepFar > 0.0F ? sweepFar : (float) reach();
         mode = 1;
         boolean revealNext = false;
@@ -333,6 +375,111 @@ public final class WarpTransitionModule extends VisualModule {
             fade = 0.0F;
             enter(REVEAL);
         }
+    }
+
+    /** Same-world warp: leave a camera at the departure point so the old world keeps rendering live. */
+    private void startLive() {
+        if (mc.thePlayer == null || mc.theWorld == null) {
+            liveSweep = false;
+            blackStart = System.nanoTime();
+            enter(BLACK);
+            return;
+        }
+        camera = new EntityOtherPlayerMP(mc.theWorld, mc.thePlayer.getGameProfile());
+        camera.setLocationAndAngles(centerX, centerY, centerZ, mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
+        camera.rotationYawHead = camera.prevRotationYawHead = mc.thePlayer.rotationYaw;
+        camera.setInvisible(true);
+        wasInvisible = mc.thePlayer.isInvisible();
+        mc.thePlayer.setInvisible(true);
+        mc.setRenderViewEntity(camera);
+        renderer.releaseFrozen();
+        sweepFar = 0.0F;
+        enter(SWEEP);
+    }
+
+    /** Puts the view back on the real player. */
+    private void restoreCamera() {
+        EntityOtherPlayerMP cam = camera;
+        camera = null;
+        if (cam == null) return;
+        if (mc.thePlayer != null) {
+            mc.thePlayer.setInvisible(wasInvisible);
+            if (mc.getRenderViewEntity() == cam) mc.setRenderViewEntity(mc.thePlayer);
+        }
+    }
+
+    /** Inward sweep over the live departure world, seen from the camera left behind. */
+    private void sweepLive() {
+        if (camera == null) {
+            blackStart = System.nanoTime();
+            enter(BLACK);
+            return;
+        }
+        double reach = reach();
+        if (sweepFar <= 0.0F) {
+            // Start on the farthest visible terrain, measured once from the first live frame.
+            double measured = renderer.capture(this) ? renderer.farthest() : 0.0;
+            renderer.releaseFrozen();
+            sweepFar = (float) Math.max(16.0, Math.min(reach, measured > 0.0 ? measured + 3.0 : reach));
+        }
+        double t = elapsed();
+        double sweep = Math.max(0.2, sweepTime.getInput());
+        far      = sweepFar;
+        mode     = 1;
+        radius   = (float) (far * (1.0 - Math.min(1.0, t / sweep)));
+        sceneMix = 1.0F;
+        fade     = smooth(sweep * 0.92, sweep, t);
+        if (t >= sweep) {
+            radius = 0.0F;
+            fade   = 1.0F;
+            restoreCamera();
+            blackStart = System.nanoTime();
+            enter(BLACK);
+        }
+        renderer.render(this, false);
+    }
+
+    /** Keeps the left-behind camera turned the way the player looks. */
+    @SubscribeEvent
+    public void follow(TickEvent.RenderTickEvent event) {
+        EntityOtherPlayerMP cam = camera;
+        if (event.phase != TickEvent.Phase.START || cam == null || mc.thePlayer == null) return;
+        cam.prevRotationYaw = mc.thePlayer.prevRotationYaw;
+        cam.rotationYaw = mc.thePlayer.rotationYaw;
+        cam.prevRotationPitch = mc.thePlayer.prevRotationPitch;
+        cam.rotationPitch = mc.thePlayer.rotationPitch;
+        cam.prevRotationYawHead = cam.rotationYawHead = mc.thePlayer.rotationYaw;
+        cam.prevPosX = cam.lastTickPosX = cam.posX;
+        cam.prevPosY = cam.lastTickPosY = cam.posY;
+        cam.prevPosZ = cam.lastTickPosZ = cam.posZ;
+    }
+
+    /** Applies this frame's mouse movement to the camera exactly (the mouse moves the player). */
+    @SubscribeEvent
+    public void aim(EntityViewRenderEvent.CameraSetup event) {
+        EntityOtherPlayerMP cam = camera;
+        if (cam == null || event.entity != cam || mc.thePlayer == null) return;
+        float pt = (float) event.renderPartialTicks;
+        float playerYaw = mc.thePlayer.prevRotationYaw + (mc.thePlayer.rotationYaw - mc.thePlayer.prevRotationYaw) * pt;
+        float playerPitch = mc.thePlayer.prevRotationPitch + (mc.thePlayer.rotationPitch - mc.thePlayer.prevRotationPitch) * pt;
+        float camYaw = cam.prevRotationYaw + (cam.rotationYaw - cam.prevRotationYaw) * pt;
+        float camPitch = cam.prevRotationPitch + (cam.rotationPitch - cam.prevRotationPitch) * pt;
+        event.yaw += playerYaw - camYaw;
+        event.pitch += playerPitch - camPitch;
+    }
+
+    /** Notes ender pearl throws so their landing S08 does not trigger a transition. */
+    private void trackPearls() {
+        if (mc.thePlayer == null) { pearlCount = -1; return; }
+        int count = 0;
+        for (ItemStack stack : mc.thePlayer.inventory.mainInventory) {
+            if (stack != null && stack.getItem() == Items.ender_pearl) count += stack.stackSize;
+        }
+        if (pearlCount >= 0 && count < pearlCount && mc.currentScreen == null) pearlTime = System.nanoTime();
+        pearlCount = count;
+        ItemStack held = mc.thePlayer.getHeldItem();
+        if (held != null && held.getItem() == Items.ender_pearl && mc.currentScreen == null
+                && mc.gameSettings.keyBindUseItem.isKeyDown()) pearlTime = System.nanoTime();
     }
 
     /** Keep the first-person hand hidden until the new world has resolved. */
