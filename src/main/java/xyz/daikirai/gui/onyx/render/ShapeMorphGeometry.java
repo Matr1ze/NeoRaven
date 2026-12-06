@@ -5,6 +5,7 @@ import java.awt.geom.Path2D;
 /** Geometry and timeline translated from the user-supplied m3-shape-morph.html. */
 final class ShapeMorphGeometry {
     static final int SAMPLES = 256;
+    private static final int SOFT_BURST = 0;
     static final double TAU = Math.PI * 2, ACTIVE = 1.5, PAUSE = 0.175, CYCLE = ACTIVE + PAUSE;
     private static final double MIN_ARC = .04, AMP = .72, RSTART = .52 * ACTIVE, WHIP = 1.3;
     static final double[][] SHAPES = shapes();
@@ -42,9 +43,19 @@ final class ShapeMorphGeometry {
         if (whip >= 0 && whip < 1) multiplier += k * (1 - Math.cos(TAU * whip));
         if (previous >= 0 && previous < 1) multiplier += k * (1 - Math.cos(TAU * previous));
         rotation += dt * rate * multiplier;
+        measureOutline(rotation);
+    }
+
+    /** The static SoftBurst from the M3 gallery, with the progress seam at the top. */
+    void softBurst() {
+        System.arraycopy(SHAPES[SOFT_BURST], 0, radii, 0, SAMPLES);
+        measureOutline(-Math.PI / 2.0);
+    }
+
+    private void measureOutline(double angle) {
         cumulative[0] = 0;
         for (int i = 0; i <= SAMPLES; i++) {
-            double theta = (double)i / SAMPLES * TAU + rotation;
+            double theta = (double)i / SAMPLES * TAU + angle;
             x[i] = radii[i % SAMPLES] * Math.cos(theta); y[i] = radii[i % SAMPLES] * Math.sin(theta);
             if (i > 0) cumulative[i] = cumulative[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]);
         }
@@ -60,6 +71,15 @@ final class ShapeMorphGeometry {
         double start = (tail - Math.floor(tail)) * length, end = (head - Math.floor(head)) * length;
         if (end <= start + 1e-9) { span(path, start, length, cx, cy, radius); span(path, 0, end, cx, cy, radius); }
         else span(path, start, end, cx, cy, radius);
+    }
+
+    void progress(Path2D.Double path, double fraction, double cx, double cy, double radius) {
+        if (fraction >= 1.0) {
+            track(path, cx, cy, radius);
+        } else {
+            path.reset();
+            span(path, 0, fraction * cumulative[SAMPLES], cx, cy, radius);
+        }
     }
     private void span(Path2D.Double path, double start, double end, double cx, double cy, double radius) {
         if (end - start < 1e-9) return;

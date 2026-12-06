@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx;
 
+import xyz.daikirai.client.UiLanguage;
+
 import xyz.daikirai.client.Profiles;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
@@ -45,6 +47,7 @@ public final class ModuleList {
     private Category builtCategory;
     private String builtQuery = "";
     private int builtRevision = -1;
+    private UiLanguage.Language builtLanguage;
 
     /** Opens the detail page for a module (right click / keyboard). */
     public interface Opener {
@@ -56,6 +59,7 @@ public final class ModuleList {
         this.builtCategory = category;
         this.builtQuery = query == null ? "" : query;
         this.builtRevision = Profiles.revision();
+        this.builtLanguage = UiLanguage.current();
         cards.clear();
         byModule.clear();
         String needle = this.builtQuery.trim().toLowerCase(Locale.ROOT);
@@ -147,7 +151,7 @@ public final class ModuleList {
     }
 
     public void update(float delta, float mouseX, float mouseY, boolean interactive) {
-        if (builtRevision != Profiles.revision()) {
+        if (builtRevision != Profiles.revision() || builtLanguage != UiLanguage.current() && !builtQuery.isEmpty()) {
             setContent(builtCategory, builtQuery);
         }
         this.scroll.to(scrollTarget, 250.0F, Ease.DECELERATE);

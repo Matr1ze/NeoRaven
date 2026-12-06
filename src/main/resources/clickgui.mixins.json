@@ -32,6 +32,8 @@
     "MixinLoadController",
     "MixinFMLHandshakeReset",
     "MixinItemRenderer",
+    "MixinModelPlayerWeapon",
+    "ModelBoxWeaponAccessor",
     "MixinItemBlock",
     "MixinItemSlab",
     "MixinLayerHeldItem",

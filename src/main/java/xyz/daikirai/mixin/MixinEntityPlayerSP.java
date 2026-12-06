@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xyz.daikirai.client.BlockRateTracker;
 
 @Mixin(EntityPlayerSP.class)
 public class MixinEntityPlayerSP {
@@ -16,6 +17,7 @@ public class MixinEntityPlayerSP {
 
     @Inject(method = "onUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/AbstractClientPlayer;onUpdate()V"))
     private void clickgui$onUpdate(CallbackInfo ci) {
+        BlockRateTracker.sample((EntityPlayerSP) (Object) this);
         Hooks.onUpdate();
     }
 

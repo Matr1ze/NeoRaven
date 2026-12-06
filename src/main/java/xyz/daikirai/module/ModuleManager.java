@@ -9,6 +9,7 @@ import xyz.daikirai.module.setting.DescriptionSetting;
 import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.module.movement.NoSlowModule;
+import xyz.daikirai.module.other.CountdownModule;
 import xyz.daikirai.module.render.WeaponWispsModule;
 import xyz.daikirai.module.render.RainReflectionsModule;
 import net.minecraft.client.renderer.EntityRenderer;
@@ -161,6 +162,7 @@ public final class ModuleManager {
             case "Radar": return new xyz.daikirai.module.render.RadarModule(key);
             case "TargetHUD": return new xyz.daikirai.module.render.TargetHudModule(key);
             case "PotionHUD": return new xyz.daikirai.module.render.PotionHudModule(key);
+            case "Health Hearts": return new xyz.daikirai.module.render.HealthHeartsModule(key);
             case "ArrayList": return new xyz.daikirai.module.render.ArrayListModule(key);
             case "SilenceFix": return new xyz.daikirai.module.render.SilenceFixModule(key);
             case "Zoom": return new xyz.daikirai.module.render.ZoomModule(key);
@@ -261,6 +263,8 @@ public final class ModuleManager {
             case "Speed Builders": return new xyz.daikirai.module.minigames.SpeedBuildersModule(key);
             case "AntiCheat": return new xyz.daikirai.module.other.AntiCheatModule(key);
             case "Music Player": return new xyz.daikirai.music.MusicModule(key);
+            case xyz.daikirai.module.render.MusicLyricsModule.NAME: return new xyz.daikirai.module.render.MusicLyricsModule(key);
+            case xyz.daikirai.module.render.BlockRateModule.NAME: return new xyz.daikirai.module.render.BlockRateModule(key);
             case "Watermark": return new xyz.daikirai.module.render.WatermarkModule(key);
             case "Low Health": return new xyz.daikirai.module.render.LowHealthModule(key);
             case "Keybinds": return new xyz.daikirai.module.render.KeybindsModule(key);
@@ -277,12 +281,17 @@ public final class ModuleManager {
             case "Fireball Predict": return new xyz.daikirai.module.render.FireballPredictModule(key);
             case "Strength Timer": return new xyz.daikirai.module.render.StrengthTimerModule(key);
             case "Clock": return new xyz.daikirai.module.render.ClockModule(key);
+            case CountdownModule.NAME: return new CountdownModule(key);
+            case GameLogModule.NAME: return new GameLogModule(key);
             case "Halo": return new xyz.daikirai.module.render.HaloModule(key);
             case "Flag Detector": return new xyz.daikirai.module.player.FlagDetectorModule(key);
             case "ChinaHat": return new xyz.daikirai.module.render.ChinaHatModule(key);
             case "Fog Blur": return new xyz.daikirai.module.render.FogBlurModule(key);
+            case "Projectile Effects": return new xyz.daikirai.module.render.ProjectileEffectsModule(key);
+            case "Haze Filter": return new xyz.daikirai.module.render.HazeFilterModule(key);
             case "Floating Fog": return new xyz.daikirai.module.render.FloatingFogModule(key);
             case RainReflectionsModule.NAME: return new RainReflectionsModule(key);
+            case xyz.daikirai.module.render.RainGlassModule.NAME: return new xyz.daikirai.module.render.RainGlassModule(key);
             case WeaponWispsModule.NAME: return new WeaponWispsModule(key);
             case "Cinematic": return new xyz.daikirai.module.render.CinematicModule(key);
             case "Meteors": return new xyz.daikirai.module.render.MeteorsModule(key);
@@ -291,6 +300,7 @@ public final class ModuleManager {
             case "Trails": return new xyz.daikirai.module.render.TrailsModule(key);
             case "Wings": return new xyz.daikirai.module.render.WingsModule(key);
             case "HandOutline": return new xyz.daikirai.module.render.HandOutlineModule(key);
+            case "WeaponModel": return new xyz.daikirai.module.render.WeaponModelModule(key);
             default: return null;
         }
     }

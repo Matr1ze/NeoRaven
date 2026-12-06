@@ -492,9 +492,11 @@ public final class PlayerUtils {
             PacketUtils.send(new C0APacketAnimation());
         } else {
             mc.thePlayer.swingItem();
-            if (resetEquip) {
-                mc.getItemRenderer().resetEquippedProgress();
-            }
+        }
+        // The reset belongs to both paths: a silent swing still has to swallow the equip dip that
+        // the caller's own item change would otherwise animate.
+        if (resetEquip) {
+            mc.getItemRenderer().resetEquippedProgress();
         }
     }
 

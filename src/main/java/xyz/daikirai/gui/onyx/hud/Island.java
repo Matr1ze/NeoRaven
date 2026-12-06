@@ -19,6 +19,7 @@ import xyz.daikirai.gui.onyx.render.RollingNumber;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.gui.onyx.render.WavyProgressIndicator;
 import xyz.daikirai.client.RenderDispatcher;
@@ -36,6 +37,7 @@ import xyz.daikirai.module.player.BedAuraModule;
 import xyz.daikirai.module.player.ChestStealerModule;
 import xyz.daikirai.module.movement.FlyModule;
 import xyz.daikirai.module.network.BlinkModule;
+import xyz.daikirai.module.other.CountdownModule;
 import xyz.daikirai.module.player.Scaffold2Module;
 import xyz.daikirai.module.render.LowHealthModule;
 import xyz.daikirai.module.render.WatermarkModule;
@@ -99,6 +101,8 @@ public final class Island {
     private static final int ALERT = 6;
     private static final int FLY = 7;
     private static final int BLINK = 8;
+    private static final int COUNTDOWN = 9;
+    private static final int COUNTDOWN_COMPACT = 10;
 
     private static final String MUSIC_ICON = "\ue405";
     /** Material Icons "warning". */
@@ -106,6 +110,9 @@ public final class Island {
 
     private final UI ui = new UI();
     private final RollingNumber numberBadge = new RollingNumber();
+    private final CountdownIsland countdownCard = new CountdownIsland();
+    private CountdownIsland.Button countdownHover = CountdownIsland.Button.NONE;
+    private boolean countdownPress;
     /** Second island style ("Island = Samsara"); owns the HUD entirely while it is selected. */
     private final SamsaraIsland samsara = new SamsaraIsland();
     private final Anim visible = new Anim(0.0F);
@@ -195,13 +202,24 @@ public final class Island {
 
     /** Draws (and updates) the island; {@code preview} keeps it visible for the position editor. */
     public void render(WatermarkModule module, boolean preview) {
+        if (module == null) return;
+        if (preview) drawHud(module, true);
+        else transition.render(module.isEnabled() || !WatermarkModule.samsaraMode() && MusicIsland.hasTrack(),
+                () -> drawHud(module, false));
+    }
+
+    private final HudTransition transition = new HudTransition();
+
+    private void drawHud(WatermarkModule module, boolean preview) {
+        countdownCard.clearHitArea();
+        if (countdownPress && !Mouse.isButtonDown(0)) countdownPress = false;
         if (module == null) {
             return;
         }
         // "Island = Samsara": the ported Samsara island replaces this whole surface, including its
         // own shell, spacing and notices. Everything below belongs to the NeoRaven style.
         if (WatermarkModule.samsaraMode()) {
-            samsara.render(module, preview);
+            samsara.render(module, preview, countdownCard, countdownPress);
             return;
         }
         float delta = tick();
@@ -224,7 +242,7 @@ public final class Island {
         tabOpen.update(delta);
         update(module, delta, preview);
         MusicIsland.tick(delta);
-        boolean mini = !preview && !looting && !held && MusicIsland.miniVisible();
+        boolean mini = !preview && !looting && !held && !isCountdown(kind) && MusicIsland.miniVisible();
         miniOpen.to(mini ? 1.0F : 0.0F, mini ? 460.0F : 420.0F, Ease.EMPHASIZED_DECELERATE);
         miniOpen.update(delta);
 
@@ -274,8 +292,12 @@ public final class Island {
         this.x = MARGIN + maxX * (Material.clamp(module.positionX(), 0.0F, 100.0F) / 100.0F);
         this.y = MARGIN + maxY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
 
-        if (!preview) {
-            handleDrag(module, mc, resolution);
+        float slide = (1.0F - fade) * 5.0F;
+        if (!preview && !countdownPress) handleDrag(module, mc, resolution);
+        countdownHover = CountdownIsland.Button.NONE;
+        if (!preview && kind == COUNTDOWN && expansion < 0.01F && morph.value() > 0.95F && module.isEnabled()) {
+            countdownCard.setHitArea(x, y + slide, w, h);
+            countdownHover = countdownCard.hovered(mc, resolution);
         }
         boolean logo = module.logo();
         boolean drawLogo = logo && !hasStatusIcon(kind) && ensureLogo();
@@ -284,6 +306,8 @@ public final class Island {
         // logo yields to the warning icon, so the whole pill reads as one alarm surface.
         alertContainer = alertActive && alertRed && kind == ALERT;
         int containerColor = alertContainer ? scheme.errorContainer : scheme.surfaceContainerHigh;
+        float countdownBlend = (kind == COUNTDOWN ? morph.value()
+                : previousKind == COUNTDOWN ? 1.0F - morph.value() : 0.0F) * (1.0F - expansion);
 
         GlStateManager.pushMatrix();
         mc.entityRenderer.setupOverlayRendering();
@@ -292,15 +316,16 @@ public final class Island {
         ui.push();
         try {
             ui.alphaPush(fade);
-            ui.translate(this.x, this.y + (1.0F - fade) * 5.0F);
+            ui.translate(this.x, this.y + slide);
             ui.scale(scale, 0.0F, 0.0F);
 
             float radius = pillHeight / 2.0F + (24.0F - pillHeight / 2.0F) * expansion;
+            radius += (CountdownIsland.RADIUS - radius) * countdownBlend;
             ui.shadow(0.0F, 0.0F, islandWidth, islandHeight, radius, 3);
             ui.hudBackground(0.0F, 0.0F, islandWidth, islandHeight, radius, containerColor, frosted, FROST_COVERAGE);
             // No resting border: the outline is only the state-change flash ring.
             float border = Material.clamp(flash.value(), 0.0F, 1.0F);
-            if (border > 0.01F && expansion < 0.01F) {
+            if (border > 0.01F && expansion < 0.01F && !isCountdown(kind)) {
                 ui.outline(0.0F, 0.0F, islandWidth, islandHeight, radius, 1.0F,
                         Material.withAlpha(borderColor(scheme), border));
             }
@@ -381,7 +406,11 @@ public final class Island {
     }
 
     private static boolean hasStatusIcon(int contentKind) {
-        return contentKind == MUSIC || contentKind == ALERT;
+        return contentKind == MUSIC || contentKind == ALERT || isCountdown(contentKind);
+    }
+
+    private static boolean isCountdown(int contentKind) {
+        return contentKind == COUNTDOWN || contentKind == COUNTDOWN_COMPACT;
     }
 
     private static float textInset(int contentKind, boolean logo) {
@@ -400,6 +429,13 @@ public final class Island {
         String shownBadge = contentKind == TOGGLE ? UiLanguage.text(contentBadge) : contentBadge;
         float textX = textInset(contentKind, logo) + offsetX;
         switch (contentKind) {
+            case COUNTDOWN:
+                CountdownIsland.draw(ui, scheme, islandWidth, islandHeight, contentText, !contentPositive,
+                        contentKind == kind ? countdownHover : CountdownIsland.Button.NONE);
+                break;
+            case COUNTDOWN_COMPACT:
+                CountdownIsland.drawCompact(ui, scheme, islandWidth, islandHeight, contentText);
+                break;
             case TOGGLE: {
                 String label = ui.truncate(Typeface.LABEL_TIGHT, shownText, MAX_TEXT);
                 ui.text(Typeface.LABEL_TIGHT, label, textX, islandHeight / 2.0F,
@@ -546,7 +582,7 @@ public final class Island {
 
     private void update(WatermarkModule module, float delta, boolean preview) {
         phase = (phase + delta) % 100000.0F;
-        boolean active = preview || module.isEnabled() || MusicIsland.hasTrack() || tabOpen.value() > 0.001F;
+        boolean active = preview || transition.reveal() > 0.0F;
         visible.to(active ? 1.0F : 0.0F, active ? 300.0F : 200.0F, active ? Ease.EMPHASIZED : Ease.DECELERATE);
         visible.update(delta);
         flash.update(delta);
@@ -554,7 +590,7 @@ public final class Island {
         if (active) {
             detectToggles(module, delta);
             updateSources(module);
-            chooseContent();
+            chooseContent(module.isEnabled() ? CountdownModule.active() : null);
         } else {
             hold = 0.0F;
             gaugeActive = false;
@@ -574,7 +610,7 @@ public final class Island {
 
         contentWidth.to(targetWidthOffset(module.logo()), 200.0F, Ease.EMPHASIZED_DECELERATE);
         contentWidth.update(delta);
-        contentHeight.to(kind == GAUGE ? GAUGE_HEIGHT : HEIGHT, 200.0F, Ease.EMPHASIZED_DECELERATE);
+        contentHeight.to(targetHeight(), 200.0F, Ease.EMPHASIZED_DECELERATE);
         contentHeight.update(delta);
         morph.to(1.0F, 250.0F, Ease.EMPHASIZED_DECELERATE);
         morph.update(delta);
@@ -617,6 +653,7 @@ public final class Island {
     /** Shared with the Samsara style so both islands stay quiet about the same modules. */
     static boolean trackable(Module candidate, WatermarkModule self) {
         if (candidate == null || candidate == self || candidate instanceof SilenceFixModule
+                || candidate instanceof CountdownModule
                 || candidate.noToggle || candidate.isProfile()) {
             return false;
         }
@@ -658,8 +695,7 @@ public final class Island {
                 gaugeActive = true;
                 gaugeAlert = count <= module.lowBlockCount();
             } else if (mc.thePlayer != null && Scaffold2Module.instance != null
-                    && Scaffold2Module.instance.isEnabled()) {
-                // Scaffold2 feeds the same gauge and stops drawing its own counter in that case.
+                    && Scaffold2Module.instance.isEnabled() && !Scaffold2Module.instance.usesStandaloneCount()) {
                 int count = Scaffold2Module.blockCount();
                 gaugeCount = count;
                 gaugeMax = Math.max(gaugeMax, count);
@@ -820,7 +856,7 @@ public final class Island {
         return UiLanguage.text("Now playing");
     }
 
-    private void chooseContent() {
+    private void chooseContent(CountdownModule countdown) {
         int nextKind;
         String nextText;
         String nextBadge = "";
@@ -833,7 +869,11 @@ public final class Island {
         // Velocity2 delay row, otherwise a knockback would hide the very line that reports it.
         boolean debugEvent = debugActive && debugSnapshot.state == IslandDebug.EVENT;
 
-        if (hold > 0.0F) {
+        if (countdown != null) {
+            nextKind = countdown.isIslandExpanded() ? COUNTDOWN : COUNTDOWN_COMPACT;
+            nextText = countdown.islandTime();
+            nextPositive = !countdown.isPaused();
+        } else if (hold > 0.0F) {
             nextKind = TOGGLE;
             nextText = notifyText;
             nextBadge = notifyBadge;
@@ -947,7 +987,15 @@ public final class Island {
     }
 
     private float targetWidthOffset(boolean logo) {
+        if (kind == COUNTDOWN) return CountdownIsland.WIDTH - FIXED_WIDTH;
+        if (kind == COUNTDOWN_COMPACT) return CountdownIsland.COMPACT_WIDTH - FIXED_WIDTH;
         return Math.max(MIN_CONTENT, targetContentWidth()) + textInset(kind, logo) - TEXT_X;
+    }
+
+    private float targetHeight() {
+        if (kind == COUNTDOWN) return CountdownIsland.HEIGHT;
+        if (kind == COUNTDOWN_COMPACT) return CountdownIsland.COMPACT_HEIGHT;
+        return kind == GAUGE ? GAUGE_HEIGHT : HEIGHT;
     }
 
     private static String displayText(int contentKind, String value) {
@@ -1116,6 +1164,9 @@ public final class Island {
         tabOpen.set(0.0F);
         chestOpen.set(0.0F);
         miniOpen.set(0.0F);
+        countdownCard.clearHitArea();
+        countdownHover = CountdownIsland.Button.NONE;
+        countdownPress = false;
         chestLoot.clear();
         dragging = false;
         lastFrame = 0L;
@@ -1123,25 +1174,29 @@ public final class Island {
 
     /** Primes the exact return endpoint before the GUI gives rendering back to the HUD. */
     public void returnFromMusic(boolean mini) {
+        WatermarkModule module = WatermarkModule.instance;
+        CountdownModule countdown = module != null && module.isEnabled() ? CountdownModule.active() : null;
         if (WatermarkModule.samsaraMode()) {
             samsara.reset();
+            if (countdown != null) samsara.prepareCountdownEndpoint(module, countdown);
             return;
         }
         hold = 0.0F;
         refreshMusicSource();
-        kind = musicActive ? MUSIC : IDLE;
+        kind = countdown != null ? countdown.isIslandExpanded() ? COUNTDOWN : COUNTDOWN_COMPACT
+                : musicActive ? MUSIC : IDLE;
         previousKind = kind;
-        text = musicActive ? musicTitle : idleLabel();
+        text = countdown != null ? countdown.islandTime() : musicActive ? musicTitle : idleLabel();
         previousText = text;
         badge = "";
         previousBadge = "";
-        positive = true;
-        previousPositive = true;
+        positive = countdown == null || !countdown.isPaused();
+        previousPositive = positive;
         visible.set(1.0F);
         morph.set(1.0F);
-        contentWidth.set(targetWidthOffset(WatermarkModule.instance == null || WatermarkModule.instance.logo()));
-        contentHeight.set(HEIGHT);
-        miniOpen.set(mini && musicActive ? 1.0F : 0.0F);
+        contentWidth.set(targetWidthOffset(module == null || module.logo()));
+        contentHeight.set(targetHeight());
+        miniOpen.set(!isCountdown(kind) && mini && musicActive ? 1.0F : 0.0F);
         tabOpen.set(0.0F);
         chestOpen.set(0.0F);
         dragging = false;
@@ -1244,14 +1299,35 @@ public final class Island {
         if (WatermarkModule.samsaraMode()) {
             return false;
         }
-        if (!MusicIsland.hasTrack() || miniOpen.value() < 0.98F || !inside(mouseX, mouseY)) return false;
+        if (isCountdown(kind) || !MusicIsland.hasTrack() || miniOpen.value() < 0.98F || !inside(mouseX, mouseY)) {
+            return false;
+        }
         // The card is drawn in its own 296x130 design space, so the click map stays in that space.
         float localX = (mouseX - x) * MusicIsland.MINI_WIDTH / w;
         float localY = (mouseY - y) * MusicIsland.MINI_HEIGHT / h;
         return MusicIsland.click(localX, localY);
     }
 
+    public boolean countdownClick(float mouseX, float mouseY) {
+        CountdownModule countdown = CountdownModule.active();
+        if (countdown == null || !countdown.isIslandExpanded()) return false;
+        CountdownIsland.Button button = countdownCard.buttonAt(mouseX, mouseY);
+        if (button == CountdownIsland.Button.NONE) return false;
+        countdownPress = true;
+        dragging = false;
+        if (button == CountdownIsland.Button.TOGGLE) countdown.togglePause();
+        else countdown.disable();
+        return true;
+    }
+
+    public boolean releaseCountdownClick() {
+        boolean wasPressed = countdownPress;
+        countdownPress = false;
+        return wasPressed;
+    }
+
     public void hideTabList() {
+        countdownCard.clearHitArea();
         tabOpen.set(0.0F);
         chestOpen.set(0.0F);
         chestLoot.clear();

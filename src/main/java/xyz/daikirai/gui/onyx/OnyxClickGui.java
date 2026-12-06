@@ -4,12 +4,14 @@ import xyz.daikirai.module.ClickGuiModule;
 
 import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Mouse;
+import xyz.daikirai.gui.onyx.hud.HudPass;
 import xyz.daikirai.gui.onyx.hud.Island;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
+import xyz.daikirai.gui.onyx.render.ClickGuiBlur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.WatermarkModule;
@@ -90,7 +92,7 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
             islandBounds = island.width() > 0.0F
                     ? new float[] {island.left(), island.top(), island.width(), island.height()}
                     : island.measure();
-            endpointMini = !WatermarkModule.samsaraMode() && MusicIsland.hasTrack()
+            endpointMini = !WatermarkModule.samsaraMode() && !WatermarkModule.countdownVisible() && MusicIsland.hasTrack()
                     && islandBounds[3] / islandBounds[2] > 0.3F;
             closing = closeCommitted = false;
             open.set(0.0F);
@@ -155,6 +157,7 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        if (ClickGuiBlur.finishClosing(this)) return;
         tick();
         if (closing && open.isDone()) {
             closeCommitted = true;
@@ -170,20 +173,27 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
 
         ui.begin();
         try {
-            // In glass mode the surfaces carry their own alpha, so the UI factor stays neutral.
             ui.surfaceAlpha(1.0F);
             drawBackdrop(scheme);
-            panel.frame(delta, interactive() ? this.mouseX : -10000.0F,
-                    interactive() ? this.mouseY : -10000.0F);
-            updateShell();
-            // The rest of the HUD stays on screen for as long as this screen is open - drawn under
-            // the shell, so it simply sits behind the panel instead of vanishing when the shell fills.
-            xyz.daikirai.gui.onyx.hud.HudPass.render(partialTicks);
-            // "Background opacity" scales every surface fill the panel paints (shell, rows, popovers,
-            // toasts); text and icons bypass this factor, so they stay readable over the world.
+        } finally {
+            ui.end();
+        }
+
+        boolean ready = interactive();
+        panel.frame(delta, ready ? this.mouseX : -10000.0F, ready ? this.mouseY : -10000.0F);
+        updateShell();
+        HudPass.render(partialTicks);
+        ClickGuiBlur.draw(this, () -> drawForeground(scheme, ready));
+    }
+
+    private void drawForeground(Scheme scheme, boolean ready) {
+        // HUD renderers can leave alpha testing on and blending off. Start a fresh UI pass
+        // inside the capture so glyph coverage is blended in both animated and settled frames.
+        ui.begin();
+        try {
             ui.surfaceAlpha(Theme.panelOpacity());
             drawMorph(scheme);
-            if (interactive()) {
+            if (ready) {
                 ui.push();
                 ui.scale(scale, 0, 0);
                 try {
@@ -192,14 +202,23 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
                     ui.pop();
                 }
             }
-            ui.surfaceAlpha(1.0F);
         } finally {
+            ui.surfaceAlpha(1.0F);
             ui.end();
         }
     }
 
     private boolean interactive() {
-        return !closing && open.isDone();
+        return ClickGuiBlur.enabled(this) ? ClickGuiBlur.interactive(this) : !closing && open.isDone();
+    }
+
+    public boolean countdownHudReady() {
+        return interactive();
+    }
+
+    /** Keeps the visible panel in place when a modal that has been drawing over it fades away. */
+    public void resumeAfterOverlay() {
+        if (!closing && layoutWidth > 0) initialized = true;
     }
 
     private float endpointRadius() {
@@ -208,6 +227,15 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
     }
 
     private void updateShell() {
+        if (ClickGuiBlur.enabled(this)) {
+            morph = 1.0F;
+            shellX = panel.x() * scale;
+            shellY = panel.y() * scale;
+            shellW = Panel.WIDTH * scale;
+            shellH = Panel.HEIGHT * scale;
+            shellRadius = Panel.RADIUS * scale;
+            return;
+        }
         float progress = Material.clamp(open.progress(), 0.0F, 1.0F);
         float amount = closing ? 1.0F - Ease.STANDARD.get(progress) : Ease.EMPHASIZED.get(progress);
         morph = closing ? closingMorph * amount : amount;
@@ -299,7 +327,7 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
             closingBounds = new float[] {shellX, shellY, shellW, shellH};
             closingRadius = shellRadius;
             closingMorph = morph;
-            endpointMini = !WatermarkModule.samsaraMode() && MusicIsland.miniVisible();
+            endpointMini = !WatermarkModule.samsaraMode() && !WatermarkModule.countdownVisible() && MusicIsland.miniVisible();
             Island island = WatermarkModule.island();
             if (!WatermarkModule.samsaraMode()) island.returnFromMusic(endpointMini);
             islandBounds = island.measure();
@@ -321,7 +349,8 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
         if (Theme.frost() || Theme.translucent()) {
             Blur.prepare(Theme.translucent() ? 4 : 2, Theme.translucent() ? 4 : 2);
         }
-        ui.rect(0.0F, 0.0F, width, height, Theme.scrim(scrim.value()));
+        float amount = ClickGuiBlur.enabled(this) ? ClickGuiBlur.visibility(this) : scrim.value();
+        ui.rect(0.0F, 0.0F, width, height, Theme.scrim(amount));
     }
 
     @Override
@@ -361,7 +390,7 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
         if (!interactive()) {
             if (!closing && (key == 1 || ClickGuiModule.instance != null
                     && key != 0 && key == ClickGuiModule.instance.getKeycode())) {
-                deferClose();
+                mc.displayGuiScreen(null);
             }
             return;
         }

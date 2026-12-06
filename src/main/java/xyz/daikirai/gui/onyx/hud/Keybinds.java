@@ -17,7 +17,9 @@ import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Spring;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
+import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.render.KeybindsModule;
@@ -26,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -73,21 +76,18 @@ public final class Keybinds {
     private static final float EDGE = 20.0F;
     private static final float MIN_CARD_WIDTH = 132.0F;
 
-    // Compact proportions from the original Onyx keybind card, using the shared HUD palette.
-    private static final float RETRO_PAD = 12.0F;
-    private static final float RETRO_HEADER = 28.0F;
-    private static final float RETRO_HEADER_GAP = 9.0F;
-    private static final float RETRO_ICON = 20.0F;
-    private static final float RETRO_KEY = 44.0F;
-    private static final float RETRO_ROW_GAP = 10.0F;
-    private static final float RETRO_TEXT_GAP = 12.0F;
-    private static final float RETRO_NAME_MAX = 150.0F;
-    private static final float RETRO_RADIUS = 13.0F;
+    // OpenOnxy's KeybindsModule uses a 31px header and 6px padding around 20px rows.
+    private static final float RETRO_PAD = 6.0F;
+    private static final float RETRO_ROWS_TOP = 31.0F;
+    private static final float RETRO_KEY = 20.0F;
+    private static final float RETRO_ROW_GAP = 4.0F;
+    private static final float RETRO_NAME_X = 32.0F;
+    private static final float RETRO_NAME_MAX = 100.0F;
+    private static final float RETRO_RADIUS = 12.0F;
+    private static final float RETRO_MIN_WIDTH = RETRO_NAME_X + RETRO_PAD;
+    private static final float RETRO_EMPTY_HEIGHT = RETRO_ROWS_TOP + RETRO_PAD;
 
     private static final String KEYBOARD_ICON = "\ue312";
-    private static final Typeface.Style RETRO_TITLE = Typeface.custom(24.0F, 17.0F, 21.0F, true);
-    private static final Typeface.Style RETRO_NAME = Typeface.custom(9.0F, 16.0F, 20.0F, true);
-    private static final Typeface.Style RETRO_KEY_TEXT = Typeface.custom(9.0F, 15.0F, 18.0F, true);
     private static final float ROW_VISIBLE = 0.002F;
     /** How much of the surface tint covers the blurred world (the ClickGUI panels use 0.88). */
     private static final float BLUR_COVERAGE = 0.55F;
@@ -95,9 +95,12 @@ public final class Keybinds {
     private final UI ui = new UI();
     private final Anim visible = new Anim(0.0F);
     private final Anim cardWidth = new Anim(MIN_CARD_WIDTH);
+    private final Anim retroHeight = new Anim(RETRO_EMPTY_HEIGHT + RETRO_KEY);
+    private final Anim retroHover = new Anim(0.0F);
     private final Map<Module, Entry> cache = new HashMap<Module, Entry>();
     private final List<Entry> entries = new ArrayList<Entry>();
 
+    private boolean retroStyle;
     private long lastFrame;
     private float x;
     private float y;
@@ -108,16 +111,36 @@ public final class Keybinds {
     private float dragOffsetX;
     private float dragOffsetY;
 
+    private final HudTransition transition = new HudTransition();
+
     /** Draws (and updates) the card; {@code preview} keeps it visible for the position editor. */
     public void render(KeybindsModule module, boolean preview) {
-        if (module == null) {
-            return;
+        if (module == null) return;
+        if (preview) {
+            drawHud(module, true);
+        } else if (module.retro()) {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc.theWorld != null && mc.thePlayer != null
+                    && (module.isEnabled() || !entries.isEmpty() || !visible.isDone())) {
+                drawHud(module, false);
+            }
+        } else {
+            transition.render(module.isEnabled(), () -> drawHud(module, false));
+        }
+    }
+
+    private void drawHud(KeybindsModule module, boolean preview) {
+        boolean retro = module.retro();
+        if (retroStyle != retro) {
+            retroStyle = retro;
+            reset();
         }
         float delta = tick();
-        updateEntries(module, delta);
-
-        boolean active = (preview || module.isEnabled()) && !entries.isEmpty();
-        visible.to(active ? 1.0F : 0.0F, active ? 300.0F : 200.0F, active ? Ease.EMPHASIZED : Ease.DECELERATE);
+        Minecraft mc = Minecraft.getMinecraft();
+        boolean chatOpen = mc.currentScreen instanceof GuiChat;
+        boolean active = updateEntries(module, retro, preview, chatOpen, delta);
+        Ease exit = retro ? Ease.NOTIFICATION_EXIT : Ease.DECELERATE;
+        visible.to(active ? 1.0F : 0.0F, active ? 300.0F : 200.0F, active ? Ease.EMPHASIZED : exit);
         visible.update(delta);
         float fade = visible.value();
         if (fade <= 0.002F) {
@@ -128,31 +151,41 @@ public final class Keybinds {
         }
 
         Scheme scheme = Theme.scheme();
-        Minecraft mc = Minecraft.getMinecraft();
         ScaledResolution resolution = new ScaledResolution(mc);
 
-        boolean retro = module.retro();
-        float keycapWidth = keycapWidth(retro);
         float nameWidth = nameWidth(retro);
-        float cardWidthValue = cardWidth(module, keycapWidth, nameWidth, retro);
-        cardWidth.to(cardWidthValue, 280.0F, Ease.EMPHASIZED_DECELERATE);
+        float widthTarget = retro ? retroWidth(nameWidth) : cardWidth(module, keycapWidth(), nameWidth);
+        cardWidth.to(widthTarget, retro ? 300.0F : 280.0F, Ease.EMPHASIZED_DECELERATE);
         cardWidth.update(delta);
 
         float base = module.scale();
         float entrance = 0.94F + 0.06F * fade;
         float scale = base * entrance;
         float layoutWidth = cardWidth.value();
-        float layoutHeight = cardHeight(retro);
-        this.w = layoutWidth * base;
-        this.h = layoutHeight * base;
+        float layoutHeight;
+        if (retro) {
+            int count = entries.size();
+            float heightTarget = RETRO_EMPTY_HEIGHT + count * RETRO_KEY + Math.max(0, count - 1) * RETRO_ROW_GAP;
+            retroHeight.to(heightTarget, 300.0F, Ease.EMPHASIZED_DECELERATE);
+            retroHeight.update(delta);
+            layoutHeight = retroHeight.value();
+        } else {
+            layoutHeight = cardHeight();
+        }
+        float boundsScale = retro && !preview ? scale : base;
+        this.w = layoutWidth * boundsScale;
+        this.h = layoutHeight * boundsScale;
 
         float maxX = Math.max(0.0F, resolution.getScaledWidth() - w - EDGE);
         float maxY = Math.max(0.0F, resolution.getScaledHeight() - h - EDGE);
         this.x = MARGIN + maxX * (Material.clamp(module.positionX(), 0.0F, 100.0F) / 100.0F);
         this.y = MARGIN + maxY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
 
-        if (!preview) {
-            handleDrag(module, mc, resolution);
+        boolean hovered = !preview && handleDrag(module, mc, resolution);
+        if (retro) {
+            float hover = dragging && !preview ? 0.10F : hovered ? 0.08F : 0.0F;
+            retroHover.to(hover, dragging && !preview ? 100.0F : 150.0F, Ease.EMPHASIZED_DECELERATE);
+            retroHover.update(delta);
         }
 
         try {
@@ -170,16 +203,15 @@ public final class Keybinds {
             }
             ui.begin();
             ui.alphaPush(fade);
-            // Scale around the card's centre so the entrance grows outwards instead of from the
-            // top-left corner (the format Material uses for container transitions).
             ui.push();
-            ui.translate(x + w / 2.0F, y + h / 2.0F);
-            ui.scale(scale, 0.0F, 0.0F);
-            ui.translate(-layoutWidth / 2.0F, -layoutHeight / 2.0F);
-
             if (retro) {
+                ui.translate(x, y + (1.0F - fade) * 5.0F);
+                ui.scale(preview ? base : scale, 0.0F, 0.0F);
                 drawRetroCard(module, scheme, layoutWidth, layoutHeight);
             } else {
+                ui.translate(x + w / 2.0F, y + h / 2.0F);
+                ui.scale(scale, 0.0F, 0.0F);
+                ui.translate(-layoutWidth / 2.0F, -layoutHeight / 2.0F);
                 drawCard(module, scheme, layoutWidth, layoutHeight, cardWidth.target());
             }
 
@@ -208,7 +240,7 @@ public final class Keybinds {
         drawHeader(module, scheme, width);
 
         float rowsTop = PAD + HEADER + 10.0F;
-        float keycapWidth = keycapWidth(false);
+        float keycapWidth = keycapWidth();
         ui.scissorPush(0.0F, rowsTop - 4.0F, width, Math.max(0.0F, height - rowsTop - PAD + 4.0F));
         float cursor = rowsTop;
         for (Entry entry : entries) {
@@ -228,64 +260,38 @@ public final class Keybinds {
         ui.scissorPop();
     }
 
-    /** Original Onyx geometry with the same live colours and frosted backdrop as the other HUDs. */
     private void drawRetroCard(KeybindsModule module, Scheme scheme, float width, float height) {
-        int surface = Material.withAlpha(scheme.surfaceContainerHigh, 1.0F);
-        int edge = Material.withAlpha(scheme.outlineVariant, 0.6F);
-        ui.shadow(0.0F, 0.0F, width, height, RETRO_RADIUS, 3);
-        ui.hudBackground(0.0F, 0.0F, width, height, RETRO_RADIUS, surface, module.frosted(), BLUR_COVERAGE);
-        ui.outline(0.5F, 0.5F, width - 1.0F, height - 1.0F, RETRO_RADIUS - 0.5F,
-                0.7F, edge);
+        ui.softShadow(0.0F, 0.0F, width, height, RETRO_RADIUS, 6.0F, Material.withAlpha(scheme.shadow, 0.055F));
+        ui.softShadow(0.0F, 3.0F, width, height, RETRO_RADIUS, 9.0F, Material.withAlpha(scheme.shadow, 0.075F));
+        ui.hudBackground(0.0F, 0.0F, width, height, RETRO_RADIUS, scheme.surfaceContainerHigh,
+                module.frosted(), BLUR_COVERAGE);
+        ui.icon(KEYBOARD_ICON, 12.0F, 14.0F, 12.0F, scheme.primary);
+        ui.text(Typeface.LABEL_TIGHT, UiLanguage.text("Keybinds"), 23.0F, 14.0F,
+                scheme.onSurface, UI.ALIGN_LEFT);
+        ui.rect(RETRO_PAD, 25.0F, width - RETRO_PAD * 2.0F, 1.0F,
+                Material.withAlpha(scheme.outlineVariant, 0.7F));
 
-        float headerY = RETRO_PAD;
-        float iconY = headerY + (RETRO_HEADER - RETRO_ICON) / 2.0F;
-        ui.rounded(RETRO_PAD, iconY, RETRO_ICON, RETRO_ICON, 4.0F, scheme.primaryContainer);
-        ui.icon(KEYBOARD_ICON, RETRO_PAD + RETRO_ICON / 2.0F, iconY + RETRO_ICON / 2.0F,
-                12.0F, scheme.onPrimaryContainer);
-        ui.text(RETRO_TITLE, UiLanguage.text("Keybinds"), RETRO_PAD + RETRO_ICON + 9.0F,
-                headerY + RETRO_HEADER / 2.0F, Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);
-
-        float dividerY = RETRO_PAD + RETRO_HEADER + 1.0F;
-        ui.rect(RETRO_PAD, dividerY, width - RETRO_PAD * 2.0F, 1.0F, edge);
-
-        float cursor = dividerY + RETRO_HEADER_GAP;
-        float keyX = RETRO_PAD;
-        float nameX = keyX + RETRO_KEY + RETRO_TEXT_GAP;
-        float nameMax = Math.max(0.0F, width - RETRO_PAD - nameX);
+        float rowY = RETRO_ROWS_TOP;
         for (Entry entry : entries) {
             float show = entry.reveal();
-            if (show == 0.0F) continue;
-            float state = Material.clamp(entry.state.value(), 0.0F, 1.0F);
-            float enabledAlpha = 0.52F + 0.48F * state;
-            if (show < 1.0F) ui.scissorPush(RETRO_PAD, cursor, width - 2.0F * RETRO_PAD, RETRO_KEY * show);
-            ui.push();
-            ui.alphaPush(show * enabledAlpha);
-            ui.translate(0.0F, cursor - (1.0F - show) * 5.0F);
+            if (show > 0.0F) {
+                float slide = (1.0F - show) * 5.0F;
+                float centerY = rowY + RETRO_KEY / 2.0F;
+                ui.alphaPush(show);
+                ui.rounded(RETRO_PAD + slide, rowY, RETRO_KEY, RETRO_KEY, 4.0F, scheme.secondaryContainer);
+                ui.text(Typeface.CAPTION, entry.label, RETRO_PAD + RETRO_KEY / 2.0F + slide, centerY,
+                        scheme.onSecondaryContainer, UI.ALIGN_CENTER);
+                String name = ui.truncate(Typeface.CAPTION, displayName(entry.module), RETRO_NAME_MAX);
+                ui.text(Typeface.CAPTION, name, RETRO_NAME_X + slide, centerY,
+                        scheme.onSurface, UI.ALIGN_LEFT);
+                ui.alphaPop();
+            }
+            rowY += RETRO_KEY + RETRO_ROW_GAP;
+        }
 
-            float press = Material.clamp(entry.press.value(), 0.0F, 1.0F);
-            float pop = Material.clamp(entry.pop.value(), 0.88F, 1.08F) * (1.0F - 0.025F * press);
-            ui.push();
-            ui.translate(keyX + RETRO_KEY / 2.0F, RETRO_KEY / 2.0F + press * 0.6F);
-            ui.scale(pop, 0.0F, 0.0F);
-            ui.translate(-RETRO_KEY / 2.0F, -RETRO_KEY / 2.0F);
-            ui.rounded(0.0F, 1.5F, RETRO_KEY, RETRO_KEY, 6.0F,
-                    Material.mix(scheme.primaryContainer, scheme.shadow, 0.30F));
-            ui.rounded(0.0F, 0.0F, RETRO_KEY, RETRO_KEY - 1.5F, 6.0F, scheme.primaryContainer);
-            ui.outline(0.5F, 0.5F, RETRO_KEY - 1.0F, RETRO_KEY - 2.5F,
-                    5.5F, 0.65F, Material.withAlpha(scheme.primary, 0.45F));
-            ui.text(RETRO_KEY_TEXT, entry.label, RETRO_KEY / 2.0F, RETRO_KEY / 2.0F,
-                    scheme.onPrimaryContainer, UI.ALIGN_CENTER);
-            ui.pop();
-
-            String name = ui.truncate(RETRO_NAME, Text.strip(UiLanguage.moduleName(entry.module)), Math.min(RETRO_NAME_MAX, nameMax));
-            ui.text(RETRO_NAME, name, nameX, RETRO_KEY / 2.0F,
-                    Theme.hudText(scheme.primary, entry.module.isEnabled() ? scheme.onSurface : scheme.onSurfaceVariant),
-                    UI.ALIGN_LEFT);
-
-            ui.alphaPop();
-            ui.pop();
-            if (show < 1.0F) ui.scissorPop();
-            cursor += (RETRO_KEY + RETRO_ROW_GAP) * show;
+        if (retroHover.value() > 0.001F) {
+            ui.rounded(0.0F, 0.0F, width, height, RETRO_RADIUS,
+                    Material.withAlpha(scheme.onSurface, retroHover.value()));
         }
     }
 
@@ -353,7 +359,7 @@ public final class Keybinds {
     }
 
     private void drawKeycap(Scheme scheme, Entry entry, int rowFill, float t) {
-        float keycapWidth = keycapWidth(false);
+        float keycapWidth = keycapWidth();
         float keycapX = ROW_PAD;
         float keycapY = (ROW_HEIGHT - KEYCAP_HEIGHT) / 2.0F;
 
@@ -425,17 +431,15 @@ public final class Keybinds {
     // Entry bookkeeping
     // ------------------------------------------------------------------ //
 
-    private void updateEntries(KeybindsModule module, float delta) {
-        boolean enabledOnly = module.enabledOnly();
-        Minecraft mc = Minecraft.getMinecraft();
-        boolean chatOpen = mc.currentScreen instanceof GuiChat;
-
+    private boolean updateEntries(KeybindsModule module, boolean retro, boolean preview,
+                                  boolean chatOpen, float delta) {
         List<Module> wanted = new ArrayList<Module>();
         for (Module candidate : ModuleManager.modules) {
-            if (!trackable(candidate)) {
-                continue;
-            }
-            if (enabledOnly && !candidate.isEnabled()) {
+            if (!trackable(candidate)) continue;
+            if (retro) {
+                if (candidate == ClickGuiModule.instance || (!module.isEnabled() && !preview)) continue;
+                if (!preview && !candidate.isEnabled()) continue;
+            } else if (module.enabledOnly() && !candidate.isEnabled()) {
                 continue;
             }
             wanted.add(candidate);
@@ -449,36 +453,60 @@ public final class Keybinds {
             Entry entry = cache.get(candidate);
             if (entry == null) {
                 entry = new Entry(candidate);
-                entry.show.set(0.0F);
                 entry.state.set(candidate.isEnabled() ? 1.0F : 0.0F);
                 cache.put(candidate, entry);
             }
             entry.wanted = true;
-            entry.refreshLabel();
-            entry.show.to(1.0F, 240.0F, Ease.EMPHASIZED_DECELERATE);
-            entry.animateToggle(candidate.isEnabled());
-            entry.animatePress(candidate, chatOpen, delta);
-            entry.update(delta);
+            entry.label = retro ? retroKeyLabel(candidate.getKeycode()) : Entry.label(candidate.getKeycode());
+            entry.show.to(1.0F, retro ? 150.0F : 240.0F, retro ? Ease.EMPHASIZED : Ease.EMPHASIZED_DECELERATE);
         }
 
-        // Rows that lost their module (unbound, hidden, or filtered by "Show") keep animating out.
-        List<Module> present = new ArrayList<Module>(cache.keySet());
-        for (Module candidate : present) {
-            Entry entry = cache.get(candidate);
-            if (entry != null && !entry.wanted) {
-                entry.show.to(0.0F, 180.0F, Ease.DECELERATE);
-                entry.animateToggle(candidate.isEnabled());
-                entry.animatePress(candidate, chatOpen, delta);
-                entry.update(delta);
-                if (entry.reveal() == 0.0F && entry.show.isDone()) {
-                    cache.remove(candidate);
-                }
+        // Keep the last label until an unbound or hidden row has finished leaving.
+        cache.values().removeIf(entry -> {
+            if (!entry.wanted) {
+                entry.show.to(0.0F, retro ? 100.0F : 180.0F, retro ? Ease.NOTIFICATION_EXIT : Ease.DECELERATE);
             }
-        }
+            entry.show.update(delta);
+            if (!retro) {
+                entry.animateToggle(entry.module.isEnabled());
+                entry.animatePress(entry.module, chatOpen, delta);
+                entry.update(delta);
+            }
+            return !entry.wanted && entry.show.isDone();
+        });
 
         entries.clear();
-        entries.addAll(cache.values());
-        entries.sort(Comparator.comparing(e -> e.name.toLowerCase()));
+        if (retro) {
+            for (Module candidate : ModuleManager.modules) {
+                Entry entry = cache.get(candidate);
+                if (entry != null) entries.add(entry);
+            }
+        } else {
+            entries.addAll(cache.values());
+            entries.sort(Comparator.comparing(e -> e.name.toLowerCase()));
+        }
+        return retro ? !wanted.isEmpty() : !entries.isEmpty();
+    }
+
+    private static String retroKeyLabel(int key) {
+        if (key < 0) {
+            switch (key + 100) {
+                case 0: return "LMB";
+                case 1: return "RMB";
+                case 2: return "MMB";
+                default:
+                    String label = "M" + (key + 101);
+                    return label.substring(0, Math.min(3, label.length()));
+            }
+        }
+        String keyName = Keyboard.getKeyName(key);
+        if (keyName == null) return "NON";
+        String label = keyName.trim().toUpperCase(Locale.ROOT);
+        return label.substring(0, Math.min(3, label.length()));
+    }
+
+    private static String displayName(Module module) {
+        return Text.strip(UiLanguage.moduleName(module));
     }
 
     private static boolean trackable(Module candidate) {
@@ -495,10 +523,7 @@ public final class Keybinds {
         return key != 0 && key != -1;
     }
 
-    private float keycapWidth(boolean retro) {
-        if (retro) {
-            return RETRO_KEY;
-        }
+    private float keycapWidth() {
         float width = KEYCAP_MIN_WIDTH;
         for (Entry entry : entries) {
             if (!entry.measured()) {
@@ -517,19 +542,18 @@ public final class Keybinds {
                 continue;
             }
             width = Math.max(width, Math.min(retro ? RETRO_NAME_MAX : NAME_MAX_WIDTH,
-                    (retro ? RETRO_NAME : Typeface.BODY_MEDIUM).width(Text.strip(UiLanguage.moduleName(entry.module)))));
+                    (retro ? Typeface.CAPTION : Typeface.BODY_MEDIUM).width(displayName(entry.module))));
         }
         // A pixel of slack keeps the widest name from being ellipsised by a rounding difference.
-        return width + 2.0F;
+        return retro ? width : width + 2.0F;
     }
 
-    private float cardWidth(KeybindsModule module, float keycapWidth, float nameWidth, boolean retro) {
-        if (retro) {
-            float rows = RETRO_PAD * 2.0F + keycapWidth + RETRO_TEXT_GAP + nameWidth;
-            float header = RETRO_PAD * 2.0F + RETRO_ICON + 9.0F + RETRO_TITLE.width(UiLanguage.text("Keybinds"));
-            return Math.max(RETRO_PAD * 2.0F + keycapWidth + RETRO_TEXT_GAP + 36.0F,
-                    Math.max(rows, header));
-        }
+    private float retroWidth(float nameWidth) {
+        return Math.max(29.0F + Typeface.LABEL_TIGHT.width(UiLanguage.text("Keybinds")),
+                RETRO_MIN_WIDTH + nameWidth);
+    }
+
+    private float cardWidth(KeybindsModule module, float keycapWidth, float nameWidth) {
         float rows = PAD * 2.0F + ROW_PAD * 2.0F + keycapWidth + KEYCAP_NAME_GAP + nameWidth
                 + 6.0F + CHIP_WIDTH + CHIP_MORPH;
         float title = Typeface.HEADLINE.width(UiLanguage.text("Keybinds"));
@@ -540,46 +564,45 @@ public final class Keybinds {
         return Math.max(MIN_CARD_WIDTH, Math.max(rows, header));
     }
 
-    private float cardHeight(boolean retro) {
-        float rowHeight = retro ? RETRO_KEY : ROW_HEIGHT;
-        float gap = retro ? RETRO_ROW_GAP : ROW_GAP;
+    private float cardHeight() {
         float rows = 0.0F;
         float lastReveal = 0.0F;
         for (Entry entry : entries) {
             float reveal = entry.reveal();
             if (reveal > 0.0F) {
-                rows += (rowHeight + gap) * reveal;
+                rows += (ROW_HEIGHT + ROW_GAP) * reveal;
                 lastReveal = reveal;
             }
         }
         // Use the same row extents as drawing. Easing this height separately would clip rows
         // whose entrance has already started, especially at the bottom of the list.
-        rows = Math.max(rowHeight, rows - gap * lastReveal);
-        float header = retro ? RETRO_PAD * 2.0F + RETRO_HEADER + 1.0F + RETRO_HEADER_GAP
-                : PAD * 2.0F + HEADER + 10.0F;
-        return header + rows;
+        rows = Math.max(ROW_HEIGHT, rows - ROW_GAP * lastReveal);
+        return PAD * 2.0F + HEADER + 10.0F + rows;
     }
 
     // ------------------------------------------------------------------ //
     // Dragging and the position editor
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(KeybindsModule module, Minecraft mc, ScaledResolution resolution) {
-        boolean chat = mc.currentScreen instanceof GuiChat;
-        if (!chat || !Mouse.isButtonDown(0)) {
+    private boolean handleDrag(KeybindsModule module, Minecraft mc, ScaledResolution resolution) {
+        if (!(mc.currentScreen instanceof GuiChat)) {
             dragging = false;
-            return;
+            return false;
         }
         float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
         float mouseY = resolution.getScaledHeight()
                 - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
+        boolean hovered = inside(mouseX, mouseY);
+        if (!Mouse.isButtonDown(0)) {
+            dragging = false;
+        } else if (dragging) {
             dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
+        } else if (hovered) {
             dragging = true;
             dragOffsetX = mouseX - x;
             dragOffsetY = mouseY - y;
         }
+        return hovered;
     }
 
     /** Moves the card so its top-left corner sits at the requested GUI coordinates. */
@@ -623,7 +646,9 @@ public final class Keybinds {
         cache.clear();
         entries.clear();
         visible.set(0.0F);
-        cardWidth.set(MIN_CARD_WIDTH);
+        cardWidth.set(retroStyle ? RETRO_MIN_WIDTH : MIN_CARD_WIDTH);
+        retroHeight.set(RETRO_EMPTY_HEIGHT + RETRO_KEY);
+        retroHover.set(0.0F);
         dragging = false;
         lastFrame = 0L;
     }
@@ -660,14 +685,6 @@ public final class Keybinds {
             this.module = module;
             this.name = Text.strip(module.getName());
             this.lastEnabled = module.isEnabled();
-            this.label = label(module.getKeycode());
-        }
-
-        private void refreshLabel() {
-            String next = label(module.getKeycode());
-            if (!next.equals(this.label)) {
-                this.label = next;
-            }
         }
 
         private float reveal() {
@@ -697,7 +714,6 @@ public final class Keybinds {
         }
 
         private void update(float delta) {
-            this.show.update(delta);
             this.state.update(delta);
             this.flash.update(delta);
             this.pop.update(delta);

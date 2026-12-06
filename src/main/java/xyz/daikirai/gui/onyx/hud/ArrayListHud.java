@@ -13,6 +13,7 @@ import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.InfoSuffix;
 import xyz.daikirai.module.Module;
@@ -50,6 +51,9 @@ public final class ArrayListHud {
     public static final int STYLE_TEXT = 2;
 
     private static final float ROW_H = 16.0F;
+    private static final float MOON_ROW_H = 13.0F;
+    private static final Typeface.Style MOON_NAME = Typeface.BODY_MEDIUM;
+    private static final Typeface.Style MOON_SUFFIX = Typeface.CAPTION;
     private static final float BAR = 2.0F;
     private static final float PAD = 6.0F;
     private static final float PILL_RADIUS = 8.0F;
@@ -82,17 +86,27 @@ public final class ArrayListHud {
     private float dragOffsetX;
     private float dragOffsetY;
 
+    private final HudTransition transition = new HudTransition();
+    private boolean moonMode;
+
     /** Draws (and updates) the list; {@code preview} keeps it visible for the position editor. */
     public void render(ArrayListModule module, boolean preview) {
-        if (module == null) {
-            return;
+        if (module == null) return;
+        if (moonMode != module.isMoon()) {
+            reset();
+            moonMode = module.isMoon();
         }
+        if (preview) drawHud(module, true);
+        else transition.render(module.isEnabled(), () -> drawHud(module, false));
+    }
+
+    private void drawHud(ArrayListModule module, boolean preview) {
         float delta = tick();
         Minecraft mc = Minecraft.getMinecraft();
         boolean chatOpen = mc.currentScreen instanceof GuiChat;
         refresh(module, delta);
 
-        boolean active = (preview || module.isEnabled()) && !order.isEmpty();
+        boolean active = !order.isEmpty();
         visible.to(active ? 1.0F : 0.0F, active ? 260.0F : 180.0F,
                 active ? Ease.EMPHASIZED : Ease.DECELERATE);
         visible.update(delta);
@@ -107,10 +121,13 @@ public final class ArrayListHud {
         Scheme scheme = Theme.scheme();
         ScaledResolution resolution = new ScaledResolution(mc);
         int style = module.style();
-        float rowH = ROW_H + module.rowSpacing();
+        float rowHeight = moonMode ? MOON_ROW_H : ROW_H;
+        float rowH = rowHeight + module.rowSpacing();
         boolean rowStripes = style == STYLE_ACCENT_BAR && module.background() && module.backgroundStyle() == 1;
         float inset;
-        if (style == STYLE_PILLS) {
+        if (moonMode) {
+            inset = (float) module.moon.padding.getInput();
+        } else if (style == STYLE_PILLS) {
             inset = PAD;
         } else if (rowStripes) {
             // The stripe layout hugs the text: only the bar plus a couple of pixels of padding.
@@ -124,7 +141,7 @@ public final class ArrayListHud {
             textMax = Math.max(textMax, rows.get(entry).textWidth);
         }
         float targetWidth = textMax + inset * 2.0F;
-        float targetHeight = order.size() * rowH - module.rowSpacing();
+        float targetHeight = order.size() * rowH - (moonMode && moonStepped(module) ? 0.0F : module.rowSpacing());
         cardWidth.to(targetWidth, 300.0F, Ease.EMPHASIZED_DECELERATE);
         cardHeight.to(targetHeight, 300.0F, Ease.EMPHASIZED_DECELERATE);
         cardWidth.update(delta);
@@ -133,7 +150,7 @@ public final class ArrayListHud {
         float base = module.scale();
         float scale = base * (0.94F + 0.06F * fade);
         float layoutWidth = cardWidth.value();
-        float layoutHeight = Math.max(cardHeight.value(), ROW_H);
+        float layoutHeight = Math.max(cardHeight.value(), rowHeight);
         this.w = layoutWidth * base;
         this.h = layoutHeight * base;
 
@@ -150,8 +167,11 @@ public final class ArrayListHud {
         }
 
         boolean rightAnchored = module.positionX() > 50.0F;
-        boolean frost = Theme.frost() && module.background() && style != STYLE_TEXT
-                && (module.blur() || Theme.hudDispersion() && module.dispersionBlur());
+        boolean frost = Theme.frost() && (moonMode
+                ? module.moon.background.isToggled() && module.moon.blur.isToggled()
+                        && module.moon.backgroundOpacity.getInput() > 0.0D
+                : module.background() && style != STYLE_TEXT
+                        && (module.blur() || Theme.hudDispersion() && module.dispersionBlur()));
         try {
             if (!preview) {
                 GlStateManager.pushMatrix();
@@ -166,7 +186,19 @@ public final class ArrayListHud {
             ui.translate(x, y);
             ui.scale(scale, 0.0F, 0.0F);
 
-            drawList(module, scheme, style, inset, layoutWidth, layoutHeight, rightAnchored, frost);
+            if (moonMode) {
+                if (moonStepped(module)) {
+                    drawMoonSteps(module, scheme, inset, layoutWidth, rightAnchored, frost);
+                } else {
+                    boolean separateBackdrops = frost && Theme.hudDispersion();
+                    if (separateBackdrops) {
+                        drawMoonRows(module, scheme, inset, layoutWidth, rightAnchored, frost, true, true);
+                    }
+                    drawMoonRows(module, scheme, inset, layoutWidth, rightAnchored, frost, !separateBackdrops, false);
+                }
+            } else {
+                drawList(module, scheme, style, inset, layoutWidth, layoutHeight, rightAnchored, frost);
+            }
 
             ui.pop();
             ui.alphaPop();
@@ -187,6 +219,10 @@ public final class ArrayListHud {
         order.clear();
         Module pinned = null;
         float speed = Math.max(0.25F, module.animationSpeed());
+        Typeface.Style nameFont = moonMode ? MOON_NAME : Typeface.HEADLINE;
+        Typeface.Style suffixFont = moonMode ? moonSuffixFont(module) : Typeface.BODY;
+        int suffixStyle = moonMode ? (int) module.moon.suffixStyle.getInput() : (module.suffix() ? 0 : 3);
+        boolean lowercase = moonMode ? module.moon.lowercase.isToggled() : module.lowercase();
         for (Module candidate : ModuleManager.modules) {
             boolean pin = candidate instanceof SilenceFixModule;
             if (!candidate.isEnabled() || (!pin && !module.includes(candidate))) {
@@ -201,14 +237,21 @@ public final class ArrayListHud {
             if (base == null) {
                 continue;
             }
-            row.name = pin ? base : ui.truncate(Typeface.HEADLINE, base, MAX_NAME);
-            String suffix = !pin && module.suffix() ? UiLanguage.text(suffix(candidate)) : null;
-            if (suffix != null && module.lowercase()) {
+            if (moonMode && lowercase && !pin) base = base.toLowerCase(Locale.ROOT);
+            row.name = pin ? base : ui.truncate(nameFont, base, MAX_NAME);
+            String suffix = !pin && suffixStyle != 3 ? UiLanguage.text(suffix(candidate)) : null;
+            if (suffix != null && lowercase) {
                 suffix = suffix.toLowerCase(Locale.ROOT);
             }
-            row.suffix = suffix == null || suffix.isEmpty() ? null : suffix;
-            row.textWidth = Typeface.HEADLINE.width(row.name)
-                    + (row.suffix == null ? 0.0F : SUFFIX_GAP + Typeface.BODY.width(row.suffix));
+            if (suffix != null && !suffix.isEmpty()) {
+                if (suffixStyle == 1) suffix = "– " + suffix;
+                if (suffixStyle == 2) suffix = "(" + suffix + ")";
+                row.suffix = suffix;
+            } else {
+                row.suffix = null;
+            }
+            row.textWidth = nameFont.width(row.name)
+                    + (row.suffix == null ? 0.0F : SUFFIX_GAP + suffixFont.width(row.suffix));
             row.visible.to(1.0F, ENTER_MS / speed, Ease.EMPHASIZED_DECELERATE);
             if (pin) {
                 pinned = candidate;
@@ -224,7 +267,7 @@ public final class ArrayListHud {
         }
 
         sort(module);
-        float rowH = ROW_H + module.rowSpacing();
+        float rowH = (moonMode ? MOON_ROW_H : ROW_H) + module.rowSpacing();
         for (int i = 0; i < order.size(); i++) {
             Row row = rows.get(order.get(i));
             row.offset.to(i * rowH, MOVE_MS / speed, Ease.DECELERATE);
@@ -239,7 +282,7 @@ public final class ArrayListHud {
     }
 
     private void sort(ArrayListModule module) {
-        int mode = module.sortMode();
+        int mode = moonMode ? 0 : module.sortMode();
         if (mode == 1) {
             order.sort((a, b) -> Float.compare(rows.get(a).textWidth, rows.get(b).textWidth));
         } else if (mode == 2) {
@@ -266,6 +309,146 @@ public final class ArrayListHud {
     // ------------------------------------------------------------------ //
     // Drawing
     // ------------------------------------------------------------------ //
+
+    private static boolean moonStepped(ArrayListModule module) {
+        return module.moon.backgroundShape.getInput() == 0;
+    }
+
+    private static Typeface.Style moonSuffixFont(ArrayListModule module) {
+        return moonStepped(module) ? MOON_NAME : MOON_SUFFIX;
+    }
+
+    private void drawMoonRows(ArrayListModule module, Scheme scheme, float inset,
+                              float layoutWidth, boolean rightAnchored, boolean frost,
+                              boolean drawBackgrounds, boolean backgroundOnly) {
+        ArrayListModule.MoonSettings moon = module.moon;
+        int sidebar = (int) moon.sidebar.getInput();
+        float thickness = (float) moon.sidebarWidth.getInput();
+        float radius = (float) moon.cornerRadius.getInput();
+        float opacity = (float) moon.backgroundOpacity.getInput() / 100.0F;
+        float pinnedHeight = !order.isEmpty() && order.get(0) instanceof SilenceFixModule
+                ? MOON_ROW_H + module.rowSpacing() : 0.0F;
+        double colorClock = System.nanoTime() / 1.0E9D * moon.colorSpeed.getInput();
+        for (int i = 0; i < order.size(); i++) {
+            Row row = rows.get(order.get(i));
+            float alpha = row.visible.value();
+            if (alpha <= 0.004F) continue;
+            float top = row.offset.value() + (i == 0 ? 0.0F : pinnedHeight);
+            float width = row.textWidth + inset * 2.0F;
+            float left = rightAnchored ? layoutWidth - width : 0.0F;
+            float center = top + MOON_ROW_H / 2.0F;
+            int ink = moonColor(moon, row, i, colorClock);
+            int marker = moon.sidebarSync.isToggled() ? ink : moon.sidebarColor.color();
+
+            ui.alphaPush(alpha);
+            ui.push();
+            try {
+                ui.translate((rightAnchored ? SLIDE : -SLIDE) * (1.0F - alpha), 0);
+                if (drawBackgrounds && moon.background.isToggled()) {
+                    int fill = Material.withAlpha(mix(moon.backgroundColor.color(), ink, 0.12F), opacity);
+                    if (!(frost && (ui.hudDispersion(left, top, width, MOON_ROW_H, radius, fill)
+                            || ui.hudFrost(left, top, width, MOON_ROW_H, radius, fill, BLUR_COVERAGE)))) {
+                        ui.rounded(left, top, width, MOON_ROW_H, radius, fill);
+                    }
+                }
+                if (backgroundOnly) continue;
+                if (sidebar == 3) {
+                    ui.outline(left, top, width, MOON_ROW_H, radius, thickness, marker);
+                } else if (sidebar != 0) {
+                    float edge = sidebar == 1 ? left + width - thickness : left;
+                    ui.rounded(edge, top + 2.5F, thickness, MOON_ROW_H - 5.0F, thickness / 2.0F, marker);
+                }
+                drawMoonLabel(module, scheme, row, left + inset, center, ink);
+            } finally {
+                ui.pop();
+                ui.alphaPop();
+            }
+        }
+    }
+
+    private void drawMoonSteps(ArrayListModule module, Scheme scheme, float inset,
+                               float layoutWidth, boolean rightAnchored, boolean frost) {
+        ArrayListModule.MoonSettings moon = module.moon;
+        int count = order.size();
+        int sidebar = (int) moon.sidebar.getInput();
+        float thickness = (float) moon.sidebarWidth.getInput();
+        float radius = (float) moon.cornerRadius.getInput();
+        float opacity = (float) moon.backgroundOpacity.getInput() / 100.0F;
+        float rowHeight = MOON_ROW_H + module.rowSpacing();
+        float anchor = rightAnchored ? layoutWidth : 0.0F;
+        boolean alignedBar = sidebar == (rightAnchored ? 1 : 2);
+        double clock = System.nanoTime() / 1.0E9D * moon.colorSpeed.getInput();
+        int fill = Material.withAlpha(moon.backgroundColor.color(), opacity);
+
+        float[] widths = new float[count];
+        int[] inks = new int[count];
+        for (int i = 0; i < count; i++) {
+            Row row = rows.get(order.get(i));
+            widths[i] = row.textWidth + inset * 2.0F;
+            inks[i] = moonColor(moon, row, i, clock);
+        }
+
+        for (int i = 0; i < count; i++) {
+            float width = widths[i];
+            float top = i * rowHeight;
+            float height = (i + 1) * rowHeight - top;
+            float left = rightAnchored ? anchor - width : anchor;
+            int marker = moon.sidebarSync.isToggled() ? inks[i] : moon.sidebarColor.color();
+            if (moon.background.isToggled()) {
+                float previous = i == 0 ? 0.0F : widths[i - 1];
+                float next = i + 1 == count ? 0.0F : widths[i + 1];
+                ui.steppedRow(anchor, top, height, width, previous, next, radius, rightAnchored,
+                        fill, frost, BLUR_COVERAGE, count * rowHeight);
+            }
+            if (alignedBar) {
+                float edge = rightAnchored ? anchor - thickness : anchor;
+                ui.roundedCorners(edge, top, thickness, height, 0, 0, 0, 0, marker,
+                        i > 0, i + 1 < count);
+            } else if (sidebar == 3) {
+                ui.outline(left, top, width, height, radius, thickness, marker);
+            } else if (sidebar != 0) {
+                float edge = sidebar == 1 ? left + width - thickness : left;
+                ui.rounded(edge, top + 2.5F, thickness, height - 5.0F, thickness / 2.0F, marker);
+            }
+        }
+
+        for (int i = 0; i < count; i++) {
+            Row row = rows.get(order.get(i));
+            float alpha = row.visible.value();
+            float left = rightAnchored ? anchor - widths[i] : anchor;
+            // Reveal the label toward its settled position without moving the shared border.
+            float offset = (rightAnchored ? SLIDE : -SLIDE) * (1.0F - alpha);
+            ui.alphaPush(alpha);
+            drawMoonLabel(module, scheme, row, left + inset + offset, (i + 0.5F) * rowHeight, inks[i]);
+            ui.alphaPop();
+        }
+    }
+
+    private void drawMoonLabel(ArrayListModule module, Scheme scheme, Row row, float x, float y, int ink) {
+        boolean shadow = module.moon.shadow.isToggled();
+        drawMoonText(MOON_NAME, row.name, x, y, ink, shadow);
+        if (row.suffix != null) {
+            drawMoonText(moonSuffixFont(module), row.suffix, x + MOON_NAME.width(row.name) + SUFFIX_GAP, y,
+                    Material.withAlpha(scheme.onSurface, 0.79F), shadow);
+        }
+    }
+
+    private void drawMoonText(Typeface.Style font, String text, float x, float y, int color, boolean shadow) {
+        if (shadow) ui.text(font, text, x + 0.6F, y + 0.6F, TEXT_SHADOW, UI.ALIGN_LEFT);
+        ui.text(font, text, x, y, color, UI.ALIGN_LEFT);
+    }
+
+    private int moonColor(ArrayListModule.MoonSettings moon, Row row, int index, double clock) {
+        int primary = moon.color.color();
+        float phase = (float) (0.5 + 0.5 * Math.sin(clock * 2.0 + index * 0.48));
+        switch ((int) moon.colors.getInput()) {
+            case 1: return mix(primary, moon.secondColor.color(), phase);
+            case 2: return mix(primary, 0xFF252533, phase * 0.55F);
+            case 3: return java.awt.Color.HSBtoRGB((float) ((clock * 0.15 + index * 0.045) % 1.0), 0.57F, 1.0F);
+            case 4: return categoryColor(row);
+            default: return primary;
+        }
+    }
 
     private void drawList(ArrayListModule module, Scheme scheme, int style, float inset,
                           float layoutWidth, float layoutHeight, boolean rightAnchored,
@@ -457,13 +640,16 @@ public final class ArrayListHud {
                         + index * module.colorSpread()) % 360.0D);
                 return java.awt.Color.HSBtoRGB((hue < 0.0F ? hue + 360.0F : hue) / 360.0F, 0.75F, 1.0F);
             }
-            case 5: {
-                float hue = (row.module.moduleCategory().ordinal() * 67.0F) % 360.0F;
-                return java.awt.Color.HSBtoRGB(hue / 360.0F, 0.7F, 1.0F);
-            }
+            case 5:
+                return categoryColor(row);
             default:
                 return scheme.primary;
         }
+    }
+
+    private static int categoryColor(Row row) {
+        float hue = (row.module.moduleCategory().ordinal() * 67.0F) % 360.0F;
+        return java.awt.Color.HSBtoRGB(hue / 360.0F, 0.7F, 1.0F);
     }
 
     private static int shadow() {

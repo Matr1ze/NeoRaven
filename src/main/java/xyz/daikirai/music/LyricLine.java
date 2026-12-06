@@ -13,11 +13,13 @@ public final class LyricLine {
     public String translation = "";
     public String romanisation = "";
     public final List<LyricWord> words;
+    final boolean sourceWordTimings;
 
     public LyricLine(long timeMs, long endMs, String text, List<LyricWord> words) {
         this.timeMs = timeMs;
         this.endMs = Math.max(endMs, timeMs + 400L);
         this.text = text == null ? "" : text;
+        this.sourceWordTimings = words != null && !words.isEmpty();
         this.words = words == null ? new ArrayList<LyricWord>() : words;
     }
 

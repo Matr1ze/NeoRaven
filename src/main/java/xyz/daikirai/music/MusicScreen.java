@@ -1,6 +1,9 @@
 package xyz.daikirai.music;
 
 import net.minecraft.client.gui.GuiScreen;
+import xyz.daikirai.client.Profiles;
+import xyz.daikirai.client.UiLanguage;
+import xyz.daikirai.module.render.MusicLyricsModule;
 import xyz.daikirai.module.render.WatermarkModule;
 import xyz.daikirai.gui.onyx.hud.Island;
 import org.lwjgl.input.Mouse;
@@ -10,6 +13,7 @@ import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.gui.onyx.hud.HudPass;
 import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
+import xyz.daikirai.gui.onyx.render.ClickGuiBlur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Spring;
 import xyz.daikirai.gui.onyx.render.Typeface;
@@ -66,6 +70,7 @@ public final class MusicScreen extends GuiScreen {
     private static final String I_BACK = "\ue5c4";
     private static final String I_REFRESH = "\ue5d5";
     private static final String I_LYRICS = "\ue8d2";
+    private static final String I_FULLSCREEN = "\ue5d0";
     private static final String I_MUSIC = "\ue405";
     private static final String I_CHECK = "\ue5ca";
 
@@ -214,7 +219,8 @@ public final class MusicScreen extends GuiScreen {
             islandBounds = island.width() > 0.0F
                     ? new float[] {island.left(), island.top(), island.width(), island.height()}
                     : island.measure();
-            endpointMini = islandBounds[3] / islandBounds[2] > 0.3F && MusicIsland.hasTrack();
+            endpointMini = !WatermarkModule.countdownVisible()
+                    && islandBounds[3] / islandBounds[2] > 0.3F && MusicIsland.hasTrack();
             open.set(0.0F);
             open.to(1.0F, OPEN_MS, Ease.LINEAR);
             scrim.set(0.0F);
@@ -396,6 +402,13 @@ public final class MusicScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int rawMouseX, int rawMouseY, float partialTicks) {
+        if (ClickGuiBlur.finishClosing(this)) {
+            // The blur collapse owns the close in island-less mode; the island state still resets.
+            closeCommitted = true;
+            MusicIsland.returned();
+            WatermarkModule.island().returnFromMusic(returnMini);
+            return;
+        }
         tick();
         if (closing && open.isDone()) {
             closeCommitted = true;
@@ -411,13 +424,20 @@ public final class MusicScreen extends GuiScreen {
         ui.begin();
         try {
             drawBackdrop();
-            // Same rule as the ClickGUI: the HUD keeps rendering for the whole time the screen is
-            // open; the window simply draws over it.
-            HudPass.render(partialTicks);
-            drawMorph();
         } finally {
             ui.end();
         }
+        // Same rule as the ClickGUI: the HUD keeps rendering for the whole time the screen is
+        // open; the window simply draws over it.
+        HudPass.render(partialTicks);
+        ClickGuiBlur.draw(this, () -> {
+            ui.begin();
+            try {
+                drawMorph();
+            } finally {
+                ui.end();
+            }
+        });
     }
 
     // ------------------------------------------------------------------ //
@@ -437,6 +457,11 @@ public final class MusicScreen extends GuiScreen {
 
     /** 0 = the island endpoint, 1 = the full window; eased in both directions. */
     private float morph() {
+        // No island on screen means nothing to grow out of: the window is simply there and the
+        // blur transition wraps it (see ClickGuiBlur).
+        if (ClickGuiBlur.enabled(this)) {
+            return 1.0F;
+        }
         float progress = open.progress();
         float eased = (closing ? CLOSE_CURVE : OPEN_CURVE).get(Material.clamp(progress, 0.0F, 1.0F));
         return closing ? 1.0F - eased : eased;
@@ -544,7 +569,7 @@ public final class MusicScreen extends GuiScreen {
         if (!closing) {
             closingBounds = shellW > 0.0F ? new float[] {shellX, shellY, shellW, shellH} : islandBounds.clone();
             closing = true;
-            returnMini = MusicIsland.hasTrack();
+            returnMini = !WatermarkModule.countdownVisible() && MusicIsland.hasTrack();
             endpointMini = returnMini;
             // Prime the HUD endpoint now, then measure it: the morph must land on the exact rect
             // the island will occupy on the next HUD frame.
@@ -560,7 +585,7 @@ public final class MusicScreen extends GuiScreen {
     }
 
     private boolean interactive() {
-        return !closing && open.isDone();
+        return ClickGuiBlur.enabled(this) ? ClickGuiBlur.interactive(this) : !closing && open.isDone();
     }
 
     private void drawBackdrop() {
@@ -1138,6 +1163,19 @@ public final class MusicScreen extends GuiScreen {
                         manager.setLyricAnimation(value);
                     }
                 });
+        final MusicLyricsModule lyricsHud = MusicLyricsModule.instance;
+        if (lyricsHud != null) {
+            y = switchRow(current, "HUD 歌词", "在游戏画面上显示同步歌词。", y,
+                    lyricsHud.isEnabled(), value -> {
+                        if (value) lyricsHud.enable();
+                        else lyricsHud.disable();
+                        Profiles.markModified();
+                    });
+        }
+        if (WatermarkModule.musicDisplay != null) {
+            y = switchRow(current, "灵动岛歌词", "在灵动岛上显示当前歌词。", y,
+                    WatermarkModule.musicShowsLyric(), value -> WatermarkModule.musicDisplay.setValue(value ? 1 : 0));
+        }
         y = settingRowHeader(current, "3D 歌词", y);
         final MusicManager.Lyrics3DSettings l3 = m.lyrics3d;
         y = switchRow(current, "3D 歌词", "把当前歌词漂在世界里（歌词来自内置播放器）", y, l3.enabled,
@@ -1382,9 +1420,10 @@ public final class MusicScreen extends GuiScreen {
     }
 
     /** {@code m:ss} for the transport clock, with a zero state instead of dashes. */
-    private static String clock(long ms) {
+    static String clock(long ms) {
         long seconds = Math.max(0L, ms) / 1000L;
-        return String.format("%d:%02d", seconds / 60L, seconds % 60L);
+        long remainder = seconds % 60L;
+        return seconds / 60L + (remainder < 10L ? ":0" : ":") + remainder;
     }
 
     // ------------------------------------------------------------------ //
@@ -1485,6 +1524,22 @@ public final class MusicScreen extends GuiScreen {
         });
 
         float rightX = px + pw - 34.0F;
+        boolean fullscreenHovered = inside(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F);
+        ui.rounded(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F, 12.0F,
+                fullscreenHovered ? current.primary : current.secondaryContainer);
+        ui.icon(I_FULLSCREEN, rightX, buttonY, 21.0F,
+                fullscreenHovered ? current.onPrimary : current.onSecondaryContainer);
+        hits.add(new Hit(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F,
+                () -> mc.displayGuiScreen(new FullscreenLyricsScreen(this))));
+        if (fullscreenHovered) {
+            String label = UiLanguage.text("Fullscreen lyrics");
+            float labelW = ui.width(MusicTypeface.LABEL, label) + 18.0F;
+            float labelRight = rightX + 18.0F;
+            ui.rounded(labelRight - labelW, buttonY - 43.0F, labelW, 22.0F, 8.0F, current.inverseSurface);
+            ui.text(MusicTypeface.LABEL, label, labelRight - labelW / 2.0F, buttonY - 32.0F,
+                    current.inverseOnSurface, UI.ALIGN_CENTER);
+        }
+        rightX -= 46.0F;
         transportButton(current, I_LYRICS, rightX, buttonY, 30.0F, new Runnable() {
             @Override
             public void run() {

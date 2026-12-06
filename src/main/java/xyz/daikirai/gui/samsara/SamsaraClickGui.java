@@ -14,6 +14,7 @@ import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
+import xyz.daikirai.gui.onyx.render.ClickGuiBlur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
@@ -159,6 +160,11 @@ public final class SamsaraClickGui extends GuiScreen implements VisualPreview.Ow
         if (mc.currentScreen == this && search != null) search.updateCursorCounter();
     }
 
+    /** The panel is already visible beneath the closing modal. */
+    public void resumeAfterOverlay() {
+        if (openedAt != 0) attached = true;
+    }
+
     @Override
     public void onGuiClosed() {
         preview.close();
@@ -177,6 +183,7 @@ public final class SamsaraClickGui extends GuiScreen implements VisualPreview.Ow
 
     @Override
     public void drawScreen(int x, int y, float partialTicks) {
+        if (ClickGuiBlur.finishClosing(this)) return;
         long now = System.nanoTime();
         delta = lastFrame == 0 ? 16.0F : Math.min(50.0F, (now - lastFrame) / 1_000_000.0F);
         lastFrame = now;
@@ -185,16 +192,22 @@ public final class SamsaraClickGui extends GuiScreen implements VisualPreview.Ow
         boolean columnsLayout = launcher.samsaraLayout() == 0;
         boolean glass = launcher.samsaraGlass();
         if (columnsLayout || glass) Blur.prepare();
-        if (columnsLayout) drawScrim(scheme, 0.085F);
+        float visibility = ClickGuiBlur.visibility(this);
+        if (columnsLayout) drawScrim(scheme, 0.085F * visibility);
         HudPass.render(partialTicks);
-        if (!columnsLayout) drawScrim(scheme, glass ? 0.16F : 0.33F);
+        if (!columnsLayout) drawScrim(scheme, (glass ? 0.16F : 0.33F) * visibility);
         float elapsed = (now - openedAt) / 1_000_000.0F;
         updateLayout();
         unproject(x, y);
         Palette palette = palette(scheme);
+        float alpha = ClickGuiBlur.enabled(this) ? 1.0F : Math.min(1.0F, elapsed / 140.0F);
+        ClickGuiBlur.draw(this, () -> drawPanels(scheme, columnsLayout, glass, palette, alpha));
+    }
+
+    private void drawPanels(Scheme scheme, boolean columnsLayout, boolean glass, Palette palette, float alpha) {
         ui.begin();
         ui.push();
-        ui.alphaPush(Math.min(1.0F, elapsed / 140.0F));
+        ui.alphaPush(alpha);
         ui.scale(animationScale, width / 2.0F, height / 2.0F);
         ui.scale(scale, 0, 0);
         try {
@@ -262,7 +275,8 @@ public final class SamsaraClickGui extends GuiScreen implements VisualPreview.Ow
         logicalW = width / scale;
         logicalH = height / scale;
         double seconds = Math.max(0, (System.nanoTime() - openedAt) / 1_000_000_000.0);
-        animationScale = seconds >= 0.32 ? 1 : 1 + (float) (0.18 * Math.exp(-17 * seconds) * Math.cos(23 * seconds));
+        animationScale = ClickGuiBlur.enabled(this) || seconds >= 0.32 ? 1
+                : 1 + (float) (0.18 * Math.exp(-17 * seconds) * Math.cos(23 * seconds));
         visible.clear();
         List<Module> modules = new ArrayList<>(ModuleManager.modules);
         modules.sort(MODULE_ORDER);

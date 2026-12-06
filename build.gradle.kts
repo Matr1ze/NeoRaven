@@ -41,6 +41,7 @@ dependencies {
     embed(files("libs/jlayer.jar"))
     // ZXing core: the NetEase QR login code is generated client-side from the login URL.
     embed(files("libs/zxing-core-3.5.3.jar"))
+    embed("org.joml:joml:1.10.5")
     // Pinned Java 8 runtime: ViaVersion/Backwards 5.12.3, Rewind 4.2.0, Legacy 3.1.0,
     // AprilFools 4.2.4 and jvmdowngrader API 2.0.1. Rebuild: tools/build_via_runtime.py
     embed(files("libs/via-protocol-java8-26.3.jar"))

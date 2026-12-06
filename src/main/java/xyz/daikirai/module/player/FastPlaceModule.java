@@ -1,5 +1,6 @@
 package xyz.daikirai.module.player;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.util.PlayerUtils;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
@@ -96,15 +97,23 @@ public class FastPlaceModule extends Module {
         }
     }
 
+    private static final HudTransition COUNT_TRANSITION = new HudTransition();
+
     public static void renderCount() {
-        if (showBlockCount == null || !showBlockCount.enabled || countText == null || ScaffoldModule.countText != null
-                || SafeWalkModule.scaffoldActive) {
-            return;
-        }
+        boolean requested = ModuleManager.enabled("FastPlace") != null && (showBlockCount != null && showBlockCount.isToggled() && countText != null
+                && ScaffoldModule.countText == null && !SafeWalkModule.scaffoldActive);
+        COUNT_TRANSITION.render(requested, FastPlaceModule::drawCount);
+        if (!requested && COUNT_TRANSITION.reveal() <= 0.0F) countText = null;
+    }
+
+    private static void drawCount() {
+        if (countText == null) return;
         Minecraft mc = Minecraft.getMinecraft();
         long now = System.currentTimeMillis();
         int alpha;
-        if (active) {
+        if (ModuleManager.enabled("FastPlace") == null || !showBlockCount.isToggled()) {
+            alpha = 240;
+        } else if (active) {
             long l = now - fadeInStart;
             alpha = l < 125L ? (int) ((float) l / 125.0f * 240.0f) : 240;
         } else {

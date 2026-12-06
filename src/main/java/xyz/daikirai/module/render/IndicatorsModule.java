@@ -1,5 +1,6 @@
 package xyz.daikirai.module.render;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.util.PlayerUtils;
 import xyz.daikirai.client.BotCheck;
 import xyz.daikirai.client.Chat;
@@ -37,7 +38,6 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import org.lwjgl.opengl.GL11;
 
@@ -284,12 +284,18 @@ public class IndicatorsModule extends Module {
         return true;
     }
 
-    @SubscribeEvent
-    public void onRenderTick(TickEvent.RenderTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !Chat.inWorld()
-                || Overlay.screenOpen() && !WatermarkModule.replacesChestScreen()) {
-            return;
-        }
+    private final HudTransition transition = new HudTransition();
+
+    public static void renderHud(float partialTicks) {
+        Module module = ModuleManager.get("Indicators");
+        if (!(module instanceof IndicatorsModule) || !Chat.inWorld()
+                || Overlay.screenOpen() && !WatermarkModule.replacesChestScreen()) return;
+        IndicatorsModule hud = (IndicatorsModule) module;
+        hud.transition.render(hud.isEnabled() && !hud.tracked.isEmpty(), () -> hud.drawIndicators(partialTicks));
+        if (!hud.isEnabled() && hud.transition.reveal() <= 0.0F) hud.tracked.clear();
+    }
+
+    private void drawIndicators(float partialTicks) {
         ClickGuiModule.sync();
         if (Theme.hudDispersion() && !this.tracked.isEmpty()) {
             Blur.prepare();
@@ -309,14 +315,10 @@ public class IndicatorsModule extends Module {
                 kind = Kind.Fireball;
             }
             if (kind == null) continue;
-            this.render(entity, kind, e.renderTickTime);
+            this.render(entity, kind, partialTicks);
         }
     }
 
-    @Override
-    public void onDisable() {
-        this.tracked.clear();
-    }
 
     @Override
     public void onUpdate() {

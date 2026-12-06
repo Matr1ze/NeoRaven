@@ -5,6 +5,7 @@ import xyz.daikirai.event.MotionEvent;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
+import xyz.daikirai.module.player.InvManager2Module;
 import xyz.daikirai.module.player.InvManagerModule;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.SliderSetting;
@@ -24,7 +25,6 @@ import net.minecraft.client.gui.inventory.GuiFurnace;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
-import net.minecraft.inventory.ContainerChest;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C0DPacketCloseWindow;
 import net.minecraft.network.play.client.C0EPacketClickWindow;
@@ -33,10 +33,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.Display;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -81,7 +78,6 @@ public class InvMoveModule extends Module {
     private static C0DPacketCloseWindow ownClose;
     private static boolean closed;
     private static final float[] screenRotation = {0.0f, 100.0f};
-    private static boolean mouseLook;
     private static List<KeyBinding> keys;
 
     public InvMoveModule(int key) {
@@ -91,6 +87,23 @@ public class InvMoveModule extends Module {
 
     private static Minecraft mc() {
         return Minecraft.getMinecraft();
+    }
+
+    /**
+     * "Only with inventory manager": either manager counts. The Myau port answers for itself; the
+     * OpenB4 manager counts as soon as one of its four action delays is set, because that is
+     * exactly when it starts clicking slots.
+     */
+    private static boolean inventoryManagerActs() {
+        if (InvManager2Module.handlesInventory()) {
+            return true;
+        }
+        if (ModuleManager.enabled("InvManager") == null) {
+            return false;
+        }
+        return InvManagerModule.autoArmor != null
+                && (InvManagerModule.autoArmor.isNotDefault() || InvManagerModule.autoSort.isNotDefault()
+                || InvManagerModule.chestStealer.isNotDefault() || InvManagerModule.inventoryCleaner.isNotDefault());
     }
 
     private static List<KeyBinding> keys() {
@@ -223,27 +236,6 @@ public class InvMoveModule extends Module {
         return true;
     }
 
-    @SubscribeEvent
-    public void onRenderTick(TickEvent.RenderTickEvent e) {
-        Minecraft mc = mc();
-        if (e.phase != TickEvent.Phase.END || !mouseLook) {
-            return;
-        }
-        if (Display.isActive()) {
-            int x = Mouse.getX();
-            int y = Mouse.getY();
-            int cx = mc.displayWidth / 2;
-            int cy = mc.displayHeight / 2;
-            int dx = x - cx;
-            int dy = y - cy;
-            double d = (double) mc.gameSettings.mouseSensitivity * 0.6 + 0.2;
-            double d2 = d * d * d * 1.2;
-            mc.thePlayer.rotationYaw = (float) ((double) mc.thePlayer.rotationYaw + (double) dx * d2);
-            mc.thePlayer.rotationPitch = (float) ((double) mc.thePlayer.rotationPitch - (double) dy * d2);
-            Mouse.setCursorPosition(cx, cy);
-        }
-    }
-
     @Override
     public String getInfo() {
         if (inventory != Inventory.Disabled) {
@@ -320,7 +312,6 @@ public class InvMoveModule extends Module {
             blinking = false;
             PacketQueue.close();
         }
-        mouseLook = false;
         sendClose = false;
         closed = false;
         clickedThisTick = false;
@@ -403,7 +394,6 @@ public class InvMoveModule extends Module {
             e.yaw = RotationManager.lastYaw;
             e.pitch = RotationManager.lastPitch;
         }
-        mouseLook = false;
         if (mc.currentScreen == null || mc.currentScreen instanceof GuiChat || Overlay.ownScreen()) {
             return;
         }
@@ -413,7 +403,7 @@ public class InvMoveModule extends Module {
         if (!allowSpeedPotion.isToggled() && PlayerUtils.speedLevel() > 0) {
             return;
         }
-        if (onlyWithInventoryManager.isToggled() && (ModuleManager.enabled("InvManager") == null || InvManagerModule.pausedInLobby())) {
+        if (onlyWithInventoryManager.isToggled() && (!inInventory() || !inventoryManagerActs())) {
             return;
         }
         boolean container = true;
@@ -421,15 +411,8 @@ public class InvMoveModule extends Module {
             if (inventory == Inventory.Disabled) {
                 return;
             }
-            if (onlyWithInventoryManager.isToggled() && !InvManagerModule.autoArmor.isNotDefault() && !InvManagerModule.autoSort.isNotDefault()
-                    && !InvManagerModule.inventoryCleaner.isNotDefault()) {
-                return;
-            }
         } else if (inChestLike()) {
             if (chest == Chest.Disabled) {
-                return;
-            }
-            if (onlyWithInventoryManager.isToggled() && !InvManagerModule.chestStealer.isNotDefault()) {
                 return;
             }
             if (chest == Chest.Blink && !blinking) {
@@ -467,10 +450,6 @@ public class InvMoveModule extends Module {
         }
         if (allowRotating.isToggled()) {
             arrowRotate();
-            if (ModuleManager.enabled("InvManager") != null && inChest() && InvManagerModule.chestStealer.isNotDefault() && InvManagerModule.closeChest.isToggled()
-                    && (InvManagerModule.stealFromCustomChests.isToggled() || ((ContainerChest) mc.thePlayer.openContainer).getLowerChestInventory().getName().contains("Chest"))) {
-                mouseLook = true;
-            }
         }
     }
 

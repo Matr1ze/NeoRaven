@@ -108,6 +108,11 @@ public final class CoverCache {
         return null;
     }
 
+    /** Already downloaded bytes for the fullscreen art filter. Called on the render thread. */
+    static byte[] encodedCover(String url) {
+        return BYTES.get(url);
+    }
+
     /** Uploads decoded images; call once per frame from the render thread before drawing. */
     public static void tick() {
         if (PENDING.isEmpty()) {

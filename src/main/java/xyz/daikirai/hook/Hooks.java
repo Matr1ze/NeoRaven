@@ -663,6 +663,11 @@ public final class Hooks {
                 return false;
             }
         } else if (packet instanceof C16PacketClientStatus || packet instanceof C0DPacketCloseWindow || packet instanceof C0EPacketClickWindow) {
+            // Myau's WindowClickEvent: the inventory manager restarts its click cooldown on every
+            // container click, including the player's own. Runs before InvMove can cancel the packet.
+            if (packet instanceof C0EPacketClickWindow && (m = on("InvManager")) != null) {
+                m.onSendPacket(packet);
+            }
             if ((m = on("InvMove")) != null && !m.onSendPacket(packet)) {
                 return false;
             }

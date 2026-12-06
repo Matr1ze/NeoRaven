@@ -90,6 +90,11 @@ public class MixinEntityRenderer {
         ZoomModule.tickStatic();
     }
 
+    @Inject(method = "setupOverlayRendering", at = @At("RETURN"))
+    private void clickgui$hudViewTransform(CallbackInfo ci) {
+        xyz.daikirai.gui.onyx.hud.HudViewMotion.afterOverlaySetup();
+    }
+
     @Inject(method = "getFOVModifier", at = @At("RETURN"), cancellable = true)
     private void clickgui$zoomFov(float partialTicks, boolean useFOVSetting, CallbackInfoReturnable<Float> cir) {
         // Only the world camera zooms: the hand pass asks for the FOV with useFOVSetting = false.

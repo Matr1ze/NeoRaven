@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.gui.onyx.render.ClickGuiBlur;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.CommandLineModule;
 import xyz.daikirai.module.ClickGuiModule;
@@ -90,12 +91,11 @@ public class ClickGui extends GuiScreen implements VisualPreview.Owner {
 
     @Override
     public void drawScreen(int x, int y, float p) {
+        if (ClickGuiBlur.finishClosing(this)) return;
         int bg;
-        Module hud = ModuleManager.get("HUD");
-        if (hud != null && hud.isEnabled()) {
-            xyz.daikirai.module.HudModule.render();
-        }
+        xyz.daikirai.module.HudModule.renderHud();
         int alpha = (int) (this.backgroundAnimation.getValue(0.0f, 0.75f, 2) * 255.0f);
+        alpha = Math.round(alpha * ClickGuiBlur.visibility(this));
         if (ClickGuiModule.darkBackground.isToggled()) {
             bg = 0x101010 | alpha << 24;
             drawRect(0, 0, this.width, this.height, bg);
@@ -105,6 +105,10 @@ public class ClickGui extends GuiScreen implements VisualPreview.Owner {
             Gui.drawRect(0, 0, RenderUtils.scaledWidth, RenderUtils.scaledHeight, -1);
             Blur.get().render(2, ClickGuiModule.blurStrength * ((float) alpha / 191.0f));
         }
+        ClickGuiBlur.draw(this, () -> drawPanels(x, y, p));
+    }
+
+    private void drawPanels(int x, int y, float p) {
         if (!ClickGuiModule.hideWatermark.isToggled()) {
             this.drawTitle((float) this.width / 2.0f, (float) this.height / 4.0f);
         }

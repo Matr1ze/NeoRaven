@@ -2,12 +2,15 @@ package xyz.daikirai.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.network.play.server.S04PacketEntityEquipment;
+import net.minecraft.network.play.server.S1CPacketEntityMetadata;
 import net.minecraft.network.play.server.S30PacketWindowItems;
 import net.minecraft.network.play.server.S2FPacketSetSlot;
 import net.minecraft.network.play.server.S32PacketConfirmTransaction;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xyz.daikirai.client.BlockRateTracker;
 import xyz.daikirai.module.player.ChestAuraModule;
 import xyz.daikirai.module.player.ChestStealerModule;
 
@@ -29,5 +32,15 @@ public abstract class MixinNetHandlerPlayClient {
     @Inject(method = "handleConfirmTransaction", at = @At("RETURN"), require = 1)
     private void onyx$chestConfirmation(S32PacketConfirmTransaction packet, CallbackInfo ci) {
         ChestStealerModule.confirmationReceived(packet.getWindowId());
+    }
+
+    @Inject(method = "handleEntityMetadata", at = @At("RETURN"), require = 1)
+    private void onyx$blockRateMetadata(S1CPacketEntityMetadata packet, CallbackInfo ci) {
+        BlockRateTracker.metadataReceived(packet);
+    }
+
+    @Inject(method = "handleEntityEquipment", at = @At("RETURN"), require = 1)
+    private void onyx$blockRateEquipment(S04PacketEntityEquipment packet, CallbackInfo ci) {
+        BlockRateTracker.equipmentReceived(packet.getEntityID());
     }
 }

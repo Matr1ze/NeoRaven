@@ -11,6 +11,7 @@ import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.WatermarkModule;
 
@@ -46,10 +47,15 @@ public final class InfoBar {
     private float lastWidth;
     private float lastHeight;
 
+    private final HudTransition transition = new HudTransition();
+
     public void render(WatermarkModule module) {
+        if (module != null) transition.render(module.isEnabled() && module.infoPanel(), () -> drawHud(module));
+    }
+
+    private void drawHud(WatermarkModule module) {
         float delta = tick();
-        boolean active = module != null && module.isEnabled() && module.infoPanel();
-        visible.to(active ? 1.0F : 0.0F, active ? 200.0F : 160.0F, Ease.EMPHASIZED_DECELERATE);
+        visible.to(1.0F, 200.0F, Ease.EMPHASIZED_DECELERATE);
         visible.update(delta);
         float fade = visible.value();
         if (fade <= 0.01F) {
@@ -102,7 +108,8 @@ public final class InfoBar {
             float radius = HEIGHT / 2.0F;
             ui.shadow(lastX, lastY, width, HEIGHT, radius, 2);
             int surface = scheme.surfaceContainerHigh;
-            if (!(frosted && ui.hudDispersion(lastX, lastY, width, HEIGHT, radius, surface))) {
+            if (!(frosted && (ui.hudRainGlass(lastX, lastY, width, HEIGHT, radius, surface, FROST_COVERAGE)
+                    || ui.hudDispersion(lastX, lastY, width, HEIGHT, radius, surface)))) {
                 int backing = Material.withAlpha(surface, frosted ? 0.90F : 0.97F);
                 ui.hudFrostOverBacking(lastX, lastY, width, HEIGHT, radius, surface, backing, frosted, FROST_COVERAGE);
             }

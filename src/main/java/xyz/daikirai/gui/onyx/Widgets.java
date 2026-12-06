@@ -94,18 +94,32 @@ public final class Widgets {
      */
     public static void menu(UI ui, Scheme scheme, float x, float y, float width, String[] options, int selected,
                             int hovered, float progress, float maxHeight, float scroll) {
+        menu(ui, scheme, x, y, width, options, selected, hovered, progress, maxHeight, scroll, 0, 1);
+    }
+
+    /** Shows a moving band of the menu without changing its layout or scroll position. */
+    static void menu(UI ui, Scheme scheme, float x, float y, float width, String[] options, int selected,
+                     int hovered, float progress, float maxHeight, float scroll, float top, float bottom) {
         float rowHeight = MENU_ROW_HEIGHT;
-        float full = menuFullHeight(options.length);
-        float height = Math.min(full, maxHeight);
-        ui.alphaPush(progress);
+        float height = Math.min(menuFullHeight(options.length), maxHeight);
+        float visibleHeight = height * (bottom - top);
+        if (visibleHeight <= 0.0F) return;
+
+        float clipTop = y + height * top;
+        float clipBottom = y + height * bottom;
+        ui.alphaPush(progress * Material.clamp(visibleHeight / 24.0F, 0, 1));
+        ui.scissorPush(x, clipTop, width, visibleHeight);
         ui.shadow(x, y, width, height, 8.0F, 2);
         ui.rounded(x, y, width, height, 8.0F, scheme.surfaceContainerHigh);
-        ui.scissorPush(x, y, width, height);
         for (int i = 0; i < options.length; i++) {
             float rowY = y + MENU_PADDING + i * rowHeight - scroll;
-            if (rowY + rowHeight < y - 1.0F || rowY > y + height + 1.0F) {
+            if (rowY + rowHeight < clipTop || rowY > clipBottom) {
                 continue;
             }
+            float center = rowY + rowHeight / 2.0F;
+            float fadeIn = bottom < 1 ? Material.clamp((clipBottom - center) / 14.0F, 0, 1) : 1;
+            float fadeOut = top > 0 ? Material.clamp((center - clipTop) / 14.0F, 0, 1) : 1;
+            ui.alphaPush(Math.min(fadeIn, fadeOut));
             if (i == hovered) {
                 ui.rounded(x + 4.0F, rowY, width - 8.0F, rowHeight, 6.0F,
                         Material.withAlpha(scheme.onSurface, 0.08F));
@@ -113,8 +127,9 @@ public final class Widgets {
             int color = i == selected ? scheme.primary : scheme.onSurface;
             ui.text(Typeface.BODY_MEDIUM, xyz.daikirai.client.UiLanguage.text(options[i]), x + 12.0F, rowY + rowHeight / 2.0F, color, UI.ALIGN_LEFT);
             if (i == selected) {
-                ui.icon(Icons.CHECK, x + width - 18.0F, rowY + rowHeight / 2.0F, 14.0F, scheme.primary);
+                ui.icon(Icons.CHECK, x + width - 18.0F, center, 14.0F, scheme.primary);
             }
+            ui.alphaPop();
         }
         ui.scissorPop();
         ui.alphaPop();

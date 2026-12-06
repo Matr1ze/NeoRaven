@@ -1,8 +1,8 @@
 package xyz.daikirai.module.minigames;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.client.Chat;
 import xyz.daikirai.client.Hypixel;
-import xyz.daikirai.client.Overlay;
 import xyz.daikirai.gui.BridgeInfoEditor;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
@@ -20,7 +20,6 @@ import net.minecraft.util.BlockPos;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 public class BridgeInfoModule extends Module {
     public static final int COLOR = -16725816;
@@ -70,15 +69,18 @@ public class BridgeInfoModule extends Module {
         return false;
     }
 
-    @SubscribeEvent
-    public void onRenderTick(TickEvent.RenderTickEvent e) {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (e.phase == TickEvent.Phase.END && Overlay.canRender() && this.inBridge()) {
-            mc.fontRendererObj.drawString(ENEMY + this.enemy, (float) posX, (float) posY, COLOR, true);
-            mc.fontRendererObj.drawString(DISTANCE + this.distance, (float) posX, (float) (posY + 11), COLOR, true);
-            mc.fontRendererObj.drawString(ENEMY_DISTANCE + this.enemyDistance, (float) posX, (float) (posY + 22), COLOR, true);
-            mc.fontRendererObj.drawString(BLOCKS + this.blocks, (float) posX, (float) (posY + 33), COLOR, true);
-        }
+    private final HudTransition infoTransition = new HudTransition();
+
+    public static void renderHud() {
+        BridgeInfoModule module = (BridgeInfoModule) ModuleManager.get("Bridge Info");
+        if (module != null) module.infoTransition.render(module.isEnabled() && module.inBridge(), module::drawInfo);
+    }
+
+    private void drawInfo() {
+        mc.fontRendererObj.drawString(ENEMY + enemy, (float) posX, (float) posY, COLOR, true);
+        mc.fontRendererObj.drawString(DISTANCE + distance, (float) posX, (float) (posY + 11), COLOR, true);
+        mc.fontRendererObj.drawString(ENEMY_DISTANCE + enemyDistance, (float) posX, (float) (posY + 22), COLOR, true);
+        mc.fontRendererObj.drawString(BLOCKS + blocks, (float) posX, (float) (posY + 33), COLOR, true);
     }
 
     @SubscribeEvent

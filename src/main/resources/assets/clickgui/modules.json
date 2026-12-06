@@ -1,5 +1,27 @@
 [
   {
+    "name": "Block Rate",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
+    "name": "Music Lyrics",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "cls": "R213",
     "name": "AutoBlock",
     "category": "combat",
@@ -4125,6 +4147,18 @@
     ]
   },
   {
+    "cls": "R620",
+    "name": "InvManager2",
+    "category": "player",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": true,
+    "failed": null,
+    "settings": []
+  },
+  {
     "cls": "R619",
     "name": "ChestStealer",
     "category": "player",
@@ -4300,289 +4334,6 @@
           "STRICT",
           "NONE"
         ],
-        "labels": null
-      }
-    ]
-  },
-  {
-    "cls": "R620",
-    "name": "InvManager2",
-    "category": "player",
-    "enabled": false,
-    "noToggle": false,
-    "hidden": false,
-    "key": 0,
-    "lite": true,
-    "failed": null,
-    "settings": [
-      {
-        "t": "desc",
-        "name": "Expo InvManager: better armor on, trash out, best items into their hotbar slots."
-      },
-      {
-        "t": "toggle",
-        "name": "Auto armor",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Throw trash",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Auto close",
-        "value": false
-      },
-      {
-        "t": "toggle",
-        "name": "Only sort once",
-        "value": false
-      },
-      {
-        "t": "toggle",
-        "name": "Only items configured are trash",
-        "value": false
-      },
-      {
-        "t": "toggle",
-        "name": "Projectiles is trash",
-        "value": false
-      },
-      {
-        "t": "toggle",
-        "name": "Normal food is trash",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Bow is trash",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Potion is trash",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Tools are trash",
-        "value": true
-      },
-      {
-        "t": "slider",
-        "name": "Sword slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 1.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Projectiles slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 3.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Block slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 2.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Food slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 9.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Bow slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 4.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Pickaxe slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 5.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Axe slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 6.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Shovel slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 7.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Potion slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 8.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Fireball slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 0.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Ender pearl slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 0.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Shears slot",
-        "prefix": "",
-        "suffix": "",
-        "value": 0.0,
-        "min": 0.0,
-        "max": 9.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Max block slots",
-        "prefix": "",
-        "suffix": "",
-        "value": 10.0,
-        "min": 1.0,
-        "max": 36.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Max arrow slots",
-        "prefix": "",
-        "suffix": "",
-        "value": 10.0,
-        "min": 1.0,
-        "max": 36.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Max trash throws",
-        "prefix": "",
-        "suffix": "",
-        "value": 36.0,
-        "min": 1.0,
-        "max": 36.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Start delay",
-        "prefix": "",
-        "suffix": "ms",
-        "value": 50.0,
-        "min": 0.0,
-        "max": 1000.0,
-        "step": 10.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Min delay",
-        "prefix": "",
-        "suffix": "ms",
-        "value": 50.0,
-        "min": 0.0,
-        "max": 1000.0,
-        "step": 10.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Max delay",
-        "prefix": "",
-        "suffix": "ms",
-        "value": 50.0,
-        "min": 0.0,
-        "max": 1000.0,
-        "step": 10.0,
-        "options": null,
         "labels": null
       }
     ]
@@ -5022,6 +4773,64 @@
         "t": "toggle",
         "name": "Show block count",
         "value": true
+      },
+      {
+        "t": "mode",
+        "name": "Block count style",
+        "prefix": "",
+        "suffix": "",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "options": [
+          "Classic",
+          "SoftBurst"
+        ],
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Block HUD scale",
+        "prefix": "",
+        "suffix": "x",
+        "value": 1.0,
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.05,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "color",
+        "name": "Block HUD color",
+        "value": -1
+      },
+      {
+        "t": "slider",
+        "name": "Position X",
+        "prefix": "",
+        "suffix": "%",
+        "value": 50.0,
+        "min": 0.0,
+        "max": 100.0,
+        "step": 0.1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Position Y",
+        "prefix": "",
+        "suffix": "%",
+        "value": -1.0,
+        "min": -1.0,
+        "max": 100.0,
+        "step": 0.1,
+        "options": null,
+        "labels": {
+          "-1": "Auto"
+        }
       },
       {
         "t": "toggle",
@@ -6730,6 +6539,100 @@
     ]
   },
   {
+    "cls": "R620",
+    "name": "Health Hearts",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": true,
+    "failed": null,
+    "settings": [
+      {
+        "t": "mode",
+        "name": "Style",
+        "prefix": "",
+        "suffix": "",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "options": [
+          "Material",
+          "Vanilla"
+        ],
+        "labels": null
+      },
+      {
+        "t": "color",
+        "name": "Heart color",
+        "value": -9671772
+      },
+      {
+        "t": "slider",
+        "name": "Scale",
+        "prefix": "",
+        "suffix": "x",
+        "value": 1.6,
+        "min": 0.5,
+        "max": 3.0,
+        "step": 0.05,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Position X",
+        "prefix": "",
+        "suffix": "%",
+        "value": 50.0,
+        "min": 0.0,
+        "max": 100.0,
+        "step": 0.01,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Position Y",
+        "prefix": "",
+        "suffix": "%",
+        "value": 50.0,
+        "min": 0.0,
+        "max": 100.0,
+        "step": 0.01,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "toggle",
+        "name": "Absorption",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Backdrop",
+        "value": false
+      },
+      {
+        "t": "toggle",
+        "name": "Frosted glass",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Low health pulse",
+        "value": true
+      },
+      {
+        "t": "button",
+        "name": "Edit position",
+        "value": false
+      }
+    ]
+  },
+  {
     "cls": "R613",
     "name": "PotionHUD",
     "category": "render",
@@ -6740,6 +6643,26 @@
     "lite": true,
     "failed": null,
     "settings": [
+      {
+        "t": "mode",
+        "name": "Style",
+        "prefix": "",
+        "suffix": "",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "options": [
+          "Classic",
+          "LiquidWave"
+        ],
+        "labels": null
+      },
+      {
+        "t": "color",
+        "name": "Wave color",
+        "value": -9532733
+      },
       {
         "t": "slider",
         "name": "Scale",
@@ -8519,6 +8442,43 @@
     ]
   },
   {
+    "cls": "game-console",
+    "name": "Game Console",
+    "category": "client",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 41,
+    "lite": false,
+    "failed": null,
+    "settings": [
+      {
+        "t": "mode",
+        "name": "Console window",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "options": [
+          "Island",
+          "Floating"
+        ]
+      }
+    ]
+  },
+  {
+    "cls": "countdown",
+    "name": "Countdown",
+    "category": "client",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "cls": "R247",
     "name": "Settings",
     "category": "client",
@@ -8865,6 +8825,52 @@
           "Classic",
           "Samsara"
         ],
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Transition duration",
+        "prefix": "",
+        "suffix": " ms",
+        "value": 320,
+        "min": 0,
+        "max": 1200,
+        "step": 10,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "toggle",
+        "name": "View motion",
+        "value": false
+      },
+      {
+        "t": "slider",
+        "name": "Motion amount",
+        "prefix": "",
+        "suffix": "x",
+        "value": 0.45,
+        "min": 0.1,
+        "max": 1.5,
+        "step": 0.05,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "toggle",
+        "name": "3D HUD",
+        "value": false
+      },
+      {
+        "t": "slider",
+        "name": "3D tilt",
+        "prefix": "",
+        "suffix": "°",
+        "value": 7.0,
+        "min": 2.0,
+        "max": 14.0,
+        "step": 0.5,
+        "options": null,
         "labels": null
       },
       {
@@ -9219,6 +9225,11 @@
       },
       {
         "t": "toggle",
+        "name": "Show island",
+        "value": true
+      },
+      {
+        "t": "toggle",
         "name": "Module toggles",
         "value": true
       },
@@ -9521,6 +9532,26 @@
     "failed": null,
     "settings": [
       {
+        "t": "mode",
+        "name": "Style",
+        "prefix": "",
+        "suffix": "",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "options": [
+          "Classic",
+          "LiquidWave"
+        ],
+        "labels": null
+      },
+      {
+        "t": "color",
+        "name": "Wave color",
+        "value": -9532733
+      },
+      {
         "t": "slider",
         "name": "Scale",
         "prefix": "",
@@ -9716,7 +9747,7 @@
         "name": "Style",
         "prefix": "",
         "suffix": "",
-        "value": 0.0,
+        "value": 1.0,
         "min": 0.0,
         "max": 1.0,
         "step": 1.0,
@@ -10284,6 +10315,18 @@
   {
     "cls": "R611",
     "name": "Wings",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
+    "cls": "WeaponModel",
+    "name": "WeaponModel",
     "category": "render",
     "enabled": false,
     "noToggle": false,
@@ -11177,6 +11220,39 @@
         "step": 0.05
       }
     ]
+  },
+  {
+    "name": "Rain Glass",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
+    "name": "Projectile Effects",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
+    "name": "Haze Filter",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
   },
   {
     "name": "Rain Reflections",

@@ -3,7 +3,6 @@ package xyz.daikirai.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.client.Minecraft;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -63,18 +62,11 @@ public final class UiLanguage {
         save();
     }
 
-    /** Load before constructing the GUI; older installs inherit their game language. */
+    /** Load the client preference before constructing any screens. */
     public static void load() {
+        current = Language.ENGLISH;
         File file = file();
-        if (!file.isFile()) {
-            String gameLanguage = Minecraft.getMinecraft().gameSettings.language;
-            current = gameLanguage != null && gameLanguage.startsWith("zh")
-                    ? Language.CHINESE : Language.ENGLISH;
-            if (!new File(ClientConfig.DIR, "ui-font.txt").isFile()) {
-                FontPreference.select(isChinese() ? FontPreference.Face.MISANS : FontPreference.Face.AUTO);
-            }
-            return;
-        }
+        if (!file.isFile()) return;
         try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             String line;
             while ((line = reader.readLine()) != null) {
