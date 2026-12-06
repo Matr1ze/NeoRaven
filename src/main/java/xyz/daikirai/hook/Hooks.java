@@ -718,6 +718,8 @@ public final class Hooks {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onReceive(Packet packet, INetHandler handler) {
+        Module warp = on("Warp Transition");
+        if (warp != null && !warp.onReceivePacket(packet, handler)) return; // holds packets during the transition
         PacketUtils.trackReceived(packet);
         Module m;
         if ((m = any("Latency Alerts")) != null) m.onPacketReceivedAlways();
@@ -738,7 +740,6 @@ public final class Hooks {
         }
         if (packet instanceof S08PacketPlayerPosLook && mc.thePlayer != null) {
             PacketUtils.lastPosLook = System.currentTimeMillis();
-            if ((m = on("Warp Transition")) != null && !m.onReceivePacket(packet, handler)) return;
         }
         if (packet instanceof S08PacketPlayerPosLook && (m = on("Flag Detector")) != null) {
             m.onReceivePacket(packet, handler);
