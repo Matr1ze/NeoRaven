@@ -2,6 +2,7 @@
   "required": true,
   "package": "xyz.daikirai.mixin",
   "refmap": "clickgui.refmap.json",
+  "plugin": "xyz.daikirai.via.OptifineMixinPlugin",
   "minVersion": "0.6",
   "compatibilityLevel": "JAVA_8",
   "client": [
@@ -69,6 +70,7 @@
     "via.client.MinecraftRightClickDelayAccessor",
     "via.client.MinecraftTimerAccessor",
     "via.client.MixinBlockModelRendererModernVia",
+    "via.client.MixinBlockModelRendererOptifineVia",
     "via.client.MixinBlockRendererDispatcherModernVia",
     "via.client.MixinChunkRenderWorkerModernVia",
     "via.client.MixinEntityPlayerItemUseVia",
@@ -104,6 +106,7 @@
     "via.client.MixinPlayerControllerMPSwordVia",
     "via.client.MixinPlayerControllerMPVia",
     "via.client.MixinRenderChunkModernVia",
+    "via.client.MixinRenderChunkOptifineVia",
     "via.client.MixinRenderGlobalModernSelectionVia",
     "via.client.MixinRenderItemCooldownVia",
     "via.client.MixinRenderItemModernVia",

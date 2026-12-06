@@ -24,6 +24,7 @@ loom-cache/
 .settings/
 .project
 .classpath
+bin/
 
 # Java
 *.class
@@ -44,3 +45,6 @@ desktop.ini
 # Local migration and regression-check outputs
 /work/
 /scratch/
+
+# Mixin runtime output
+.mixin.out/

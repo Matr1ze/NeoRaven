@@ -718,6 +718,8 @@ public final class Hooks {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onReceive(Packet packet, INetHandler handler) {
+        Module warp = on("Warp Transition");
+        if (warp != null && !warp.onReceivePacket(packet, handler)) return; // holds packets during the transition
         PacketUtils.trackReceived(packet);
         Module m;
         if ((m = any("Latency Alerts")) != null) m.onPacketReceivedAlways();

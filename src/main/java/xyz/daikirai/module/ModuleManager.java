@@ -289,6 +289,7 @@ public final class ModuleManager {
             case "Fog Blur": return new xyz.daikirai.module.render.FogBlurModule(key);
             case "Projectile Effects": return new xyz.daikirai.module.render.ProjectileEffectsModule(key);
             case "Haze Filter": return new xyz.daikirai.module.render.HazeFilterModule(key);
+            case "Warp Transition": return new xyz.daikirai.module.render.WarpTransitionModule(key);
             case "Floating Fog": return new xyz.daikirai.module.render.FloatingFogModule(key);
             case RainReflectionsModule.NAME: return new RainReflectionsModule(key);
             case xyz.daikirai.module.render.RainGlassModule.NAME: return new xyz.daikirai.module.render.RainGlassModule(key);
