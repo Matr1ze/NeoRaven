@@ -2,11 +2,15 @@ package xyz.daikirai.module.render;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.client.entity.EntityOtherPlayerMP;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiGameOver;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.INetHandler;
@@ -17,7 +21,10 @@ import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S40PacketDisconnect;
 import net.minecraft.network.play.server.S46PacketSetCompressionLevel;
-import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.world.ChunkCoordIntPair;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -28,20 +35,20 @@ import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.render.WarpRenderer;
 
 /**
- * Teleport transition triggered by a world change (S07) or a far server-forced move (S08).
+ * Teleport transition triggered by a world change (S01/S07) or a far server-forced move (S08).
  *
- * <p>The teleport itself is never delayed: packets are held only until the next world frame, which
- * is captured (colour, depth, camera) as the departure world, then replayed at once. The inward
- * sweep plays over that frame, re-aimed every frame with the player's current view direction so the
- * camera can still turn. After black, the new world is revealed from the player's feet outward:
- * black beyond a glowing front, wireframe just behind it, the real scene further behind.</p>
+ * <p>The teleport itself is never delayed: packets are held for about one tick, then replayed. During
+ * the inward sweep every render frame is drawn from the departure point: the real player is pinned
+ * there for the frame only (and, after a world switch, the departure world is swapped in for the frame),
+ * then everything is put back. No camera entity is created and the render view entity never changes.
+ * After black, the new world is revealed from the player's feet outward.</p>
  */
 public final class WarpTransitionModule extends VisualModule {
     private static final int IDLE = 0, CAPTURE = 1, SWEEP = 2, BLACK = 3, REVEAL = 4;
 
     /** Minimum displacement (blocks) for an S08 to count as a teleport, not a rubber-band. */
     private static final double TELEPORT_THRESHOLD = 8.0;
-    /** Longest time to stay black waiting for the new world / position to be ready. */
+    /** Same-world warps: longest time to stay black waiting for the position. Cross-world waits for the new world. */
     private static final double BLACK_TIMEOUT = 3.0;
     /** Quiet period after a transition during which nothing can trigger a new one. */
     private static final double COOLDOWN = 2.0;
@@ -56,14 +63,14 @@ public final class WarpTransitionModule extends VisualModule {
     /** Nothing triggers this long after a death respawn (the respawn S07 and its S08). */
     private static final double RESPAWN_QUIET = 3.0;
 
-    public final SliderSetting sweepTime  = slider("Sweep time",  5.0, 0.5, 8.0, 0.1, " s");
-    public final SliderSetting expandTime = slider("Expand time", 5.0, 0.5, 8.0, 0.1, " s");
+    public final SliderSetting sweepTime  = slider("Sweep time",  0.25, 0.2, 8.0, 0.05, " s");
+    public final SliderSetting expandTime = slider("Expand time", 0.25, 0.2, 8.0, 0.05, " s");
 
     /** Shader inputs written here on the render thread, consumed by WarpRenderer on the same thread. */
     public float radius, sceneMix = 1.0F, fade;
     /** Far edge of the active scan, blocks; the sky sits one band past it. */
     public float far;
-    /** 1 = inward sweep over the captured departure frame; 0 = outward reveal of the new world. */
+    /** 1 = inward sweep over the departure world; 0 = outward reveal of the new world. */
     public int mode;
     public double centerX, centerY, centerZ;
 
@@ -77,16 +84,62 @@ public final class WarpTransitionModule extends VisualModule {
     private volatile boolean releasePending;
     /** Weak, so a departed world is never kept alive by the transition. */
     private volatile WeakReference<Object> fromWorld = NONE, fromPlayer = NONE;
-    /** Distance of the farthest terrain in the captured departure frame: where the sweep starts. */
+    /** Distance of the farthest loaded terrain around the departure point: where the sweep starts. */
     private volatile float sweepFar;
-    /** Same-world warp: the sweep renders the live old world from a camera left at the departure point. */
+    /** Same-world warp: the sweep renders the live old world from the departure point. */
     private volatile boolean liveSweep;
-    private EntityOtherPlayerMP camera;
-    private boolean wasInvisible;
     private volatile long pearlTime, quietUntil;
     private int pearlCount = -1;
 
-    /** Packets held between the trigger and the capture (about one frame). Guarded by lock. */
+    /**
+     * Cross-world: the departure WorldClient is kept and the renderer stays on it (with its already
+     * compiled meshes) while the client moves on to the new world. Strong references only between the
+     * trigger and the end of the sweep.
+     */
+    private volatile boolean fakeSweep;
+    private volatile WorldClient fakeWorld;
+    private volatile EntityPlayerSP fakePlayer;
+
+    /** Direction the departure view looks along. Only mouse movement turns it; a server-set rotation never does. */
+    private volatile float camYaw, camPitch;
+
+    /** Farthest loaded terrain around the departure point (horizontal, blocks), from chunk data only. */
+    private double terrainReach() {
+        WorldClient w = mc.theWorld;
+        if (w == null) return 0.0;
+        int r = mc.gameSettings.renderDistanceChunks;
+        int ccx = MathHelper.floor_double(centerX) >> 4, ccz = MathHelper.floor_double(centerZ) >> 4;
+        double best = 0.0;
+        for (int cx = ccx - r; cx <= ccx + r; cx++) {
+            for (int cz = ccz - r; cz <= ccz + r; cz++) {
+                Chunk c = w.getChunkProvider().provideChunk(cx, cz);
+                if (c == null || c.isEmpty()) continue;
+                double fx = Math.max(Math.abs(cx * 16.0 - centerX), Math.abs(cx * 16.0 + 16.0 - centerX));
+                double fz = Math.max(Math.abs(cz * 16.0 - centerZ), Math.abs(cz * 16.0 + 16.0 - centerZ));
+                best = Math.max(best, Math.sqrt(fx * fx + fz * fz));
+            }
+        }
+        return best;
+    }
+    /** The renderer is held on the departure world: Minecraft.loadWorld must not rebind it. */
+    private volatile boolean keeping;
+    /** Chunk columns of the departure world already released (fully black). */
+    private final Set<Long> released = new HashSet<Long>();
+
+    /** Real client state put aside while this frame is drawn from the departure point. */
+    private boolean swapped, savedHideGui;
+    private WorldClient savedWorld;
+    private MovingObjectPosition savedMouseOver;
+    private EntityPlayerSP pinned;
+    private double pX, pY, pZ, pPrevX, pPrevY, pPrevZ, pLastX, pLastY, pLastZ;
+    private float pYaw, pPitch, pPrevYaw, pPrevPitch;
+    /** The departure world's own player object, when it is not the current player: hidden for the frame. */
+    private EntityPlayerSP hiddenOld;
+    private boolean hiddenOldWasInvisible;
+
+    private static volatile WarpTransitionModule instance;
+
+    /** Packets held between the trigger and the start of the sweep (about one tick). Guarded by lock. */
     private final Object lock = new Object();
     @SuppressWarnings("rawtypes")
     private final List<Packet> held = new ArrayList<Packet>();
@@ -95,7 +148,50 @@ public final class WarpTransitionModule extends VisualModule {
     private volatile boolean hasDest;
     private volatile double destX, destY, destZ;
 
-    public WarpTransitionModule(int key) { super("Warp Transition", key); }
+    public WarpTransitionModule(int key) {
+        super("Warp Transition", key);
+        instance = this;
+    }
+
+    /** Minecraft.loadWorld keeps the renderer on the departure world while this is true. */
+    public static boolean keepsRenderer() {
+        WarpTransitionModule m = instance;
+        return m != null && m.keeping;
+    }
+
+    /** Called at the head of Minecraft.loadWorld (client thread), before the renderer is rebound. */
+    public static void beforeLoadWorld(WorldClient next) {
+        WarpTransitionModule m = instance;
+        if (m != null && next != null) m.onWorldSwitch(next);
+    }
+
+    private boolean earlySwitchReported;
+
+    /**
+     * Keeps the departure world at the moment the client leaves it, so its compiled chunk meshes stay.
+     * A second switch (servers that bounce through another dimension) keeps the first.
+     */
+    private void onWorldSwitch(WorldClient next) {
+        int p = phase;
+        if (!fakeSweep || (p != CAPTURE && p != SWEEP) || keeping) return;
+        WorldClient old = mc.theWorld;
+        if (old == null || old == next || mc.thePlayer == null) return;
+        fakeWorld = old;
+        fakePlayer = mc.thePlayer;
+        keeping = true; // the loadWorld redirect now leaves the renderer on the departure world
+        if (p == CAPTURE && !earlySwitchReported) {
+            earlySwitchReported = true;
+            System.out.println("[NeoRaven] Warp Transition: world switched before the held packets were replayed");
+        }
+    }
+
+    /** The transition covers the screen, so the terrain loading screen is not drawn. */
+    public static boolean hidesLoadingScreen() {
+        WarpTransitionModule m = instance;
+        if (m == null) return false;
+        int p = m.phase;
+        return p == CAPTURE || p == SWEEP || p == BLACK;
+    }
 
     @Override public void onEnable() {
         renderer.reset();
@@ -114,7 +210,7 @@ public final class WarpTransitionModule extends VisualModule {
         release(); // never leave packets stuck
         fromWorld = NONE;
         fromPlayer = NONE;
-        restoreCamera();
+        endFake();
         liveSweep = false;
         renderer.dispose();
     }
@@ -146,12 +242,18 @@ public final class WarpTransitionModule extends VisualModule {
                 held.add(packet);
                 return false;
             }
+            // The new position has been applied (replayed or live) during a transition.
+            if (phase != IDLE && packet instanceof S08PacketPlayerPosLook) posLookSeen = true;
             if (phase != IDLE || mc.thePlayer == null || mc.theWorld == null) return true;
             if ((System.nanoTime() - idleSince) * 1e-9 < COOLDOWN) return true;
 
             if (System.nanoTime() < quietUntil) return true;
             String reason = null;
-            if (packet instanceof S07PacketRespawn) {
+            if (packet instanceof net.minecraft.network.play.server.S01PacketJoinGame) {
+                // BungeeCord server switch (Hypixel /hub): JoinGame while already in a world.
+                hasDest = false;
+                reason = "S01 join game (server switch)";
+            } else if (packet instanceof S07PacketRespawn) {
                 if (mc.thePlayer.getHealth() <= 0.0F || mc.thePlayer.isDead || mc.currentScreen instanceof GuiGameOver) {
                     quietUntil = System.nanoTime() + (long) (RESPAWN_QUIET * 1e9);
                     return true; // death respawn, not a teleport
@@ -189,9 +291,19 @@ public final class WarpTransitionModule extends VisualModule {
             centerX = mc.thePlayer.posX;
             centerY = mc.thePlayer.posY;
             centerZ = mc.thePlayer.posZ;
+            camYaw = mc.thePlayer.rotationYaw;
+            camPitch = mc.thePlayer.rotationPitch;
             mode = 1;
             sweepFar = 0.0F;
-            liveSweep = !(packet instanceof S07PacketRespawn);
+            posLookSeen = false;
+            boolean crossWorld = packet instanceof S07PacketRespawn
+                    || packet instanceof net.minecraft.network.play.server.S01PacketJoinGame;
+            liveSweep = !crossWorld;
+            fakeSweep = crossWorld;
+            if (fakeSweep) {
+                fakeWorld  = mc.theWorld;
+                fakePlayer = mc.thePlayer;
+            }
             phaseStart = System.nanoTime();
             phase = CAPTURE;
             return false;
@@ -236,7 +348,6 @@ public final class WarpTransitionModule extends VisualModule {
         phase = IDLE;
         fromWorld = NONE;
         fromPlayer = NONE;
-        restoreCamera();
         liveSweep = false;
         renderer.releaseFrozen();
     }
@@ -256,25 +367,37 @@ public final class WarpTransitionModule extends VisualModule {
         centerZ = mc.thePlayer.posZ;
     }
 
-    /** The new world / position has been applied and the terrain screen is gone. */
+    /** Set once an S08 has been applied during the current transition. */
+    private volatile boolean posLookSeen;
+
+    /** The chunk under the player has arrived, so the reveal has terrain to show. */
+    private boolean terrainReady() {
+        return !mc.theWorld.getChunkFromBlockCoords(new net.minecraft.util.BlockPos(mc.thePlayer)).isEmpty();
+    }
+
+    /**
+     * The new world / position is applied and its terrain is there. The terrain screen is not opened
+     * during a warp, so cross-world arrival is: world switched, new position received, chunk loaded.
+     */
     private boolean arrived() {
         if (mc.thePlayer == null || mc.theWorld == null) return false;
         if (mc.currentScreen instanceof GuiDownloadTerrain) return false;
-        if (mc.theWorld != fromWorld.get() || mc.thePlayer != fromPlayer.get()) return true;
-        if (!hasDest) return false; // world change still pending
+        boolean changed = mc.theWorld != fromWorld.get() || mc.thePlayer != fromPlayer.get();
+        if (!hasDest) return changed && posLookSeen && terrainReady(); // cross-world
+        if (changed) return terrainReady();
         double dx = mc.thePlayer.posX - destX;
         double dy = mc.thePlayer.posY - destY;
         double dz = mc.thePlayer.posZ - destZ;
         return dx * dx + dy * dy + dz * dz < 4.0;
     }
 
-    /** Captures the departure frame, tracks the camera during the sweep, drives the reveal. */
+    /** Drives the sweep (inside the departure-point frame) and the reveal. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void world(RenderWorldLastEvent event) {
         if (mc.theWorld == null || mc.thePlayer == null) return;
         int current = phase;
         if (current == CAPTURE) {
-            if (liveSweep) return; // the camera is set up on the next client tick
+            if (liveSweep || fakeSweep) return; // set up on the next client tick
             boolean captured = renderer.capture(this);
             double measured = captured ? renderer.farthest() : 0.0;
             sweepFar = (float) Math.max(16.0, Math.min(reach(), measured > 0.0 ? measured + 3.0 : reach()));
@@ -287,17 +410,17 @@ public final class WarpTransitionModule extends VisualModule {
             releasePending = true; // the teleport is applied on the next tick
             return;
         }
-        if (current == SWEEP && liveSweep) {
-            sweepLive();
-            return;
+        if (current == SWEEP && (liveSweep || fakeSweep)) {
+            if (swapped) sweepPinned();
+            return; // a frame not drawn from the departure point gets no sweep (black covers it in overlay)
         }
-        // Cross-world: the old world is gone, so the captured frame stays as it was (view locked).
+        // Captured-frame fallback and black: drawn over the finished frame in overlay().
         if (current == SWEEP || current == BLACK) return;
         if (current != REVEAL) return;
         double t = elapsed();
         double expand = Math.max(0.2, expandTime.getInput());
         double reach = reach();
-        // The front starts on the player's own block and eases out, so the first second stays close.
+        // The front starts on the player's own block and eases out, so the first moments stay close.
         double total = reach + 12.0 + BAND * 5.0;
         double u = Math.min(1.0, t / expand);
         radius   = (float) (total * u * u);
@@ -317,13 +440,32 @@ public final class WarpTransitionModule extends VisualModule {
     public void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         trackPearls();
-        if (camera != null && (phase != SWEEP || mc.theWorld == null || camera.worldObj != mc.theWorld)) {
-            restoreCamera();
-            if (phase == SWEEP) { blackStart = System.nanoTime(); enter(BLACK); }
+        // Never leave the renderer on the departure world once the sweep is over or the connection is gone.
+        // Only once the renderer is actually held: the Netty thread sets fakeWorld a moment before
+        // the phase leaves IDLE, and clearing it in that gap used to cancel every cross-world sweep.
+        if (keeping && !swapped
+                && (phase == IDLE || phase == REVEAL || mc.getNetHandler() == null)) {
+            boolean lost = mc.getNetHandler() == null;
+            endFake();
+            if (lost && phase != IDLE) finish();
+        }
+        // Disconnected mid-transition: never leave a black screen over the menus.
+        if (phase != IDLE && !keeping && mc.getNetHandler() == null) {
+            System.out.println("[NeoRaven] Warp Transition: connection lost, transition ended");
+            finish();
+        }
+        if (phase == CAPTURE && fakeSweep) {
+            startFake();
+            releasePending = true; // the client moves on at once, the renderer stays on the old world
+        }
+        // A same-world sweep whose world went away (an unexpected dimension change): straight to black.
+        if (phase == SWEEP && liveSweep && (mc.theWorld == null || mc.theWorld != fromWorld.get())) {
+            blackStart = System.nanoTime();
+            enter(BLACK);
         }
         if (phase == CAPTURE && liveSweep) {
             startLive();
-            releasePending = true; // the teleport is applied right away, the camera stays behind
+            releasePending = true; // the teleport is applied right away; frames are still drawn from the old spot
         }
         if (phase == CAPTURE && elapsed() > CAPTURE_LIMIT) {
             System.out.println("[NeoRaven] Warp Transition: no frame captured, skipping the sweep");
@@ -337,13 +479,13 @@ public final class WarpTransitionModule extends VisualModule {
         }
     }
 
-    /** Sweep and black are drawn over the finished frame, so GUIs and the hand stay hidden. */
+    /** Sweep fallback and black are drawn over the finished frame, so GUIs and the hand stay hidden. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void overlay(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         int current = phase;
         if (current != SWEEP && current != BLACK) return;
-        if (current == SWEEP && liveSweep) return; // drawn in the world pass instead
+        if (current == SWEEP && (liveSweep || fakeSweep)) return; // drawn in the world pass instead
         far  = sweepFar > 0.0F ? sweepFar : (float) reach();
         mode = 1;
         boolean revealNext = false;
@@ -364,7 +506,9 @@ public final class WarpTransitionModule extends VisualModule {
             sceneMix = 0.0F;
             fade     = 1.0F;
             double blackT = (System.nanoTime() - blackStart) * 1e-9;
-            revealNext = !releasePending && blackT >= MIN_BLACK && (arrived() || blackT > BLACK_TIMEOUT);
+            // Cross-world stays black for as long as the new world is still loading in the background.
+            revealNext = !releasePending && blackT >= MIN_BLACK
+                    && (arrived() || (hasDest && blackT > BLACK_TIMEOUT));
         }
         renderer.render(this, true);
         if (revealNext) {
@@ -377,7 +521,7 @@ public final class WarpTransitionModule extends VisualModule {
         }
     }
 
-    /** Same-world warp: leave a camera at the departure point so the old world keeps rendering live. */
+    /** Same-world warp: nothing to create; frames are drawn from the departure point until black. */
     private void startLive() {
         if (mc.thePlayer == null || mc.theWorld == null) {
             liveSweep = false;
@@ -385,41 +529,54 @@ public final class WarpTransitionModule extends VisualModule {
             enter(BLACK);
             return;
         }
-        camera = new EntityOtherPlayerMP(mc.theWorld, mc.thePlayer.getGameProfile());
-        camera.setLocationAndAngles(centerX, centerY, centerZ, mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
-        camera.rotationYawHead = camera.prevRotationYawHead = mc.thePlayer.rotationYaw;
-        camera.setInvisible(true);
-        wasInvisible = mc.thePlayer.isInvisible();
-        mc.thePlayer.setInvisible(true);
-        mc.setRenderViewEntity(camera);
         renderer.releaseFrozen();
         sweepFar = 0.0F;
         enter(SWEEP);
     }
 
-    /** Puts the view back on the real player. */
-    private void restoreCamera() {
-        EntityOtherPlayerMP cam = camera;
-        camera = null;
-        if (cam == null) return;
-        if (mc.thePlayer != null) {
-            mc.thePlayer.setInvisible(wasInvisible);
-            if (mc.getRenderViewEntity() == cam) mc.setRenderViewEntity(mc.thePlayer);
-        }
-    }
-
-    /** Inward sweep over the live departure world, seen from the camera left behind. */
-    private void sweepLive() {
-        if (camera == null) {
+    /** Cross-world: keep the departure world; the renderer stays on it during the sweep. */
+    private void startFake() {
+        WorldClient w = fakeWorld;
+        EntityPlayerSP p = fakePlayer;
+        // The world may already have switched: onWorldSwitch then kept the departure world and renderer.
+        if (w == null || p == null || (mc.theWorld != w && !keeping)) {
+            System.out.println("[NeoRaven] Warp Transition: departure world skipped (world=" + (w != null)
+                    + ", player=" + (p != null) + ", sameWorld=" + (mc.theWorld == w) + ", kept=" + keeping + ")");
+            fakeWorld = null;
+            fakePlayer = null;
+            fakeSweep = false;
             blackStart = System.nanoTime();
             enter(BLACK);
             return;
         }
+        // The departure world is never ticked: pin every entity where it stands so interpolation cannot jitter.
+        for (Entity e : w.loadedEntityList) {
+            e.prevPosX = e.lastTickPosX = e.posX;
+            e.prevPosY = e.lastTickPosY = e.posY;
+            e.prevPosZ = e.lastTickPosZ = e.posZ;
+            e.prevRotationYaw = e.rotationYaw;
+            e.prevRotationPitch = e.rotationPitch;
+            if (e instanceof EntityLivingBase) {
+                EntityLivingBase l = (EntityLivingBase) e;
+                l.prevRenderYawOffset = l.renderYawOffset;
+                l.prevRotationYawHead = l.rotationYawHead;
+                l.prevLimbSwingAmount = l.limbSwingAmount;
+                l.prevSwingProgress = l.swingProgress;
+            }
+        }
+        released.clear();
+        keeping = true;
+        sweepFar = 0.0F;
+        enter(SWEEP);
+        System.out.println("[NeoRaven] Warp Transition: departure world kept with "
+                + w.getChunkProvider().getLoadedChunkCount() + " chunks");
+    }
+
+    /** Inward sweep over the departure world, inside a frame drawn from the departure point. */
+    private void sweepPinned() {
         double reach = reach();
         if (sweepFar <= 0.0F) {
-            // Start on the farthest visible terrain, measured once from the first live frame.
-            double measured = renderer.capture(this) ? renderer.farthest() : 0.0;
-            renderer.releaseFrozen();
+            double measured = terrainReach(); // CPU only: no GPU readback stall on the first frame
             sweepFar = (float) Math.max(16.0, Math.min(reach, measured > 0.0 ? measured + 3.0 : reach));
         }
         double t = elapsed();
@@ -432,40 +589,136 @@ public final class WarpTransitionModule extends VisualModule {
         if (t >= sweep) {
             radius = 0.0F;
             fade   = 1.0F;
-            restoreCamera();
             blackStart = System.nanoTime();
-            enter(BLACK);
+            enter(BLACK); // the real state is put back at the end of this frame
         }
         renderer.render(this, false);
     }
 
-    /** Keeps the left-behind camera turned the way the player looks. */
-    @SubscribeEvent
-    public void follow(TickEvent.RenderTickEvent event) {
-        EntityOtherPlayerMP cam = camera;
-        if (event.phase != TickEvent.Phase.START || cam == null || mc.thePlayer == null) return;
-        cam.prevRotationYaw = mc.thePlayer.prevRotationYaw;
-        cam.rotationYaw = mc.thePlayer.rotationYaw;
-        cam.prevRotationPitch = mc.thePlayer.prevRotationPitch;
-        cam.rotationPitch = mc.thePlayer.rotationPitch;
-        cam.prevRotationYawHead = cam.rotationYawHead = mc.thePlayer.rotationYaw;
-        cam.prevPosX = cam.lastTickPosX = cam.posX;
-        cam.prevPosY = cam.lastTickPosY = cam.posY;
-        cam.prevPosZ = cam.lastTickPosZ = cam.posZ;
+    /**
+     * Unloads every departure-world chunk column the sweep has fully blacked out. The shader turns cells
+     * pure black two bands past the front; horizontal distance never exceeds the 3D distance it uses,
+     * so a column whose nearest point is beyond that is black from top to bottom.
+     */
+    private void releaseSwept() {
+        WorldClient w = fakeWorld;
+        if (w == null) return;
+        double limit = radius + BAND * 2.0 + 1.0;
+        int r = mc.gameSettings.renderDistanceChunks + 2;
+        int ccx = MathHelper.floor_double(centerX) >> 4, ccz = MathHelper.floor_double(centerZ) >> 4;
+        for (int cx = ccx - r; cx <= ccx + r; cx++) {
+            for (int cz = ccz - r; cz <= ccz + r; cz++) {
+                Long key = ChunkCoordIntPair.chunkXZ2Int(cx, cz);
+                if (released.contains(key)) continue;
+                double nx = Math.max(cx * 16.0, Math.min(centerX, cx * 16.0 + 16.0));
+                double nz = Math.max(cz * 16.0, Math.min(centerZ, cz * 16.0 + 16.0));
+                double dx = centerX - nx, dz = centerZ - nz;
+                if (dx * dx + dz * dz <= limit * limit) continue;
+                released.add(key);
+                Chunk chunk = w.getChunkProvider().provideChunk(cx, cz);
+                if (chunk == null || chunk.isEmpty()) continue;
+                w.doPreChunk(cx, cz, false); // drops the chunk and empties its meshes
+            }
+        }
     }
 
-    /** Applies this frame's mouse movement to the camera exactly (the mouse moves the player). */
-    @SubscribeEvent
-    public void aim(EntityViewRenderEvent.CameraSetup event) {
-        EntityOtherPlayerMP cam = camera;
-        if (cam == null || event.entity != cam || mc.thePlayer == null) return;
-        float pt = (float) event.renderPartialTicks;
-        float playerYaw = mc.thePlayer.prevRotationYaw + (mc.thePlayer.rotationYaw - mc.thePlayer.prevRotationYaw) * pt;
-        float playerPitch = mc.thePlayer.prevRotationPitch + (mc.thePlayer.rotationPitch - mc.thePlayer.prevRotationPitch) * pt;
-        float camYaw = cam.prevRotationYaw + (cam.rotationYaw - cam.prevRotationYaw) * pt;
-        float camPitch = cam.prevRotationPitch + (cam.rotationPitch - cam.prevRotationPitch) * pt;
-        event.yaw += playerYaw - camYaw;
-        event.pitch += playerPitch - camPitch;
+    /** Hands the renderer to the real world and lets the departure world go. Never call while swapped. */
+    private void endFake() {
+        boolean wasKeeping = keeping;
+        keeping = false;
+        fakeSweep = false;
+        fakeWorld = null;
+        fakePlayer = null;
+        int freed = released.size();
+        released.clear();
+        if (wasKeeping) {
+            mc.renderGlobal.setWorldAndLoadRenderers(mc.theWorld);
+            System.out.println("[NeoRaven] Warp Transition: departure world released (" + freed + " columns freed during the sweep)");
+        }
+    }
+
+    /**
+     * Draws this frame from the departure point: the real player is pinned there with the free-look
+     * rotation, and after a world switch the departure world is swapped in. All of it is undone in swapOut.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void swapIn(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || swapped || phase != SWEEP) return;
+        EntityPlayerSP pl = mc.thePlayer;
+        if (pl == null || mc.getRenderViewEntity() != pl) return;
+        WorldClient w = null;
+        if (fakeSweep) {
+            w = fakeWorld;
+            if (!keeping || w == null) return;
+        } else if (!liveSweep) {
+            return;
+        }
+        savedWorld = mc.theWorld;
+        savedMouseOver = mc.objectMouseOver;
+        savedHideGui = mc.gameSettings.hideGUI;
+        if (w != null) mc.theWorld = w;
+
+        pinned = pl;
+        pX = pl.posX; pY = pl.posY; pZ = pl.posZ;
+        pPrevX = pl.prevPosX; pPrevY = pl.prevPosY; pPrevZ = pl.prevPosZ;
+        pLastX = pl.lastTickPosX; pLastY = pl.lastTickPosY; pLastZ = pl.lastTickPosZ;
+        pYaw = pl.rotationYaw; pPitch = pl.rotationPitch;
+        pPrevYaw = pl.prevRotationYaw; pPrevPitch = pl.prevRotationPitch;
+        pl.posX = pl.prevPosX = pl.lastTickPosX = centerX;
+        pl.posY = pl.prevPosY = pl.lastTickPosY = centerY;
+        pl.posZ = pl.prevPosZ = pl.lastTickPosZ = centerZ;
+        pl.rotationYaw = pl.prevRotationYaw = camYaw;
+        pl.rotationPitch = pl.prevRotationPitch = camPitch;
+
+        // The departure world's own player, if the client made a new one, stands where the view is.
+        EntityPlayerSP old = fakePlayer;
+        if (w != null && old != null && old != pl) {
+            hiddenOld = old;
+            hiddenOldWasInvisible = old.isInvisible();
+            old.setInvisible(true);
+        }
+        mc.objectMouseOver = null;
+        mc.gameSettings.hideGUI = true;
+        swapped = true;
+    }
+
+    /** Puts the real client state back (keeping this frame's mouse turn), then frees blacked-out chunks. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void swapOut(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (swapped) {
+            swapped = false;
+            EntityPlayerSP pl = pinned;
+            pinned = null;
+            if (pl != null) {
+                // Whatever the mouse added this frame turns both the departure view and the real player.
+                float dYaw = pl.rotationYaw - camYaw;
+                float dPitch = pl.rotationPitch - camPitch;
+                camYaw = pl.rotationYaw;
+                camPitch = pl.rotationPitch;
+                pl.posX = pX; pl.posY = pY; pl.posZ = pZ;
+                pl.prevPosX = pPrevX; pl.prevPosY = pPrevY; pl.prevPosZ = pPrevZ;
+                pl.lastTickPosX = pLastX; pl.lastTickPosY = pLastY; pl.lastTickPosZ = pLastZ;
+                pl.rotationYaw = pYaw + dYaw;
+                pl.prevRotationYaw = pPrevYaw + dYaw;
+                pl.rotationPitch = MathHelper.clamp_float(pPitch + dPitch, -90.0F, 90.0F);
+                pl.prevRotationPitch = MathHelper.clamp_float(pPrevPitch + dPitch, -90.0F, 90.0F);
+            }
+            if (hiddenOld != null) {
+                hiddenOld.setInvisible(hiddenOldWasInvisible);
+                hiddenOld = null;
+            }
+            mc.theWorld = savedWorld;
+            mc.objectMouseOver = savedMouseOver;
+            mc.gameSettings.hideGUI = savedHideGui;
+            savedWorld = null;
+            savedMouseOver = null;
+        }
+        if (keeping) {
+            int p = phase;
+            if (p == SWEEP) releaseSwept();
+            else if (p != CAPTURE) endFake(); // never before the sweep has even started
+        }
     }
 
     /** Notes ender pearl throws so their landing S08 does not trigger a transition. */

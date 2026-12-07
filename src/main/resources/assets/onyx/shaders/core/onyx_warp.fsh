@@ -98,12 +98,13 @@ void main() {
     float d = ring - wave;
     vec3 col;
     if (uMode > 0.5) {
-        // Inward sweep: rings outside the front are passed (dark wireframe), the front glows,
-        // everything nearer still shows the departure scene.
+        // Inward sweep: the front glows, everything nearer still shows the departure scene, and
+        // passed cells fade to pure black within two bands (that is when their chunk is released).
         float passed = smoothstep(-band, band, d);
         float front = 1.0 - clamp(abs(d) / band, 0.0, 1.0);
         vec3 swept = wire * (0.05 + 1.7 * front);
         swept += vec3(1.0, 0.62, 0.12) * front * (0.45 + line);
+        swept *= 1.0 - smoothstep(band, band * 2.0, d);
         col = mix(scene, swept, passed);
     } else {
         // Outward reveal, the sweep in reverse: black beyond the front, a glowing front leaving the
