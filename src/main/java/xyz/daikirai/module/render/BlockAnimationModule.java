@@ -31,9 +31,9 @@ public final class BlockAnimationModule extends VisualModule {
 
     public static volatile BlockAnimationModule instance;
 
-    public final SliderSetting mode = mode("Mode", V17,
+    public final SliderSetting mode = mode("Mode", SLIDE,
             "1.8", "1.7", "Slide", "XIV", "Exhibition", "Old Exhibition", "Wingy");
-    public final ButtonSetting slowDown = toggle("Slow animation down", true);
+    public final ButtonSetting slowDown = toggle("Slow animation down", false);
     public final SliderSetting slowStrength = slider("Slow down strength", 5.0, 1.0, 15.0, 1.0, "");
     public final ButtonSetting alwaysTranslate = toggle("Always translate", false);
     public final SliderSetting posX = slider("X Position", 0.0, -1.5, 1.0, 0.025, "");
