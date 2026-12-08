@@ -137,6 +137,10 @@ public final class ModuleManager {
         if (targetHud != null) {
             targetHud.enable();
         }
+        for (String on : new String[]{"Warp Transition", "Block Animation"}) {
+            Module m = get(on);
+            if (m != null) m.enable();
+        }
     }
 
     private static Module render(String name, int key) {
@@ -290,6 +294,7 @@ public final class ModuleManager {
             case "Projectile Effects": return new xyz.daikirai.module.render.ProjectileEffectsModule(key);
             case "Haze Filter": return new xyz.daikirai.module.render.HazeFilterModule(key);
             case "Warp Transition": return new xyz.daikirai.module.render.WarpTransitionModule(key);
+            case "Block Animation": return new xyz.daikirai.module.render.BlockAnimationModule(key);
             case "Floating Fog": return new xyz.daikirai.module.render.FloatingFogModule(key);
             case RainReflectionsModule.NAME: return new RainReflectionsModule(key);
             case xyz.daikirai.module.render.RainGlassModule.NAME: return new xyz.daikirai.module.render.RainGlassModule(key);

@@ -11266,6 +11266,17 @@
     "settings": []
   },
   {
+    "name": "Block Animation",
+    "category": "render",
+    "enabled": true,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "name": "Rain Reflections",
     "category": "render",
     "enabled": false,

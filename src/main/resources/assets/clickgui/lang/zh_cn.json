@@ -2137,5 +2137,22 @@
   "HUD": "HUD",
   "Enemy: Player123-Distance to goal: 17.2-Enemy distance to goal: 16.3-Blocks: 98": "敌人：Player123-距终点：17.2-敌人距终点：16.3-方块：98",
   "FisProxy: no session is running (start one in Proxy settings)": "FisProxy：暂无运行中的会话（请在代理设置中启动）",
-  "FisProxy returned an empty entrance address": "FisProxy 返回的入口地址为空"
+  "FisProxy returned an empty entrance address": "FisProxy 返回的入口地址为空",
+  "Block Animation": "格挡动画",
+  "Push": "推挡",
+  "Stab": "突刺",
+  "Offset X": "偏移 X",
+  "Offset Y": "偏移 Y",
+  "Offset Z": "偏移 Z",
+  "Item scale": "物品缩放",
+  "Offset all items": "所有物品都偏移",
+  "Always translate": "始终偏移",
+  "X Position": "X 位置",
+  "Y Position": "Y 位置",
+  "Slow animation down": "放慢挥剑动画",
+  "Slow down strength": "放慢强度",
+  "XIV": "XIV",
+  "Exhibition": "展览式",
+  "Old Exhibition": "旧展览式",
+  "Wingy": "翼式"
 }
