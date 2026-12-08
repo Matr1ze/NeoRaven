@@ -62,6 +62,12 @@ public final class WarpTransitionModule extends VisualModule {
     private static final double PEARL_WINDOW = 10.0;
     /** Nothing triggers this long after a death respawn (the respawn S07 and its S08). */
     private static final double RESPAWN_QUIET = 3.0;
+    /**
+     * Nothing an S08 says triggers this soon after a world is loaded. The client is placed at a default
+     * spawn by {@code handleJoinGame} and the first S08 then moves it to the real position, which reads as
+     * a several-hundred-block teleport and played a full transition on every single join.
+     */
+    private static final double JOIN_GRACE = 3.0;
 
     public final SliderSetting sweepTime  = slider("Sweep time",  0.25, 0.2, 8.0, 0.05, " s");
     public final SliderSetting expandTime = slider("Expand time", 0.25, 0.2, 8.0, 0.05, " s");
@@ -162,8 +168,19 @@ public final class WarpTransitionModule extends VisualModule {
     /** Called at the head of Minecraft.loadWorld (client thread), before the renderer is rebound. */
     public static void beforeLoadWorld(WorldClient next) {
         WarpTransitionModule m = instance;
-        if (m != null && next != null) m.onWorldSwitch(next);
+        if (m == null || next == null) return;
+        // A fresh world always starts with a spawn correction, never with a warp. Re-arm the cooldown
+        // too: idleSince is seeded ten seconds in the past so that the very first join has no guard.
+        m.joinGraceUntil = System.nanoTime() + (long) (JOIN_GRACE * 1e9);
+        m.hasPosition = false;
+        m.idleSince = System.nanoTime();
+        m.onWorldSwitch(next);
     }
+
+    /** Until this passes, an S08 can only be the join spawn correction. */
+    private volatile long joinGraceUntil;
+    /** Whether a position has been applied since the current world was loaded. */
+    private volatile boolean hasPosition;
 
     private boolean earlySwitchReported;
 
@@ -243,7 +260,10 @@ public final class WarpTransitionModule extends VisualModule {
                 return false;
             }
             // The new position has been applied (replayed or live) during a transition.
-            if (phase != IDLE && packet instanceof S08PacketPlayerPosLook) posLookSeen = true;
+            if (phase != IDLE && packet instanceof S08PacketPlayerPosLook) {
+                posLookSeen = true;
+                hasPosition = true; // counts as the arrival position: the next S08 may be a real warp
+            }
             if (phase != IDLE || mc.thePlayer == null || mc.theWorld == null) return true;
             if ((System.nanoTime() - idleSince) * 1e-9 < COOLDOWN) return true;
 
@@ -267,6 +287,13 @@ public final class WarpTransitionModule extends VisualModule {
                 reason = "S07 respawn";
             } else if (packet instanceof S08PacketPlayerPosLook) {
                 S08PacketPlayerPosLook p = (S08PacketPlayerPosLook) packet;
+                // The first position after a world load is the join spawn correction: handleJoinGame
+                // places the player at a default spot and this packet moves it to the real one, which
+                // reads as a several-hundred-block teleport. Nothing here may start a transition.
+                if (!hasPosition || System.nanoTime() < joinGraceUntil) {
+                    hasPosition = true;
+                    return true;
+                }
                 Set<S08PacketPlayerPosLook.EnumFlags> flags = p.func_179834_f();
                 double x = p.getX() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.X) ? mc.thePlayer.posX : 0.0);
                 double y = p.getY() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.Y) ? mc.thePlayer.posY : 0.0);
