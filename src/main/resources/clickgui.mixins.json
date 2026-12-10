@@ -41,6 +41,8 @@
     "MixinItemSlab",
     "MixinLayerHeldItem",
     "MixinRenderGlobal",
+    "MixinChunkRenderContainerAnimation",
+    "MixinRenderChunkAnimation",
     "MixinRenderPlayer",
     "MixinGuiIngame",
     "MixinGuiIngameForge",
