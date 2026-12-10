@@ -12,9 +12,11 @@ public final class ImeCompatibilityModule extends Module {
     @Override public void onEnable() {
         ImeCompatibility.refresh();
         MinecraftForge.EVENT_BUS.register(events);
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(events);
     }
     @Override public void onDisable() {
         MinecraftForge.EVENT_BUS.unregister(events);
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().unregister(events);
         ImeCompatibility.disable();
     }
 }

@@ -25,6 +25,7 @@ import java.io.InputStream;
 public final class ImeCompatibility {
     private static boolean loaded;
     private static boolean unavailable;
+    private static Boolean textMode;
     private ImeCompatibility() { }
 
     public static void refresh() {
@@ -44,10 +45,11 @@ public final class ImeCompatibility {
     }
 
     private static void setTextMode(boolean active) {
-        if (unavailable || !load()) return;
+        if (unavailable || !load() || Boolean.valueOf(active).equals(textMode)) return;
         try {
             if (active) NativeUtils.activeInputMethod("");
             else NativeUtils.inactiveInputMethod("");
+            textMode = active;
         } catch (Throwable failure) {
             unavailable = true;
             System.err.println("[NeoRaven] IME compatibility native call failed: " + failure);
@@ -85,7 +87,12 @@ public final class ImeCompatibility {
 
     public static final class Events {
         @SubscribeEvent
-        public void onGuiOpen(GuiOpenEvent event) { setTextMode(isTextScreen(event.gui)); }
+        public void onGuiOpen(GuiOpenEvent event) { /* Reconcile after the screen is actually installed. */ }
+
+        @SubscribeEvent
+        public void onClientTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+            if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) refresh();
+        }
 
         @SubscribeEvent
         public void onCreativeMouse(GuiScreenEvent.MouseInputEvent.Post event) {
