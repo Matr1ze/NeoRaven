@@ -14,3 +14,7 @@
 - **配置目录**：`.minecraft/keystrokes/`
 - **命令**：游戏里输入 `.help` 
 - 仅用于学习研究，与 Mojang / Microsoft / Hypixel 无关，使用风险自负。
+
+## 开发文档
+
+常用模块、绘制、动画和翻译接口见 [开发指南](docs/DEVELOPMENT.md)。
