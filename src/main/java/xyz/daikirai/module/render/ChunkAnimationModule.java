@@ -19,6 +19,6 @@ public final class ChunkAnimationModule extends VisualModule {
         super("Chunk Animation", key);
         instance = this;
     }
-    @Override public void onEnable() { ChunkLoadAnimator.clear(); }
-    @Override public void onDisable() { ChunkLoadAnimator.clear(); }
+    @Override public void onEnable() { ChunkLoadAnimator.stopAnimations(); }
+    @Override public void onDisable() { ChunkLoadAnimator.stopAnimations(); }
 }
