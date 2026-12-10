@@ -81,6 +81,8 @@ public final class ModuleManager {
                     linked.add(m);
                 } else if (name.equals("Fake Chat")) {
                     m = new FakeChatModule(cat, key);
+                } else if (name.equals("IME Compatibility")) {
+                    m = new xyz.daikirai.module.client.ImeCompatibilityModule(key);
                 } else if ((m = render(name, key)) != null) {
                     linked.add(m);
                 } else {
@@ -137,7 +139,7 @@ public final class ModuleManager {
         if (targetHud != null) {
             targetHud.enable();
         }
-        for (String on : new String[]{"Warp Transition", "Block Animation"}) {
+        for (String on : new String[]{"Warp Transition", "Block Animation", "IME Compatibility"}) {
             Module m = get(on);
             if (m != null) m.enable();
         }
