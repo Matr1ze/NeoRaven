@@ -15,6 +15,10 @@ public final class ChunkLoadAnimator {
     private ChunkLoadAnimator() { }
     public static void clear() { ENTRIES.clear(); world = null; }
 
+    /** Preserve already presented terrain across toggles instead of moving the whole scene. */
+    public static void stopAnimations() {
+        for (Entry entry : ENTRIES.values()) entry.done = true;
+    }
 
     /** Called when a render section is recycled, not when blocks or lighting are rebuilt. */
     public static void positioned(RenderChunk chunk) {
@@ -30,7 +34,7 @@ public final class ChunkLoadAnimator {
     public static void render(RenderChunk chunk) {
         ChunkAnimationModule m = ChunkAnimationModule.instance;
         Minecraft mc = Minecraft.getMinecraft();
-        if (m == null || !m.isEnabled() || mc.theWorld == null || mc.thePlayer == null) return;
+        if (mc.theWorld == null || mc.thePlayer == null) { clear(); return; }
         if (world != mc.theWorld) { ENTRIES.clear(); world = mc.theWorld; }
         BlockPos pos = chunk.getPosition();
         Entry e = ENTRIES.get(chunk);
@@ -38,6 +42,8 @@ public final class ChunkLoadAnimator {
             e = new Entry(pos, mc.thePlayer.posX, mc.thePlayer.posZ);
             ENTRIES.put(chunk, e);
         }
+        // Track presented terrain even while disabled, so enabling cannot replay the scene.
+        if (m == null || !m.isEnabled()) { e.done = true; return; }
         // Keep completed entries until reuse/unload: ordinary mesh rebuilds must not replay.
         if (e.done) return;
         if (e.start == 0) {
