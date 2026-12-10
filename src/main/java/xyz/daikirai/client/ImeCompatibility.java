@@ -94,19 +94,5 @@ public final class ImeCompatibility {
             if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) refresh();
         }
 
-        @SubscribeEvent
-        public void onCreativeMouse(GuiScreenEvent.MouseInputEvent.Post event) {
-            if (event.gui instanceof GuiContainerCreative) {
-                try {
-                    GuiTextField field = ObfuscationReflectionHelper.getPrivateValue(
-                            GuiContainerCreative.class, (GuiContainerCreative) event.gui,
-                            "field_147062_A");
-                    setTextMode(field.isFocused());
-                } catch (Throwable failure) {
-                    // Keep IME available in the creative screen rather than breaking GUI input.
-                    setTextMode(true);
-                }
-            }
-        }
     }
 }
