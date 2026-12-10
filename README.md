@@ -14,3 +14,7 @@
 - **配置目录**：`.minecraft/keystrokes/`
 - **命令**：游戏里输入 `.help` 
 - 仅用于学习研究，与 Mojang / Microsoft / Hypixel 无关，使用风险自负。
+
+## 开发文档
+
+构建环境、运行命令、可复用 UI 和渲染组件、模块扩展及配置说明见 [NeoRaven 开发指南](docs/development-guide.md)。
