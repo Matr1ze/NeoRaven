@@ -32,7 +32,8 @@ public final class ImeCompatibility {
         setTextMode(isTextScreen(Minecraft.getMinecraft().currentScreen));
     }
 
-    public static void disable() { setTextMode(false); }
+    /** When disabled, return IME control to the player instead of forcing gameplay mode. */
+    public static void disable() { setTextMode(true); }
 
     private static boolean isTextScreen(GuiScreen screen) {
         return screen instanceof GuiChat || screen instanceof GuiContainerCreative
