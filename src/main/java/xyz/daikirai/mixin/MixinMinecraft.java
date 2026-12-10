@@ -90,6 +90,7 @@ public class MixinMinecraft {
     @Inject(method = "displayGuiScreen", at = @At("RETURN"))
     private void onyx$screenOpened(GuiScreen requested, CallbackInfo ci) {
         GuiOpenAnimation.opened(currentScreen);
+        xyz.daikirai.client.ImeCompatibility.onScreenChanged();
     }
 
     /** Replaces the vanilla Mojang splash with the animated NeoRaven loading screen. */
