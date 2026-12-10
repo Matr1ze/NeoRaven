@@ -1,8 +1,11 @@
 # 特别鸣谢
-- [OpenB4](https://codeberg.org/abusez/OpenB4/releases)
-- [OpenOnyx](https://github.com/OpenAi-Italian-Industries/OpenOnyx)
+- [OpenB4](https://codeberg.org/abusez/OpenB4/)
+- [OpenOnyx](https://github.com/Corpselan/OpenOnxy)
 - [OpenExpo](https://github.com/NoHackClient/OpenExpo)
 - [OpenSlinky](https://github.com/Skid-Technology/OpenSlinky)
+- [Tritium Music](https://github.com/IzumiiKonata/tritium-music)
+- [OpenRise](https://github.com/NoHackClient/Rise-6.9.5)
+- [FuriahVisuals](https://github.com/4everdies/furiahvisuals)
 
 ## 没有这些开源项目，就不会有现在的NeoRaven。
 
