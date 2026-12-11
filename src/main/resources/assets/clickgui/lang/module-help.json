@@ -1,4 +1,5 @@
 {
+  "IME Compatibility": ["Switch the Windows IME for gameplay and text entry.", "游戏时切换输入法以保证移动按键可用，打开聊天和文本输入界面时自动启用中文输入。"],
   "Chunk Animation": ["Animate terrain as it appears.", "区块动态加载，让地形自然入场。"],
   "AutoBlock": ["Raise your sword automatically during combat.", "近战时自动举剑格挡。"],
   "AutoBlock2": ["Automatic sword blocking with selectable implementations.", "按所选实现自动格挡与解除格挡。"],
