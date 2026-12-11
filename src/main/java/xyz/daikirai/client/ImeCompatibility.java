@@ -112,6 +112,11 @@ public final class ImeCompatibility {
 
     public static final class Events {
         @SubscribeEvent
+        public void beforeDraw(net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent.Pre event) {
+            xyz.daikirai.gui.onyx.render.ImeOverlay.beginScreen();
+        }
+
+        @SubscribeEvent
         public void onDraw(net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent.Post event) {
             xyz.daikirai.gui.onyx.render.ImeOverlay.render();
         }

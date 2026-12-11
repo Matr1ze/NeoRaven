@@ -57,6 +57,7 @@
     "MixinGuiOptions",
     "MixinGuiPlayerTabOverlay",
     "MixinGuiScreen",
+    "MixinGuiTextFieldIme",
     "MixinGuiConnecting",
     "MixinGuiConnectingSrv",
     "MixinGuiDownloadTerrain",
