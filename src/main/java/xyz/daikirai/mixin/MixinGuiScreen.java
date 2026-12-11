@@ -19,11 +19,11 @@ import xyz.daikirai.gui.onyx.render.GuiOpenAnimation;
 public abstract class MixinGuiScreen {
     @Shadow protected abstract void keyTyped(char typedChar, int keyCode) throws IOException;
 
-    /** LWJGL 2 emits committed IME text as KEY_NONE events with a false key state. */
+    /** LWJGL 2 may emit committed IME text as KEY_NONE on either key-state edge. */
     @Inject(method = "handleKeyboardInput", at = @At("HEAD"), cancellable = true)
     private void onyx$committedText(CallbackInfo ci) throws IOException {
         char character = Keyboard.getEventCharacter();
-        if (!Keyboard.getEventKeyState() && Keyboard.getEventKey() == Keyboard.KEY_NONE
+        if (Keyboard.getEventKey() == Keyboard.KEY_NONE
                 && character >= 32 && character != 127) {
             keyTyped(character, Keyboard.KEY_NONE);
             ci.cancel();
