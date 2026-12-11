@@ -42,9 +42,6 @@ dependencies {
     // ZXing core: the NetEase QR login code is generated client-side from the login URL.
     embed(files("libs/zxing-core-3.5.3.jar"))
     embed("org.joml:joml:1.10.5")
-    // JNA powers the optional Windows IME composition-message bridge.
-    embed("net.java.dev.jna:jna:5.12.1")
-    embed("net.java.dev.jna:jna-platform:5.12.1")
     // JNA powers the Windows IME window-message bridge used by the optional in-game composition UI.
     embed("net.java.dev.jna:jna:5.12.1")
     embed("net.java.dev.jna:jna-platform:5.12.1")

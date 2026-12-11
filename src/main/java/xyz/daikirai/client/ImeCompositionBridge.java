@@ -30,16 +30,16 @@ public final class ImeCompositionBridge {
     private static final long ISC_SHOWUICANDIDATEWINDOW = 1L;
     private static final int GWL_WNDPROC = -4;
 
-    private interface Imm32 extends com.sun.jna.win32.StdCallLibrary {
-        Imm32 INSTANCE = com.sun.jna.Native.load("imm32", Imm32.class, W32APIOptions.DEFAULT_OPTIONS);
+    public interface Imm32 extends com.sun.jna.win32.StdCallLibrary {
+        Imm32 INSTANCE = com.sun.jna.Native.loadLibrary("imm32", Imm32.class, W32APIOptions.DEFAULT_OPTIONS);
         HANDLE ImmGetContext(HWND hwnd);
         boolean ImmReleaseContext(HWND hwnd, HANDLE context);
         int ImmGetCompositionStringW(HANDLE context, int index, char[] buffer, int bytes);
         int ImmGetCandidateListW(HANDLE context, int index, Pointer buffer, int bytes);
     }
 
-    private interface User32Ext extends com.sun.jna.win32.StdCallLibrary {
-        User32Ext INSTANCE = com.sun.jna.Native.load("user32", User32Ext.class, W32APIOptions.DEFAULT_OPTIONS);
+    public interface User32Ext extends com.sun.jna.win32.StdCallLibrary {
+        User32Ext INSTANCE = com.sun.jna.Native.loadLibrary("user32", User32Ext.class, W32APIOptions.DEFAULT_OPTIONS);
         LRESULT CallWindowProc(Pointer previous, HWND hwnd, int message, WPARAM wParam, LPARAM lParam);
         HWND GetActiveWindow();
     }
@@ -54,6 +54,8 @@ public final class ImeCompositionBridge {
     private static volatile int selectedCandidate;
     private static volatile boolean active;
     private static boolean hooked;
+    private static boolean unavailable;
+    private static boolean callbackFailureLogged;
     private static Pointer previousProc;
     private static WindowProc callback;
 
@@ -61,7 +63,7 @@ public final class ImeCompositionBridge {
 
     /** Called on the client thread until the Minecraft window is available. */
     public static synchronized void initialize() {
-        if (hooked || !isWindows()) return;
+        if (hooked || unavailable || !isWindows()) return;
         try {
             HWND hwnd = User32Ext.INSTANCE.GetActiveWindow();
             if (hwnd == null || Pointer.nativeValue(hwnd.getPointer()) == 0L) return;
@@ -69,6 +71,10 @@ public final class ImeCompositionBridge {
                 try {
                     return handle(window, message, wParam, lParam);
                 } catch (Throwable failure) {
+                    if (!callbackFailureLogged) {
+                        callbackFailureLogged = true;
+                        System.err.println("[NeoRaven] IME message processing failed: " + failure);
+                    }
                     return forward(window, message, wParam, lParam);
                 }
             };
@@ -77,6 +83,7 @@ public final class ImeCompositionBridge {
             hooked = previousProc != null && Pointer.nativeValue(previousProc) != 0L;
             if (!hooked) callback = null;
         } catch (Throwable failure) {
+            unavailable = true;
             System.err.println("[NeoRaven] In-game IME bridge unavailable: " + failure);
         }
     }
@@ -95,6 +102,17 @@ public final class ImeCompositionBridge {
             } catch (Throwable ignored) { }
         }
     }
+    /** Detect a context restored by Windows after a focus or input-language change. */
+    public static boolean hasInputContext() {
+        if (!hooked) return false;
+        HWND hwnd = User32Ext.INSTANCE.GetActiveWindow();
+        if (hwnd == null) return false;
+        HANDLE context = Imm32.INSTANCE.ImmGetContext(hwnd);
+        if (context == null || Pointer.nativeValue(context.getPointer()) == 0L) return false;
+        Imm32.INSTANCE.ImmReleaseContext(hwnd, context);
+        return true;
+    }
+
     public static boolean isActive() { return active; }
     public static String composition() { return composition; }
     public static int caret() { return caret; }
@@ -131,7 +149,7 @@ public final class ImeCompositionBridge {
         if (context == null) return;
         try {
             int bytes = Imm32.INSTANCE.ImmGetCompositionStringW(context, GCS_COMPSTR, null, 0);
-            if (bytes <= 0) { composition = ""; caret = 0; return; }
+            if (bytes <= 0 || bytes > 65536) { composition = ""; caret = 0; return; }
             char[] chars = new char[bytes / 2];
             Imm32.INSTANCE.ImmGetCompositionStringW(context, GCS_COMPSTR, chars, bytes);
             composition = new String(chars);
@@ -146,16 +164,27 @@ public final class ImeCompositionBridge {
         if (context == null) return;
         try {
             int bytes = Imm32.INSTANCE.ImmGetCandidateListW(context, 0, Pointer.NULL, 0);
-            if (bytes < 24) { candidates = new String[0]; selectedCandidate = 0; return; }
+            if (bytes < 24 || bytes > 1048576) { candidates = new String[0]; selectedCandidate = 0; return; }
             Memory data = new Memory(bytes);
-            Imm32.INSTANCE.ImmGetCandidateListW(context, 0, data, bytes);
+            int copied = Imm32.INSTANCE.ImmGetCandidateListW(context, 0, data, bytes);
+            if (copied < 24 || copied > bytes) return;
+            bytes = copied;
             int selected = data.getInt(12);
             int start = data.getInt(16);
-            int count = Math.min(8, Math.max(0, data.getInt(20)));
+            int total = data.getInt(8);
+            if (total < 0 || total > (bytes - 24) / 4 || start < 0 || start > total) return;
+            int count = Math.min(8, Math.min(total - start, Math.max(0, data.getInt(20))));
             String[] page = new String[count];
             for (int i = 0; i < count; i++) {
                 long offset = data.getInt(24L + (long) (start + i) * 4L) & 0xffffffffL;
-                page[i] = offset < bytes ? data.getWideString(offset) : "";
+                if (offset < 24L + total * 4L || offset >= bytes || (offset & 1L) != 0L) return;
+                StringBuilder text = new StringBuilder();
+                for (long pos = offset; pos + 1 < bytes; pos += 2) {
+                    char ch = (char) (data.getShort(pos) & 0xffff);
+                    if (ch == 0) break;
+                    text.append(ch);
+                }
+                page[i] = text.toString();
             }
             candidates = page;
             selectedCandidate = Math.max(0, Math.min(count - 1, selected - start));

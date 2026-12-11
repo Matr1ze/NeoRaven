@@ -17,7 +17,6 @@ public final class ImeCompatibilityModule extends Module {
     @Override public void onEnable() {
         renderIme = (ButtonSetting) ModuleManager.setting(this, "Render IME in game");
         ImeCompatibility.enable();
-        xyz.daikirai.client.ImeCompositionBridge.setActive(renderImeInGame());
         MinecraftForge.EVENT_BUS.register(events);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(events);
     }

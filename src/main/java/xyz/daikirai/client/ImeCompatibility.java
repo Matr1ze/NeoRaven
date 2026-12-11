@@ -27,11 +27,23 @@ public final class ImeCompatibility {
     private static boolean unavailable;
     private static boolean enabled;
     private static Boolean textMode;
+    private static boolean windowFocused;
     private ImeCompatibility() { }
 
     public static void refresh() {
         if (!enabled || !load()) return;
-        setTextMode(isTextScreen(Minecraft.getMinecraft().currentScreen));
+        boolean focused = org.lwjgl.opengl.Display.isCreated() && org.lwjgl.opengl.Display.isActive();
+        if (focused && !windowFocused) textMode = null;
+        windowFocused = focused;
+        if (!focused) return;
+        xyz.daikirai.module.client.ImeCompatibilityModule module =
+                xyz.daikirai.module.client.ImeCompatibilityModule.instance;
+        ImeCompositionBridge.initialize();
+        ImeCompositionBridge.setActive(module != null && module.renderImeInGame()
+                && isTextScreen(Minecraft.getMinecraft().currentScreen));
+        boolean typing = isTextScreen(Minecraft.getMinecraft().currentScreen);
+        if (!typing && ImeCompositionBridge.hasInputContext()) textMode = null;
+        setTextMode(typing);
     }
 
     /** Start screen-aware switching when the toggleable module is enabled. */
@@ -99,6 +111,11 @@ public final class ImeCompatibility {
     }
 
     public static final class Events {
+        @SubscribeEvent
+        public void onDraw(net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent.Post event) {
+            xyz.daikirai.gui.onyx.render.ImeOverlay.render();
+        }
+
         @SubscribeEvent
         public void onGuiOpen(GuiOpenEvent event) { /* Reconcile after the screen is actually installed. */ }
 
