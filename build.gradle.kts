@@ -42,6 +42,12 @@ dependencies {
     // ZXing core: the NetEase QR login code is generated client-side from the login URL.
     embed(files("libs/zxing-core-3.5.3.jar"))
     embed("org.joml:joml:1.10.5")
+    // JNA powers the optional Windows IME composition-message bridge.
+    embed("net.java.dev.jna:jna:5.12.1")
+    embed("net.java.dev.jna:jna-platform:5.12.1")
+    // JNA powers the Windows IME window-message bridge used by the optional in-game composition UI.
+    embed("net.java.dev.jna:jna:5.12.1")
+    embed("net.java.dev.jna:jna-platform:5.12.1")
     // Pinned Java 8 runtime: ViaVersion/Backwards 5.12.3, Rewind 4.2.0, Legacy 3.1.0,
     // AprilFools 4.2.4 and jvmdowngrader API 2.0.1. Rebuild: tools/build_via_runtime.py
     embed(files("libs/via-protocol-java8-26.3.jar"))
@@ -54,6 +60,8 @@ tasks.processResources {
 tasks.withType<JavaCompile> { options.encoding = "UTF-8" }
 
 tasks.jar {
+    // JNA and jna-platform ship identical META-INF license entries.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(embed.map { if (it.isDirectory) it else zipTree(it) }) {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/MANIFEST.MF", "LICENSE.txt")
         exclude("META-INF/services/javax.annotation.processing.Processor")

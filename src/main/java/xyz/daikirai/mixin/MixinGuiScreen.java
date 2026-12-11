@@ -30,6 +30,15 @@ public abstract class MixinGuiScreen {
         }
     }
 
+    @Inject(method = "drawScreen(IIF)V", at = @At("RETURN"))
+    private void neoraven$renderImeComposition(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        if (xyz.daikirai.module.client.ImeCompatibilityModule.instance != null
+                && xyz.daikirai.module.client.ImeCompatibilityModule.instance.isEnabled()
+                && xyz.daikirai.module.client.ImeCompatibilityModule.instance.renderImeInGame()) {
+            xyz.daikirai.gui.onyx.render.ImeOverlay.render();
+        }
+    }
+
     @Inject(method = "drawWorldBackground", at = @At("HEAD"), cancellable = true)
     private void onyx$separateBackground(int tint, CallbackInfo ci) {
         if (GuiOpenAnimation.skipsBackground((GuiScreen) (Object) this)) ci.cancel();
