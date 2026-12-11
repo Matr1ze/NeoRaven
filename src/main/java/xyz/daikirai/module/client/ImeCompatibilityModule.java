@@ -10,7 +10,7 @@ public final class ImeCompatibilityModule extends Module {
     private final ImeCompatibility.Events events = new ImeCompatibility.Events();
     public ImeCompatibilityModule(int key) { super("IME Compatibility", Category.client, key); }
     @Override public void onEnable() {
-        ImeCompatibility.refresh();
+        ImeCompatibility.enable();
         MinecraftForge.EVENT_BUS.register(events);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(events);
     }

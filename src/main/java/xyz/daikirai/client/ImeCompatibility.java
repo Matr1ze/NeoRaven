@@ -25,16 +25,29 @@ import java.io.InputStream;
 public final class ImeCompatibility {
     private static boolean loaded;
     private static boolean unavailable;
+    private static boolean enabled;
     private static Boolean textMode;
     private ImeCompatibility() { }
 
     public static void refresh() {
-        if (!load()) return;
+        if (!enabled || !load()) return;
         setTextMode(isTextScreen(Minecraft.getMinecraft().currentScreen));
     }
 
+    /** Start screen-aware switching when the toggleable module is enabled. */
+    public static void enable() {
+        enabled = true;
+        refresh();
+    }
+
     /** When disabled, return IME control to the player instead of forcing gameplay mode. */
-    public static void disable() { setTextMode(true); }
+    public static void disable() {
+        enabled = false;
+        setTextMode(true);
+    }
+
+    /** Called after Minecraft installs and initializes a new screen. */
+    public static void onScreenChanged() { refresh(); }
 
     private static boolean isTextScreen(GuiScreen screen) {
         return screen instanceof GuiChat || screen instanceof GuiContainerCreative
