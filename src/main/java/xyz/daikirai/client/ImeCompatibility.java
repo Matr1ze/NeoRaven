@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiScreenBook;
 import net.minecraft.client.gui.inventory.GuiEditSign;
 import net.minecraft.client.gui.GuiRenameWorld;
 import net.minecraft.client.gui.GuiScreen;
+import xyz.daikirai.music.MusicScreen;
 import net.minecraft.client.gui.GuiScreenAddServer;
 import net.minecraft.client.gui.GuiScreenServerList;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
@@ -66,7 +67,8 @@ public final class ImeCompatibility {
                 || screen instanceof GuiEditSign || screen instanceof GuiCommandBlock
                 || screen instanceof GuiCreateWorld || screen instanceof GuiRenameWorld
                 || screen instanceof GuiScreenBook || screen instanceof GuiScreenAddServer
-                || screen instanceof GuiScreenServerList;
+                || screen instanceof GuiScreenServerList
+                || screen instanceof MusicScreen && ((MusicScreen) screen).isImeTextInputFocused();
     }
 
     private static void setTextMode(boolean active) {
