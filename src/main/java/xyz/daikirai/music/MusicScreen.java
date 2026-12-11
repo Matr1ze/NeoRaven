@@ -699,6 +699,10 @@ public final class MusicScreen extends GuiScreen {
             float textSpace = searchText.isEmpty() ? 52.0F : 84.0F;
             ui.text(SEARCH, ui.truncate(SEARCH, displayed, searchW - textSpace), searchX + 38.0F,
                     searchY + 20.0F, textColor, UI.ALIGN_LEFT);
+            if (focused) {
+                xyz.daikirai.gui.onyx.render.ImeOverlay.anchor(
+                        searchX + 38.0F + Math.min(SEARCH.width(searchText), searchW - 48.0F), searchY, 40.0F);
+            }
             if (focused && (System.currentTimeMillis() / 530L) % 2L == 0L) {
                 float caretX = searchX + 38.0F + SEARCH.width(searchText) + 1.0F;
                 ui.rect(caretX, searchY + 12.0F, 1.6F, 16.0F, current.primary);
@@ -1936,6 +1940,8 @@ public final class MusicScreen extends GuiScreen {
         float target = scroll.target() - wheel / 120.0F * 48.0F;
         scroll.target(Material.clamp(target, 0.0F, max));
     }
+
+    public boolean isImeTextInputFocused() { return searchFocused && interactive(); }
 
     @Override
     protected void keyTyped(char typed, int key) throws IOException {

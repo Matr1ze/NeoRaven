@@ -11431,5 +11431,5 @@
     ]
   },
   {"name": "Chunk Animation", "category": "render", "key": 0, "failed": null, "noToggle": false, "hidden": false, "lite": false, "settings": []},
-  {"cls": "ImeCompatibility", "name": "IME Compatibility", "category": "client", "enabled": true, "noToggle": false, "hidden": false, "key": 0, "lite": false, "failed": null, "settings": []}
+  {"cls": "ImeCompatibility", "name": "IME Compatibility", "category": "client", "enabled": true, "noToggle": false, "hidden": false, "key": 0, "lite": false, "failed": null, "settings": [{"t": "toggle", "name": "Render IME in game", "value": true}]}
 ]

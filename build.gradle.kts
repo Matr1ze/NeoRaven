@@ -42,6 +42,10 @@ dependencies {
     // ZXing core: the NetEase QR login code is generated client-side from the login URL.
     embed(files("libs/zxing-core-3.5.3.jar"))
     embed("org.joml:joml:1.10.5")
+    // Minecraft 1.8.9 supplies JNA 3.4.0 in the parent classloader. Compile against
+    // that API; embedding a newer JNA mixes incompatible classes and native libraries.
+    compileOnly("net.java.dev.jna:jna:3.4.0")
+    compileOnly("net.java.dev.jna:platform:3.4.0")
     // Pinned Java 8 runtime: ViaVersion/Backwards 5.12.3, Rewind 4.2.0, Legacy 3.1.0,
     // AprilFools 4.2.4 and jvmdowngrader API 2.0.1. Rebuild: tools/build_via_runtime.py
     embed(files("libs/via-protocol-java8-26.3.jar"))
@@ -54,6 +58,7 @@ tasks.processResources {
 tasks.withType<JavaCompile> { options.encoding = "UTF-8" }
 
 tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(embed.map { if (it.isDirectory) it else zipTree(it) }) {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/MANIFEST.MF", "LICENSE.txt")
         exclude("META-INF/services/javax.annotation.processing.Processor")

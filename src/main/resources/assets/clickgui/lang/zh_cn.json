@@ -1,5 +1,6 @@
 {
   "IME Compatibility": "输入法兼容",
+  "Render IME in game": "游戏内渲染输入法",
   "Chunk Animation": "区块加载动画",
   "Chunk effect": "区块动画效果",
   "Chunk duration": "区块动画时长",
