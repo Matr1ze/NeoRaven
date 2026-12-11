@@ -10,6 +10,7 @@ import xyz.daikirai.gui.onyx.material.Theme;
 /** Material 3 composition and candidate surface for the Windows in-game IME. */
 public final class ImeOverlay {
     private static final UI UI = new UI();
+    private static boolean renderLogged;
     private ImeOverlay() { }
 
     public static void render() {
@@ -28,6 +29,10 @@ public final class ImeOverlay {
         float y = Math.max(8.0F, resolution.getScaledHeight() - height - 54.0F);
         try {
             UI.begin();
+            if (!renderLogged) {
+                renderLogged = true;
+                System.out.println("[NeoRaven] In-game IME panel drawing on GUI");
+            }
             UI.shadow(x, y, width, height, 18.0F, 3);
             UI.rounded(x, y, width, height, 18.0F,
                     Material.withAlpha(scheme.surfaceContainerHigh, 0.97F));

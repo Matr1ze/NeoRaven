@@ -1,6 +1,10 @@
 package xyz.daikirai.client;
 
 import com.sun.jna.Memory;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import org.lwjgl.opengl.Display;
 import com.sun.jna.Pointer;
 import com.sun.jna.platform.win32.WinDef.HWND;
 import com.sun.jna.platform.win32.WinDef.LPARAM;
@@ -41,6 +45,8 @@ public final class ImeCompositionBridge {
         User32Ext INSTANCE = (User32Ext) com.sun.jna.Native.loadLibrary("user32", User32Ext.class, W32APIOptions.DEFAULT_OPTIONS);
         LRESULT CallWindowProc(Pointer previous, HWND hwnd, int message, WPARAM wParam, LPARAM lParam);
         HWND GetActiveWindow();
+        Pointer GetWindowLongPtr(HWND hwnd, int index);
+        Pointer GetWindowLong(HWND hwnd, int index);
         // Let JNA marshal the callback. CallbackReference is package-private in JNA 3.4.0.
         Pointer SetWindowLongPtr(HWND hwnd, int index, WindowProc proc);
         Pointer SetWindowLong(HWND hwnd, int index, WindowProc proc);
@@ -59,8 +65,31 @@ public final class ImeCompositionBridge {
     private static boolean hooked;
     private static boolean unavailable;
     private static boolean callbackFailureLogged;
-    private static Pointer previousProc;
-    private static WindowProc callback;
+    // Keep every callback in a subclass chain alive until process exit. Each callback must
+    // forward to its own predecessor, including when another native library subclasses us.
+    private static final List<WindowHook> hooks = new ArrayList<WindowHook>();
+    private static Pointer installedProc;
+    private static Field displayImplementation;
+    private static Field displayHwnd;
+    private static boolean stateLogged;
+    private static boolean visibilityDirty;
+    private static boolean compositionReadLogged;
+    private static boolean candidateReadLogged;
+
+    private static final class WindowHook {
+        Pointer previous;
+        final WindowProc callback = (window, message, wParam, lParam) -> {
+            try {
+                return handle(window, message, wParam, lParam, previous);
+            } catch (Throwable failure) {
+                if (!callbackFailureLogged) {
+                    callbackFailureLogged = true;
+                    System.err.println("[NeoRaven] IME message processing failed: " + failure);
+                }
+                return forward(window, message, wParam, lParam, previous);
+            }
+        };
+    }
     private static HWND hookedWindow;
     private static boolean compositionLogged;
 
@@ -68,37 +97,60 @@ public final class ImeCompositionBridge {
 
     /** Called on the client thread until the Minecraft window is available. */
     public static synchronized void initialize() {
-        if (hooked || unavailable || !isWindows()) return;
+        if (unavailable || !isWindows() || !Display.isCreated()) return;
         try {
-            HWND hwnd = User32Ext.INSTANCE.GetActiveWindow();
-            if (hwnd == null || Pointer.nativeValue(hwnd.getPointer()) == 0L) return;
-            callback = (window, message, wParam, lParam) -> {
-                try {
-                    return handle(window, message, wParam, lParam);
-                } catch (Throwable failure) {
-                    if (!callbackFailureLogged) {
-                        callbackFailureLogged = true;
-                        System.err.println("[NeoRaven] IME message processing failed: " + failure);
-                    }
-                    return forward(window, message, wParam, lParam);
-                }
-            };
-            previousProc = com.sun.jna.Native.POINTER_SIZE == 8
-                    ? User32Ext.INSTANCE.SetWindowLongPtr(hwnd, GWL_WNDPROC, callback)
-                    : User32Ext.INSTANCE.SetWindowLong(hwnd, GWL_WNDPROC, callback);
-            hooked = previousProc != null && Pointer.nativeValue(previousProc) != 0L;
-            if (!hooked) throw new IllegalStateException("Cannot install IME window callback, Win32 error "
-                    + com.sun.jna.Native.getLastError());
-            hookedWindow = hwnd;
-            System.out.println("[NeoRaven] IME window bridge installed (pointer size " + com.sun.jna.Native.POINTER_SIZE + ")");
+            // GetActiveWindow can select a launcher/splash window and does not track
+            // Display.setDisplayMode/setFullscreen, which destroy and recreate the HWND.
+            if (displayImplementation == null) {
+                displayImplementation = Display.class.getDeclaredField("display_impl");
+                displayImplementation.setAccessible(true);
+            }
+            Object implementation = displayImplementation.get(null);
+            if (displayHwnd == null) {
+                displayHwnd = implementation.getClass().getDeclaredField("hwnd");
+                displayHwnd.setAccessible(true);
+            }
+            long handle = displayHwnd.getLong(implementation);
+            if (handle != 0L) install(new HWND(new Pointer(handle)));
         } catch (Throwable failure) {
             unavailable = true;
             System.err.println("[NeoRaven] In-game IME bridge unavailable: " + failure);
         }
     }
 
+    static synchronized void install(HWND hwnd) {
+        Pointer current = com.sun.jna.Native.POINTER_SIZE == 8
+                ? User32Ext.INSTANCE.GetWindowLongPtr(hwnd, GWL_WNDPROC)
+                : User32Ext.INSTANCE.GetWindowLong(hwnd, GWL_WNDPROC);
+        if (current == null || Pointer.nativeValue(current) == 0L) return;
+        if (hooked && hwnd.equals(hookedWindow) && current.equals(installedProc)) return;
+        WindowHook hook = new WindowHook();
+        hook.previous = com.sun.jna.Native.POINTER_SIZE == 8
+                ? User32Ext.INSTANCE.SetWindowLongPtr(hwnd, GWL_WNDPROC, hook.callback)
+                : User32Ext.INSTANCE.SetWindowLong(hwnd, GWL_WNDPROC, hook.callback);
+        if (hook.previous == null || Pointer.nativeValue(hook.previous) == 0L)
+            throw new IllegalStateException("Cannot install IME window callback, Win32 error "
+                    + com.sun.jna.Native.getLastError());
+        hooks.add(hook);
+        hookedWindow = hwnd;
+        installedProc = com.sun.jna.Native.POINTER_SIZE == 8
+                ? User32Ext.INSTANCE.GetWindowLongPtr(hwnd, GWL_WNDPROC)
+                : User32Ext.INSTANCE.GetWindowLong(hwnd, GWL_WNDPROC);
+        hooked = true;
+        clear();
+        stateLogged = false;
+        visibilityDirty = true;
+        System.out.println("[NeoRaven] IME window bridge installed on LWJGL HWND "
+                + Pointer.nativeValue(hwnd.getPointer()));
+    }
+
     public static synchronized void setActive(boolean value) {
-        if (active == value) return;
+        if (!stateLogged || active != value) {
+            stateLogged = true;
+            System.out.println("[NeoRaven] IME in-game rendering " + (value ? "enabled" : "disabled"));
+        }
+        if (active == value && !visibilityDirty) return;
+        visibilityDirty = false;
         active = value;
         clear();
         if (hooked) {
@@ -114,7 +166,7 @@ public final class ImeCompositionBridge {
     /** Detect a context restored by Windows after a focus or input-language change. */
     public static boolean hasInputContext() {
         if (!hooked) return false;
-        HWND hwnd = User32Ext.INSTANCE.GetActiveWindow();
+        HWND hwnd = hookedWindow;
         if (hwnd == null) return false;
         HANDLE context = Imm32.INSTANCE.ImmGetContext(hwnd);
         if (context == null || Pointer.nativeValue(context.getPointer()) == 0L) return false;
@@ -128,17 +180,17 @@ public final class ImeCompositionBridge {
     public static String[] candidates() { return candidates.clone(); }
     public static int selectedCandidate() { return selectedCandidate; }
 
-    private static LRESULT handle(HWND hwnd, int message, WPARAM wParam, LPARAM lParam) {
+    private static LRESULT handle(HWND hwnd, int message, WPARAM wParam, LPARAM lParam, Pointer previous) {
+        if (message == WM_IME_COMPOSITION && !compositionLogged) {
+            compositionLogged = true;
+            System.out.println("[NeoRaven] IME composition message received; overlay active=" + active);
+        }
         if (active) {
             if (message == WM_IME_SETCONTEXT) {
                 lParam.setValue(lParam.longValue() & ~ISC_SHOWUI);
             } else if (message == WM_IME_STARTCOMPOSITION) {
                 return new LRESULT(0L);
             } else if (message == WM_IME_COMPOSITION) {
-                if (!compositionLogged) {
-                    compositionLogged = true;
-                    System.out.println("[NeoRaven] IME composition received by in-game overlay");
-                }
                 long flags = lParam.longValue();
                 if ((flags & (GCS_COMPSTR | GCS_CURSORPOS)) != 0L) readComposition(hwnd);
                 if ((flags & GCS_COMPSTR) != 0L) readCandidates(hwnd);
@@ -158,12 +210,12 @@ public final class ImeCompositionBridge {
                 }
             }
         }
-        return forward(hwnd, message, wParam, lParam);
+        return forward(hwnd, message, wParam, lParam, previous);
     }
 
-    private static LRESULT forward(HWND hwnd, int message, WPARAM wParam, LPARAM lParam) {
-        return previousProc == null ? new LRESULT(0L)
-                : User32Ext.INSTANCE.CallWindowProc(previousProc, hwnd, message, wParam, lParam);
+    private static LRESULT forward(HWND hwnd, int message, WPARAM wParam, LPARAM lParam, Pointer previous) {
+        return previous == null ? new LRESULT(0L)
+                : User32Ext.INSTANCE.CallWindowProc(previous, hwnd, message, wParam, lParam);
     }
 
     private static void readComposition(HWND hwnd) {
@@ -175,6 +227,10 @@ public final class ImeCompositionBridge {
             char[] chars = new char[bytes / 2];
             Imm32.INSTANCE.ImmGetCompositionStringW(context, GCS_COMPSTR, chars, bytes);
             composition = new String(chars);
+            if (!compositionReadLogged && !composition.isEmpty()) {
+                compositionReadLogged = true;
+                System.out.println("[NeoRaven] IME preedit text available to overlay");
+            }
             caret = Math.max(0, Imm32.INSTANCE.ImmGetCompositionStringW(context, GCS_CURSORPOS, null, 0));
         } finally {
             Imm32.INSTANCE.ImmReleaseContext(hwnd, context);
@@ -209,6 +265,10 @@ public final class ImeCompositionBridge {
                 page[i] = text.toString();
             }
             candidates = page;
+            if (!candidateReadLogged && page.length > 0) {
+                candidateReadLogged = true;
+                System.out.println("[NeoRaven] IME candidate page available to overlay (" + page.length + ")");
+            }
             selectedCandidate = Math.max(0, Math.min(count - 1, selected - start));
         } finally {
             Imm32.INSTANCE.ImmReleaseContext(hwnd, context);
