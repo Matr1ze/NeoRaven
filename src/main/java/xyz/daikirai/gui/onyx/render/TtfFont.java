@@ -1,6 +1,7 @@
 package xyz.daikirai.gui.onyx.render;
 
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -192,10 +193,27 @@ public final class TtfFont {
         return glyph;
     }
 
-    /** Binds the prepared atlas for world-space glyph quads. */
+    /** Keep Minecraft's cache and the driver in sync, even after raw GL calls or glPopAttrib. */
     public void bind() {
-        ensureTexture();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        boolean create = texture == -1;
+        if (create) {
+            texture = GlStateManager.generateTexture();
+        }
         GlStateManager.bindTexture(texture);
+        // A cache hit can skip the actual bind. Uploading into another texture would leave
+        // the newly cached glyphs blank for the rest of the session.
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        if (create) {
+            allocateTexture();
+        }
+    }
+
+    private void bindForDraw() {
+        bind();
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableTexture2D();
     }
 
     private Rectangle pixelBounds(char c) {
@@ -220,7 +238,8 @@ public final class TtfFont {
             return NO_ATLAS;
         }
 
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        // Upload the whole aligned slot, including transparent padding at every mip level.
+        BufferedImage image = new BufferedImage(align(width), align(height), BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
@@ -234,7 +253,7 @@ public final class TtfFont {
         if (slot == null) {
             return NO_ATLAS;
         }
-        upload(image, slot[0], slot[1], width, height);
+        upload(image, slot[0], slot[1]);
 
         return new Glyph(
                 (float) slot[0] / atlasSize,
@@ -274,18 +293,12 @@ public final class TtfFont {
         return slot;
     }
 
-    private void ensureTexture() {
-        if (texture != -1) {
-            return;
-        }
-        texture = GlStateManager.generateTexture();
-        GlStateManager.bindTexture(texture);
+    private void allocateTexture() {
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, MIP_LEVELS - 1);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
         for (int level = 0; level < MIP_LEVELS; level++) {
             int dimension = atlasSize >> level;
             // Only packed, padded glyph rectangles are sampled. Allocate storage without a
@@ -293,34 +306,41 @@ public final class TtfFont {
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_RGBA, dimension, dimension, 0,
                     GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
         }
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
     }
 
-    private void upload(BufferedImage image, int x, int y, int width, int height) {
-        ensureTexture();
-
+    private void upload(BufferedImage image, int x, int y) {
         int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         byte[] alpha = new byte[pixels.length];
         for (int i = 0; i < pixels.length; i++) {
             alpha[i] = (byte) (pixels[i] >>> 24);
         }
 
-        GlStateManager.bindTexture(texture);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-        int w = width;
-        int h = height;
-        for (int level = 0; level < MIP_LEVELS; level++) {
-            uploadLevel(level, x >> level, y >> level, w, h, alpha);
-            if (level == MIP_LEVELS - 1) {
-                break;
+        bind();
+        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        try {
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            int w = image.getWidth();
+            int h = image.getHeight();
+            for (int level = 0; level < MIP_LEVELS; level++) {
+                uploadLevel(level, x >> level, y >> level, w, h, alpha);
+                if (level < MIP_LEVELS - 1) {
+                    alpha = downsample(alpha, w, h, w >> 1, h >> 1);
+                    w >>= 1;
+                    h >>= 1;
+                }
             }
-            int nextW = Math.max(1, w >> 1);
-            int nextH = Math.max(1, h >> 1);
-            alpha = downsample(alpha, w, h, nextW, nextH);
-            w = nextW;
-            h = nextH;
+        } finally {
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
         }
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
     }
 
     private void uploadLevel(int level, int x, int y, int width, int height, byte[] data) {
@@ -367,11 +387,7 @@ public final class TtfFont {
             if (texture == -1) {
                 return;
             }
-            // Toggle through GlStateManager so a cap left behind by raw glEnable/glDisable calls
-            // cannot leave the glyphs untextured (which draws solid blocks instead of letters).
-            GlStateManager.disableTexture2D();
-            GlStateManager.enableTexture2D();
-            GlStateManager.bindTexture(texture);
+            bindForDraw();
             GL11.glColor4f((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F,
                     (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
             GL11.glBegin(GL11.GL_QUADS);
@@ -408,9 +424,7 @@ public final class TtfFont {
         if (glyph.isEmpty() || texture == -1) {
             return;
         }
-        GlStateManager.disableTexture2D();
-        GlStateManager.enableTexture2D();
-        GlStateManager.bindTexture(texture);
+        bindForDraw();
         GlStateManager.color((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F,
                 (color & 255) / 255.0F, (color >>> 24) / 255.0F);
         float x0 = x + glyph.bearingX * factor;
@@ -443,8 +457,7 @@ public final class TtfFont {
         if (digitBlurShader == null) digitBlurShader = Shader.load("onyx_digit_blur", "onyx_image");
         if (!digitBlurShader.valid() || sigma <= .03F) { draw(String.valueOf(digit), color); return; }
         int program = GL11.glGetInteger(0x8B8D);
-        net.minecraft.client.renderer.GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
-        GlStateManager.disableTexture2D(); GlStateManager.enableTexture2D(); GlStateManager.bindTexture(texture);
+        bindForDraw();
         float unit = 1 / (scale * atlasSize), pad = sigma * 3;
         float x0 = g.bearingX - pad, y0 = PADDING - 1 + g.bearingY - pad;
         float x1 = g.bearingX + g.width + pad, y1 = PADDING - 1 + g.bearingY + g.height + pad;
@@ -461,7 +474,7 @@ public final class TtfFont {
             GL11.glTexCoord2f(g.u1+pad*unit, g.v0-pad*unit); GL11.glVertex2f(x1,y0);
             GL11.glEnd();
         } finally {
-            net.minecraft.client.renderer.OpenGlHelper.glUseProgram(program);
+            OpenGlHelper.glUseProgram(program);
             GL11.glColor4f(1,1,1,1); GlStateManager.resetColor();
         }
     }
