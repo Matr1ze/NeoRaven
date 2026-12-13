@@ -2,10 +2,8 @@ package xyz.daikirai.gui.onyx.hud;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.client.RenderDispatcher;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
@@ -41,8 +39,7 @@ public final class ScaffoldBlockHud {
     private int capacity;
     private long lastFrame;
     private float ringRotation;
-    private boolean dragging, mouseHeld;
-    private float left, top, offsetX, offsetY;
+    private float left, top;
 
     public static String classicLabel(int blocks) {
         if (blocks <= 5) return "§c" + blocks + "§f blocks";
@@ -54,6 +51,7 @@ public final class ScaffoldBlockHud {
     public static void drawClassic(Minecraft mc, String label, int alpha) {
         float x = RenderUtils.scaledWidth / 2.0F + 11.0F;
         float y = RenderUtils.scaledHeight / 2.0F - 3.0F;
+        UI.drawHudLabelBackdrop(mc.fontRendererObj, label, x, y, RenderUtils.clampAlpha(alpha));
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         mc.fontRendererObj.drawString(label, x, y, RenderUtils.withAlpha(-1, RenderUtils.clampAlpha(alpha)), true);
@@ -66,7 +64,7 @@ public final class ScaffoldBlockHud {
         sweep.set(blocks > 0 ? 1.0F : 0.0F);
         lastFrame = 0L;
         ringRotation = 0.0F;
-        dragging = false;
+        ChatHudDrag.release(this);
     }
 
     public void render(Minecraft mc, int blocks, float requestedScale, float reveal,
@@ -93,7 +91,18 @@ public final class ScaffoldBlockHud {
         float travelY = Math.max(0.0F, bottom - height - MARGIN);
         left = place(positionX, travelX);
         top = positionY.getInput() < 0.0D ? Math.min(centerY + 22.0F, bottom - height) : place(positionY, travelY);
-        handleDrag(mc, screen, width, height, travelX, travelY, positionX, positionY, visible);
+        if (visible) {
+            ChatHudDrag.update(this, screen, left, top, width, height, (nextX, nextY) -> {
+                if (travelX > 0.0F && Math.abs(nextX - left) > 0.01F) {
+                    positionX.setValue((nextX - MARGIN) / travelX * 100.0F);
+                    left = place(positionX, travelX);
+                }
+                if (travelY > 0.0F && Math.abs(nextY - top) > 0.01F) {
+                    positionY.setValue(Math.max(0.0F, (nextY - MARGIN) / travelY * 100.0F));
+                    top = place(positionY, travelY);
+                }
+            });
+        }
         ClickGuiModule.sync();
         Scheme scheme = Theme.scheme();
         int primary = color.color();
@@ -134,36 +143,6 @@ public final class ScaffoldBlockHud {
         }
     }
 
-    private void handleDrag(Minecraft mc, ScaledResolution screen, float width, float height,
-                            float travelX, float travelY, SliderSetting positionX, SliderSetting positionY,
-                            boolean visible) {
-        boolean down = Mouse.isButtonDown(0);
-        boolean pressed = down && !mouseHeld;
-        mouseHeld = down;
-        if (!visible || !(mc.currentScreen instanceof GuiChat) || !down) {
-            dragging = false;
-            return;
-        }
-
-        float x = Mouse.getX() * screen.getScaledWidth() / (float) mc.displayWidth;
-        float y = screen.getScaledHeight() - Mouse.getY() * screen.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (pressed && x >= left && x < left + width && y >= top && y < top + height) {
-            dragging = true;
-            offsetX = x - left;
-            offsetY = y - top;
-        } else if (dragging) {
-            float nextX = x - offsetX;
-            float nextY = y - offsetY;
-            if (travelX > 0.0F && Math.abs(nextX - left) > 0.01F) {
-                positionX.setValue((nextX - MARGIN) / travelX * 100.0F);
-                left = place(positionX, travelX);
-            }
-            if (travelY > 0.0F && Math.abs(nextY - top) > 0.01F) {
-                positionY.setValue(Math.max(0.0F, (nextY - MARGIN) / travelY * 100.0F));
-                top = place(positionY, travelY);
-            }
-        }
-    }
 
     private static float place(SliderSetting position, float travel) {
         return MARGIN + travel * Material.clamp((float) position.getInput(), 0.0F, 100.0F) / 100.0F;

@@ -77,10 +77,16 @@ public class BridgeInfoModule extends Module {
     }
 
     private void drawInfo() {
-        mc.fontRendererObj.drawString(ENEMY + enemy, (float) posX, (float) posY, COLOR, true);
-        mc.fontRendererObj.drawString(DISTANCE + distance, (float) posX, (float) (posY + 11), COLOR, true);
-        mc.fontRendererObj.drawString(ENEMY_DISTANCE + enemyDistance, (float) posX, (float) (posY + 22), COLOR, true);
-        mc.fontRendererObj.drawString(BLOCKS + blocks, (float) posX, (float) (posY + 33), COLOR, true);
+        String[] lines = {ENEMY + enemy, DISTANCE + distance, ENEMY_DISTANCE + enemyDistance, BLOCKS + blocks};
+        if (xyz.daikirai.gui.onyx.render.HudBlur.texture() > 0) {
+            int width = 0;
+            for (String line : lines) width = Math.max(width, mc.fontRendererObj.getStringWidth(line));
+            xyz.daikirai.gui.onyx.render.UI.drawSoftHudBackdrop(posX - 4, posY - 3, width + 8,
+                    33 + mc.fontRendererObj.FONT_HEIGHT + 6, 5.0F, 0xFF15151D);
+        }
+        for (int i = 0; i < lines.length; i++) {
+            mc.fontRendererObj.drawString(lines[i], (float) posX, (float) (posY + i * 11), COLOR, true);
+        }
     }
 
     @SubscribeEvent

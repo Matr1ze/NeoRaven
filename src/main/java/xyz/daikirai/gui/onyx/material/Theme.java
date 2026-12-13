@@ -43,6 +43,9 @@ public final class Theme {
     /** HUD edge dispersion (the glow along HUD edges); off by default, opt in from the theme rows. */
     private static boolean hudDispersion = false;
     private static boolean translucentHudBlur;
+    private static boolean softHudBlur;
+    private static boolean hudBlurBloom;
+    private static float hudBlurStrength, hudBloomStrength, hudShadowStrength;
     private static float hudBlurOpacity = 1.0F;
     /**
      * Translucent ("glass") mode: every surface fill keeps {@link #TRANSLUCENT_SURFACE} of its alpha
@@ -133,6 +136,26 @@ public final class Theme {
     public static boolean translucentHudBlur() {
         return translucentHudBlur;
     }
+
+    public static void softHudBlur(boolean value) {
+        softHudBlur = value;
+    }
+
+    public static boolean softHudBlur() {
+        return softHudBlur;
+    }
+
+    public static void hudBlurBloom(boolean enabled, float blur, float bloom, float shadow) {
+        hudBlurBloom = enabled;
+        hudBlurStrength = Material.clamp(blur, 0F, 1F);
+        hudBloomStrength = Material.clamp(bloom, 0F, 1F);
+        hudShadowStrength = Material.clamp(shadow, 0F, 1F);
+    }
+
+    public static boolean hudBlurBloom() { return hudBlurBloom; }
+    public static float hudBlurStrength() { return hudBlurStrength; }
+    public static float hudBloomStrength() { return hudBloomStrength; }
+    public static float hudShadowStrength() { return hudShadowStrength; }
 
     public static void hudBlurOpacity(float value) {
         hudBlurOpacity = Material.clamp(value, 0.0F, 1.0F);

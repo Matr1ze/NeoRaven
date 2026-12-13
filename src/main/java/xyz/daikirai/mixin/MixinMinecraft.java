@@ -3,6 +3,7 @@ package xyz.daikirai.mixin;
 import xyz.daikirai.hook.Hooks;
 import net.minecraft.client.LoadingScreenRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.gui.GuiScreen;
@@ -17,6 +18,7 @@ import org.lwjgl.opengl.Display;
 import xyz.daikirai.gui.onyx.menu.AndroidScreens;
 import xyz.daikirai.gui.onyx.render.GuiFont;
 import xyz.daikirai.gui.onyx.render.GuiOpenAnimation;
+import xyz.daikirai.module.render.WarpTransitionModule;
 
 import java.io.IOException;
 
@@ -30,13 +32,19 @@ public class MixinMinecraft {
     @Shadow public GuiScreen currentScreen;
 
     @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/audio/SoundHandler;stopSounds()V"))
+    private void onyx$stopWorldSounds(net.minecraft.client.audio.SoundHandler sounds,
+                                      WorldClient nextWorld, String loadingMessage) {
+        xyz.daikirai.render.victory.VictoryPlayback.stopWorldSounds(sounds, nextWorld != null);
+    }
+
+    @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/LoadingScreenRenderer;displayLoadingString(Ljava/lang/String;)V"))
     private void onyx$keepServerTransitionVisible(LoadingScreenRenderer screen, String text,
                                                   WorldClient nextWorld, String loadingMessage) {
         // This call swaps a vanilla dirt frame immediately, before the next GUI can draw.
-        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
-        if (!AndroidScreens.coversWorldLoading((Minecraft) (Object) this, nextWorld == null)) {
+        if (!onyx$hasLoadingOverlay(nextWorld)) {
             screen.displayLoadingString(text);
         }
     }
@@ -44,15 +52,17 @@ public class MixinMinecraft {
     /** Lets Warp Transition keep the departure world at the exact moment of a world switch, whatever path caused it. */
     @Inject(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V", at = @At("HEAD"))
     private void clickgui$warpBeforeWorldSwitch(WorldClient nextWorld, String loadingMessage, CallbackInfo ci) {
-        xyz.daikirai.module.render.WarpTransitionModule.beforeLoadWorld(nextWorld);
+        WarpTransitionModule.beforeLoadWorld(nextWorld);
     }
 
-    /** loadWorld forces a full GC on every world switch: a visible freeze in the middle of the warp animation. */
+    /** A full GC here stalls the client before it can render the next multiplayer loading frame. */
     @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
             at = @At(value = "INVOKE", target = "Ljava/lang/System;gc()V"))
     private void clickgui$warpSkipsFullGc() {
-        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
-        System.gc();
+        Minecraft mc = (Minecraft) (Object) this;
+        if (mc.isIntegratedServerRunning() && !WarpTransitionModule.hidesLoadingScreen()) {
+            System.gc();
+        }
     }
 
     /** The other direct-to-screen loading frame in loadWorld (the texture-pack background); hidden during a warp. */
@@ -61,8 +71,16 @@ public class MixinMinecraft {
                     target = "Lnet/minecraft/client/LoadingScreenRenderer;resetProgressAndMessage(Ljava/lang/String;)V"))
     private void clickgui$warpHidesLoadingReset(LoadingScreenRenderer screen, String text,
                                                WorldClient nextWorld, String loadingMessage) {
-        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
-        screen.resetProgressAndMessage(text);
+        if (!onyx$hasLoadingOverlay(nextWorld)) {
+            screen.resetProgressAndMessage(text);
+        }
+    }
+
+    private boolean onyx$hasLoadingOverlay(WorldClient nextWorld) {
+        Minecraft mc = (Minecraft) (Object) this;
+        return WarpTransitionModule.hidesLoadingScreen()
+                || currentScreen instanceof GuiConnecting
+                || AndroidScreens.coversWorldLoading(mc, nextWorld == null);
     }
 
     /**
@@ -72,7 +90,7 @@ public class MixinMinecraft {
     @Inject(method = "displayGuiScreen", at = @At("HEAD"), cancellable = true)
     private void clickgui$warpSkipsTerrainScreen(GuiScreen screen, CallbackInfo ci) {
         if (screen instanceof net.minecraft.client.gui.GuiDownloadTerrain
-                && xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) {
+                && WarpTransitionModule.hidesLoadingScreen()) {
             ci.cancel();
         }
     }
@@ -83,7 +101,7 @@ public class MixinMinecraft {
                     target = "Lnet/minecraft/client/renderer/RenderGlobal;setWorldAndLoadRenderers(Lnet/minecraft/client/multiplayer/WorldClient;)V"))
     private void clickgui$warpKeepsRenderer(net.minecraft.client.renderer.RenderGlobal renderer, WorldClient world,
                                            WorldClient nextWorld, String loadingMessage) {
-        if (nextWorld != null && xyz.daikirai.module.render.WarpTransitionModule.keepsRenderer()) return;
+        if (nextWorld != null && WarpTransitionModule.keepsRenderer()) return;
         renderer.setWorldAndLoadRenderers(world);
     }
 

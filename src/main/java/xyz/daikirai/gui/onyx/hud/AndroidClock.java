@@ -1,8 +1,11 @@
 package xyz.daikirai.gui.onyx.hud;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.opengl.GL11;
 import xyz.daikirai.gui.onyx.render.Shader;
+import xyz.daikirai.gui.onyx.render.HudBlur;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -128,8 +131,9 @@ public final class AndroidClock {
             float inset = DIAL * 0.055F;
             ui.shadow(inset, inset, DIAL - inset * 2, DIAL - inset * 2, DIAL / 2.0F - inset, 3);
         }
-        if (!hud || !ui.hudClockDispersion(DIAL, palette.face)) {
-            dial(ui, palette.face);
+        int blur = hud ? HudBlur.texture() : 0;
+        if (blur > 0 || !hud || !ui.hudClockDispersion(DIAL, palette.face)) {
+            dial(ui, palette.face, blur);
         }
 
         hand(ui, hands.hourAngle, HOUR_LENGTH, palette.ink);
@@ -160,13 +164,23 @@ public final class AndroidClock {
     }
 
     /** Analytic harmonic contour with pixel-space antialiasing; no per-frame bitmap upload. */
-    private static void dial(UI ui, int color) {
+    private static void dial(UI ui, int color, int blur) {
         if (!faceShaderTried) { faceShaderTried = true; faceShader = Shader.load("m3_clock_face", "onyx_shape"); }
         int ink = Material.withAlpha(color, Material.alpha(color) / 255.0F * ui.alpha());
         GlStateManager.disableTexture2D();
         GL11.glColor4f(Material.red(ink)/255.0F,Material.green(ink)/255.0F,Material.blue(ink)/255.0F,Material.alpha(ink)/255.0F);
         if (faceShader != null && faceShader.valid()) {
-            faceShader.use(); GL11.glBegin(GL11.GL_QUADS);
+            faceShader.use();
+            faceShader.uniform1i("uBlur", blur > 0 ? 1 : 0);
+            if (blur > 0) {
+                Minecraft mc = Minecraft.getMinecraft();
+                GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+                GlStateManager.bindTexture(blur);
+                faceShader.uniform1i("Sampler0", 0);
+                faceShader.uniform2f("uResolution", mc.displayWidth, mc.displayHeight);
+                faceShader.uniform1f("uOpacity", Theme.hudBlurOpacity());
+            }
+            GL11.glBegin(GL11.GL_QUADS);
             vertex(0,0); vertex(0,DIAL); vertex(DIAL,DIAL); vertex(DIAL,0);
             GL11.glEnd(); Shader.unbind();
         } else {
@@ -202,7 +216,7 @@ public final class AndroidClock {
         ui.push();
         ui.translate(cx - CENTER * scale, cy - CENTER * scale);
         ui.scale(scale, 0.0F, 0.0F);
-        dial(ui, Material.withAlpha(scheme.onSurface, 0.9F));
+        dial(ui, Material.withAlpha(scheme.onSurface, 0.9F), 0);
         ui.pop();
     }
 

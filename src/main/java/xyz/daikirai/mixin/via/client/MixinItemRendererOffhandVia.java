@@ -6,6 +6,7 @@ import xyz.daikirai.via.modern.ViaModernWeaponRenderer;
 import xyz.daikirai.via.modern.ViaOffhandBridge;
 import xyz.daikirai.via.modern.ViaOffhandState;
 import xyz.daikirai.via.modern.ViaSpyglass;
+import xyz.daikirai.gui.BlockAnimationChatEditor;
 import xyz.daikirai.module.render.HandOutlineModule;
 import xyz.daikirai.module.render.WeaponModelModule;
 import xyz.daikirai.render.HandOutlineRenderer;
@@ -161,6 +162,8 @@ public abstract class MixinItemRendererOffhandVia {
             require = 1, expect = 1, allow = 1)
     private int boop$mainHandUseCount(AbstractClientPlayer player) {
         if (ViaOffhandBridge.active() && ViaOffhandState.using(player)) return 0;
+        // Preview the module's block pose without putting the player into an item-use state.
+        if (BlockAnimationChatEditor.previewsSword(mc, itemToRender)) return 1;
         return player.getItemInUseCount();
     }
 

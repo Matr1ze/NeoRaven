@@ -7,13 +7,14 @@ import java.util.List;
 import java.util.Locale;
 import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.material.Material;
+import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Spring;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
 
-/** Layout, timing and spring motion for the fullscreen lyrics column. */
+/** Shared lyric animation. Each viewport owns its clock, line measurements and springs. */
 final class FullscreenLyricView {
     private static final long ROW_DELAY_NANOS = 24_000_000L;
     private static final long MIN_INTERLUDE_MS = 4_800L;
@@ -38,12 +39,40 @@ final class FullscreenLyricView {
     private long interludeStart;
     private long interludeEnd;
     private float anchor;
+    private Song clockSong;
+    private long clockSample;
+    private long clockSampleAt;
+    private long lyricClock;
+    private final boolean compact;
+
+    FullscreenLyricView() {
+        this(false);
+    }
+
+    FullscreenLyricView(boolean compact) {
+        this.compact = compact;
+    }
+
+    /** Interpolate between decoder frames. A stalled decoder can only advance the view by one frame. */
+    long lyricPosition(Song song, long position, boolean advancing, long now) {
+        if (clockSong != song || !advancing || position < clockSample || position - clockSample > 250L) {
+            clockSong = song;
+            lyricClock = position;
+            clockSampleAt = now;
+        }
+        if (clockSample != position) {
+            clockSample = position;
+            clockSampleAt = now;
+        }
+        if (advancing) lyricClock = Math.max(lyricClock, position + Math.min(28L, (now - clockSampleAt) / 1_000_000L));
+        return lyricClock;
+    }
 
     void draw(UI ui, List<LyricLine> lines, long position, boolean hasTrack, boolean loading,
               float scale, boolean animated, boolean scrubbing, float x, float top, float w, float h,
               float mouseX, float mouseY, long now, float delta) {
         boolean rebuilt = prepare(lines, w - 32.0F, scale);
-        anchor = top + h * 0.29F;
+        anchor = top + h * (compact ? 0.5F : 0.29F);
         if (rows.isEmpty()) {
             activeIndex = focusIndex = -1;
             lastPosition = -1L;
@@ -79,8 +108,16 @@ final class FullscreenLyricView {
         float focusRate = animated && !snap ? 1.0F - (float) Math.exp(-delta / 115.0F) : 1.0F;
         float clarityRate = animated && !snap ? 1.0F - (float) Math.exp(-delta / 125.0F) : 1.0F;
         clarity += ((overLyrics ? 1.0F : 0.0F) - clarity) * clarityRate;
-        float shift = -rows.get(focusIndex).top;
+        Row focus = rows.get(focusIndex);
+        float shift = -focus.top;
         float reserved = 46.0F * scale * interlude.value();
+        if (compact) {
+            // Keep the sung line and its translation together. Pan exceptionally tall verses
+            // through the viewport as they are sung, leaving room for the edge fade.
+            float overflow = Math.max(0.0F, focus.height - (h - 76.0F));
+            float offset = focus.height * 0.5F + overflow * (focus.line.progress(position) - 0.5F);
+            shift -= offset * (1.0F - interlude.value()) + reserved * 0.45F;
+        }
 
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
@@ -97,6 +134,7 @@ final class FullscreenLyricView {
             row.zoom = animated ? 1.0F + row.focus * 0.042F : 1.0F;
         }
 
+        int ink = compact ? Theme.scheme().onSurface : INK;
         ui.scissorPush(x, top, w, h);
         try {
             for (int i = 0; i < rows.size(); i++) {
@@ -111,17 +149,18 @@ final class FullscreenLyricView {
                 float opacity = idle + (1.0F - idle) * Math.max(row.focus, row.hover * 0.88F);
                 float softness = Math.min(2.5F, 1.04F + distance * 0.32F) * scale
                         * (1.0F - row.focus) * (1.0F - clarity);
+                if (compact) softness *= 0.65F;
                 if (row.hover > 0.015F) {
                     float visible = edgeFade((row.y + bottom) / 2.0F, Math.min(row.height, 38.0F), top, top + h);
                     ui.rounded(x, row.y - 3.0F, w, bottom - row.y + 6.0F, 12.0F,
                             Material.withAlpha(INK, 0.14F * row.hover * visible));
                 }
-                drawRow(ui, row, x + 8.0F + row.focus * 2.0F, position, opacity, softness,
+                drawRow(ui, row, x + 8.0F + row.focus * 2.0F, position, ink, opacity, softness,
                         i == activeIndex || i == current - 1 && row.focus > 0.08F, animated, top, top + h);
             }
             if (interludeBefore >= 0 && reserved > 0.2F) {
                 float center = rows.get(interludeBefore).y - reserved * 0.55F;
-                drawInterlude(ui, x + 11.0F, center, scale, position, animated, top, top + h);
+                drawInterlude(ui, x + 11.0F, center, scale, position, animated, top, top + h, ink);
             }
         } finally {
             ui.scissorPop();
@@ -185,7 +224,8 @@ final class FullscreenLyricView {
         measuredWidth = width;
         measuredScale = scale;
         Typeface.Style mainStyle = MusicTypeface.style(33.0F * scale, 41.0F * scale, true);
-        Typeface.Style translationStyle = MusicTypeface.style(16.0F * scale, 22.0F * scale, false);
+        Typeface.Style translationStyle = compact ? MusicTypeface.style(21.0F * scale, 27.0F * scale, false)
+                : MusicTypeface.style(16.0F * scale, 22.0F * scale, false);
         BreakIterator breaks = BreakIterator.getLineInstance(Locale.ROOT);
         rows.clear();
         interludeBefore = -1;
@@ -207,7 +247,7 @@ final class FullscreenLyricView {
                 for (LyricWord word : line.words) voiceEnd = Math.max(voiceEnd, word.endMs);
             }
             rows.add(new Row(line, primary, secondary, top, height, voiceEnd));
-            top += height + 26.0F * scale;
+            top += height + (compact ? 16.0F : 26.0F) * scale;
         }
         return true;
     }
@@ -249,7 +289,7 @@ final class FullscreenLyricView {
         return end;
     }
 
-    private static void drawRow(UI ui, Row row, float x, long position, float opacity, float softness,
+    private static void drawRow(UI ui, Row row, float x, long position, int ink, float opacity, float softness,
                                 boolean highlight, boolean animated, float top, float bottom) {
         ui.push();
         try {
@@ -258,14 +298,14 @@ final class FullscreenLyricView {
             for (FullscreenLyricText.Run run : row.main) {
                 float pitch = run.line.style.lineHeight;
                 float center = y + pitch / 2.0F;
-                run.draw(ui, x, center, opacity * rowFade(row, center, pitch, top, bottom), softness,
+                run.draw(ui, x, center, ink, opacity * rowFade(row, center, pitch, top, bottom), softness,
                         position, highlight, animated);
                 y += pitch;
             }
             for (FullscreenLyricText.Run run : row.subtitle) {
                 float pitch = run.line.style.lineHeight;
                 float center = y + pitch / 2.0F;
-                run.draw(ui, x, center, opacity * 0.77F * rowFade(row, center, pitch, top, bottom),
+                run.draw(ui, x, center, ink, opacity * 0.77F * rowFade(row, center, pitch, top, bottom),
                         softness * 0.63F, position, false, animated);
                 y += pitch;
             }
@@ -275,14 +315,14 @@ final class FullscreenLyricView {
     }
 
     private void drawInterlude(UI ui, float x, float y, float scale, long position,
-                               boolean animated, float top, float bottom) {
+                               boolean animated, float top, float bottom, int ink) {
         float opacity = interlude.value() * edgeFade(y, 14.0F * scale, top, bottom);
         float progress = Material.clamp((position - interludeStart) / (float) (interludeEnd - interludeStart), 0.0F, 1.0F);
         for (int i = 0; i < 3; i++) {
             float fill = FullscreenLyricText.smooth(progress * 3.0F - i);
             float wave = animated ? 0.5F + 0.5F * (float) Math.sin(position * 0.0055 - i * 1.7F) : 0.0F;
             ui.circle(x + i * 16.0F * scale, y - wave * 1.7F * scale,
-                    (3.6F + wave * 0.9F) * scale, Material.withAlpha(INK, opacity * (0.24F + 0.56F * fill + 0.14F * wave)));
+                    (3.6F + wave * 0.9F) * scale, Material.withAlpha(ink, opacity * (0.24F + 0.56F * fill + 0.14F * wave)));
         }
     }
 

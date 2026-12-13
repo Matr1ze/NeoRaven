@@ -112,6 +112,21 @@ public final class ChatCommands {
                 ModuleManager.get("Fake Chat").enable();
                 break;
             }
+            case "fakeplayer": {
+                String mode = rest.trim();
+                if (!mode.isEmpty() && !mode.equalsIgnoreCase("health")) {
+                    reply(cmd, "&7Usage: " + prefix + "fakeplayer [health]");
+                    break;
+                }
+                mc.addScheduledTask(() -> {
+                    boolean damageable = !mode.isEmpty();
+                    if (FakePlayer.spawn(damageable)) {
+                        reply(cmd, damageable ? "&7Spawned a fake player with &b20 HP&7."
+                                : "&7Spawned an invulnerable fake player.");
+                    }
+                });
+                break;
+            }
             case "fps": {
                 int fps = Minecraft.getDebugFPS();
                 String c = "&";
@@ -1039,6 +1054,7 @@ public final class ChatCommands {
         line(" &b.ign/name &7Copy your username.");
         line(" &b.enemy/e (name/-) &7Manage enemies.");
         line(" &b.fakechat (text) &7Print fake messages.");
+        line(" &b.fakeplayer [health] &7Spawn a local practice player. Use health for 20 HP.");
         line(" &b.fps &7Check your framerate.");
         line(" &b.friend/f (name/-) &7Manage friends.");
         line(" &b.ping &7Estimate your ping.");

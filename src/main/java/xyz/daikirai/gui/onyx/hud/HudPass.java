@@ -7,6 +7,7 @@ import xyz.daikirai.module.render.BlockRateModule;
 import xyz.daikirai.module.render.ClockModule;
 import xyz.daikirai.module.render.CustomGuiModule;
 import xyz.daikirai.module.render.KeybindsModule;
+import xyz.daikirai.module.render.LyricCardModule;
 import xyz.daikirai.module.render.MusicLyricsModule;
 import xyz.daikirai.module.render.NotificationsModule;
 import xyz.daikirai.module.render.PotionHudModule;
@@ -58,6 +59,7 @@ public final class HudPass {
             KeybindsModule.renderHud();
             PotionHudModule.renderHud();
             MusicLyricsModule.renderHud();
+            LyricCardModule.renderHud();
             xyz.daikirai.module.render.HealthHeartsModule.renderHud();
             NotificationsModule.renderHud();
             WatermarkModule.renderHud(false, true);

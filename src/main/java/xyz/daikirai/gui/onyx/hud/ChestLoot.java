@@ -145,7 +145,7 @@ public final class ChestLoot {
                 progress.value(), style);
     }
 
-    private static void drawItem(UI ui, Scheme scheme, ItemStack stack, float x, float y, float scale, boolean count) {
+    static void drawItem(UI ui, Scheme scheme, ItemStack stack, float x, float y, float scale, boolean count) {
         // Vanilla item rendering resets vertex alpha; shrink with the card's opacity instead.
         scale *= (float) Math.sqrt(ui.alpha());
         if (scale <= 0.02F) return;

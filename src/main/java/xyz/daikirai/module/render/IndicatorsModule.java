@@ -180,7 +180,7 @@ public class IndicatorsModule extends Module {
         GlStateManager.scale(0.8, 0.8, 0.8);
         String s = (int) mc.thePlayer.getDistanceToEntity(entity) + "m";
         float labelWidth = mc.fontRendererObj.getStringWidth(s);
-        if (Theme.hudDispersion() && backdrop.dispersionReady()) {
+        if (xyz.daikirai.gui.onyx.render.HudBlur.texture() > 0 || Theme.hudDispersion() && backdrop.dispersionReady()) {
             backdrop.begin();
             try {
                 backdrop.hudDispersion(-labelWidth / 2.0F - 3.0F, -6.0F, labelWidth + 6.0F, 13.0F,

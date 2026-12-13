@@ -5,12 +5,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
+import xyz.daikirai.gui.onyx.render.HudBlur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.HudTransition;
@@ -82,9 +82,6 @@ public final class ArrayListHud {
     private float w = 60.0F;
     private float h = ROW_H;
 
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     private final HudTransition transition = new HudTransition();
     private boolean moonMode;
@@ -163,21 +160,21 @@ public final class ArrayListHud {
         this.y = maxY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
 
         if (!preview) {
-            handleDrag(module, mc, resolution, chatOpen);
+            ChatHudDrag.update(this, resolution, x, y, w, h, (left, top) -> dragTo(module, left, top));
         }
 
         boolean rightAnchored = module.positionX() > 50.0F;
-        boolean frost = Theme.frost() && (moonMode
+        boolean frost = (moonMode
                 ? module.moon.background.isToggled() && module.moon.blur.isToggled()
                         && module.moon.backgroundOpacity.getInput() > 0.0D
-                : module.background() && style != STYLE_TEXT
+                : Theme.frost() && module.background() && style != STYLE_TEXT
                         && (module.blur() || Theme.hudDispersion() && module.dispersionBlur()));
         try {
             if (!preview) {
                 GlStateManager.pushMatrix();
                 mc.entityRenderer.setupOverlayRendering();
             }
-            if (frost && fade > 0.01F) {
+            if (frost && Theme.frost() && fade > 0.01F) {
                 Blur.prepare();
             }
             ui.begin();
@@ -190,7 +187,7 @@ public final class ArrayListHud {
                 if (moonStepped(module)) {
                     drawMoonSteps(module, scheme, inset, layoutWidth, rightAnchored, frost);
                 } else {
-                    boolean separateBackdrops = frost && Theme.hudDispersion();
+                    boolean separateBackdrops = frost && (Theme.hudDispersion() || HudBlur.layered());
                     if (separateBackdrops) {
                         drawMoonRows(module, scheme, inset, layoutWidth, rightAnchored, frost, true, true);
                     }
@@ -344,11 +341,12 @@ public final class ArrayListHud {
             ui.push();
             try {
                 ui.translate((rightAnchored ? SLIDE : -SLIDE) * (1.0F - alpha), 0);
-                if (drawBackgrounds && moon.background.isToggled()) {
+                if (drawBackgrounds && moon.background.isToggled() && opacity > 0F) {
                     int fill = Material.withAlpha(mix(moon.backgroundColor.color(), ink, 0.12F), opacity);
-                    if (!(frost && (ui.hudDispersion(left, top, width, MOON_ROW_H, radius, fill)
-                            || ui.hudFrost(left, top, width, MOON_ROW_H, radius, fill, BLUR_COVERAGE)))) {
+                    if (!frost) {
                         ui.rounded(left, top, width, MOON_ROW_H, radius, fill);
+                    } else if (!ui.rainLayer(left, top, width, MOON_ROW_H, radius, fill, BLUR_COVERAGE)) {
+                        ui.hudBackground(left, top, width, MOON_ROW_H, radius, fill, true, BLUR_COVERAGE);
                     }
                 }
                 if (backgroundOnly) continue;
@@ -394,7 +392,7 @@ public final class ArrayListHud {
             float height = (i + 1) * rowHeight - top;
             float left = rightAnchored ? anchor - width : anchor;
             int marker = moon.sidebarSync.isToggled() ? inks[i] : moon.sidebarColor.color();
-            if (moon.background.isToggled()) {
+            if (moon.background.isToggled() && opacity > 0F) {
                 float previous = i == 0 ? 0.0F : widths[i - 1];
                 float next = i + 1 == count ? 0.0F : widths[i + 1];
                 ui.steppedRow(anchor, top, height, width, previous, next, radius, rightAnchored,
@@ -458,7 +456,8 @@ public final class ArrayListHud {
         // "Rows" gives every row its own block that hugs its own text, so short rows no longer sit
         // on a slab that is as wide as the longest module name.
         boolean rowBlocks = background && style == STYLE_ACCENT_BAR && module.backgroundStyle() == 1;
-        UI.Dispersion dispersion = frost && Theme.hudDispersion() && module.dispersionBlur() && ui.dispersionReady()
+        UI.Dispersion dispersion = HudBlur.texture() == 0 && frost && Theme.hudDispersion()
+                && module.dispersionBlur() && ui.dispersionReady()
                 ? new UI.Dispersion(layoutHeight, module.dispersionStrength(),
                         module.firstColor().color(), module.secondColor().color(),
                         rowBlocks && module.rowSpacing() == 0.0F ? settledRowWidths(inset) : null, rightAnchored)
@@ -543,6 +542,8 @@ public final class ArrayListHud {
             } else if (drawBackdrops && background && style == STYLE_PILLS) {
                 drawBackdrop(scheme, left, top, rowWidth, ROW_H, PILL_RADIUS, PILL_RADIUS,
                         0.72F, blurred, dispersion, false, false);
+            } else if (drawBackdrops && !background) {
+                ui.softHudBackdrop(left - 2.0F, top, rowWidth + 4.0F, ROW_H, 4.0F, scheme.surface);
             }
             if (backdropOnly) {
                 ui.pop();
@@ -615,7 +616,7 @@ public final class ArrayListHud {
             ui.dispersionGlass(x, y, width, height, topRadius, bottomRadius, dispersion, -1);
             return;
         }
-        if (!(blurred && ui.hudFrostCorners(x, y, width, height, topRadius, topRadius, bottomRadius, bottomRadius,
+        if (!((blurred || HudBlur.texture() > 0) && ui.hudFrostCorners(x, y, width, height, topRadius, topRadius, bottomRadius, bottomRadius,
                 Material.withAlpha(scheme.surface, 1.0F), BLUR_COVERAGE, joinTop, joinBottom))) {
             ui.roundedCorners(x, y, width, height, topRadius, topRadius, bottomRadius, bottomRadius,
                     Material.withAlpha(scheme.surface, fillOpacity), joinTop, joinBottom);
@@ -668,23 +669,6 @@ public final class ArrayListHud {
     // Position and dragging
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(ArrayListModule module, Minecraft mc, ScaledResolution resolution,
-                            boolean chatOpen) {
-        if (!chatOpen || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = resolution.getScaledHeight()
-                - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     public void dragTo(ArrayListModule module, float desiredX, float desiredY) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -727,7 +711,7 @@ public final class ArrayListHud {
         visible.set(0.0F);
         cardWidth.set(60.0F);
         cardHeight.set(ROW_H);
-        dragging = false;
+        ChatHudDrag.release(this);
         lastFrame = 0L;
     }
 

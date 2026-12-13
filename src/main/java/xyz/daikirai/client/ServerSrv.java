@@ -4,10 +4,11 @@ import net.minecraft.client.multiplayer.ServerAddress;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import javax.naming.directory.Attribute;
 import javax.naming.directory.Attributes;
 import javax.naming.directory.InitialDirContext;
@@ -15,20 +16,15 @@ import javax.naming.directory.InitialDirContext;
 /**
  * SRV support for server addresses ({@code _minecraft._tcp.<host>}).
  *
- * <p>1.8.9's {@link ServerAddress} only parses {@code host[:port]}; servers published through an SRV
- * record - {@code hypixel.today} is one, pointing at a proxy on port 25567 - therefore fail to connect,
- * because the client dials the domain's web IP on 25565. This resolves the record the way modern
- * Minecraft does and hands back the SRV target instead.</p>
- *
- * <p>The query goes through the JNDI DNS provider. {@code dns:} (the form 1.13+ uses) has no nameserver
- * on some JVMs - it fails here with "Unknown DNS server" - so the lookup retries with the machine's
- * configured resolvers and then with public ones. Every failure is silent: without a record the address
- * is returned untouched, exactly like vanilla.</p>
+ * Falls back to configured and public resolvers when the JNDI DNS provider cannot find a record
+ * with its default configuration.
  */
 public final class ServerSrv {
 
     /** Answers are cached for the session; a server list repaints the same address many times. */
-    private static final Map<String, String[]> CACHE = new HashMap<String, String[]>();
+    private static final String[] NO_RECORD = new String[0];
+    private static final ConcurrentMap<String, String[]> CACHE = new ConcurrentHashMap<>();
+    private static final ThreadLocal<Boolean> SKIP_LOOKUP = new ThreadLocal<>();
 
     /** Extra resolvers tried after the configured ones. */
     private static final String[] FALLBACK_RESOLVERS = {"223.5.5.5", "8.8.8.8"};
@@ -42,76 +38,38 @@ public final class ServerSrv {
      *
      * @param host the address the player typed, without a port
      */
-    public static String[] lookup(String host) {
-        if (host == null || host.isEmpty()) {
-            return null;
-        }
-        String key = host.toLowerCase();
-        if (CACHE.containsKey(key)) {
-            return CACHE.get(key);
-        }
-        String[] result = query("_minecraft._tcp." + key);
-        if (result != null && result[0] != null) {
-            // One line per host: the only way to tell from a user's log whether the record was
-            // actually used, and the cheap fix for "it still says it cannot connect" reports.
-            System.out.println("[onyx] SRV " + key + " -> " + result[0] + ":" + result[1]);
-        }
-        CACHE.put(key, result);
-        return result;
+    private static String[] lookup(String host) {
+        String[] result = CACHE.computeIfAbsent(host.toLowerCase(Locale.ROOT), key -> {
+            String[] answer = query("_minecraft._tcp." + key);
+            if (answer == null) return NO_RECORD;
+            System.out.println("[onyx] SRV " + key + " -> " + answer[0] + ":" + answer[1]);
+            return answer;
+        });
+        return result == NO_RECORD ? null : result;
     }
 
-    /**
-     * Resolves a bare host + the default port to its SRV target, for the code paths that never go
-     * through {@link ServerAddress#fromString} (the direct-connect / {@code --server} constructor of
-     * {@code GuiConnecting}).
-     *
-     * @return {@code {target, port}}, or {@code null} when the address already carries a port, is an
-     *         IPv6 literal, or the host has no record
-     */
+    /** Uses Minecraft's address parser without doing network I/O on the client thread. */
+    public static ServerAddress parseForConnect(String address) {
+        SKIP_LOOKUP.set(Boolean.TRUE);
+        try {
+            return ServerAddress.fromString(address);
+        } finally {
+            SKIP_LOOKUP.remove();
+        }
+    }
+
+    public static boolean usesSrv(String host) {
+        return host != null && !host.isEmpty() && host.indexOf(':') < 0 && !host.startsWith("[")
+                && !"localhost".equalsIgnoreCase(host) && !host.matches("[0-9.]+");
+    }
+
+    /** Called by the server-list pinger or the connection lookup worker. */
     public static String[] resolve(String host, int port) {
-        if (host == null || host.isEmpty() || port != 25565
-                || host.indexOf(':') >= 0 || host.startsWith("[")) {
-            return null;
+        if (SKIP_LOOKUP.get() == null && port == 25565 && usesSrv(host)) {
+            String[] record = lookup(host);
+            if (record != null) return record;
         }
-        String[] srv = lookup(host);
-        if (srv == null || srv[0] == null || srv[0].isEmpty()) {
-            return null;
-        }
-        try {
-            int targetPort = Integer.parseInt(srv[1]);
-            if (targetPort <= 0 || targetPort > 65535) {
-                return null;
-            }
-            return new String[]{srv[0], Integer.toString(targetPort)};
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
-    }
-
-    /** Applies the SRV record to a parsed address; returns the original instance when there is none. */
-    public static ServerAddress apply(String raw, ServerAddress parsed) {
-        if (raw == null || parsed == null || raw.indexOf(':') >= 0 || raw.startsWith("[")) {
-            // An explicit port always wins, and IPv6 literals are never SRV names.
-            return parsed;
-        }
-        String[] srv = lookup(raw);
-        if (srv == null || srv[0] == null || srv[0].isEmpty()) {
-            return parsed;
-        }
-        try {
-            int port = Integer.parseInt(srv[1]);
-            if (port <= 0 || port > 65535) {
-                return parsed;
-            }
-            // ServerAddress(String, int) is private; a reflected constructor keeps this class free of
-            // a mixin of its own (the signature is oblivious to the obfuscated field names).
-            java.lang.reflect.Constructor<ServerAddress> constructor =
-                    ServerAddress.class.getDeclaredConstructor(String.class, int.class);
-            constructor.setAccessible(true);
-            return constructor.newInstance(srv[0], port);
-        } catch (Throwable ignored) {
-            return parsed;
-        }
+        return new String[]{host, Integer.toString(port)};
     }
 
     private static String[] query(String name) {
@@ -134,7 +92,13 @@ public final class ServerSrv {
             if (providerUrl != null) {
                 env.put("java.naming.provider.url", providerUrl);
             }
-            Attributes attributes = new InitialDirContext(env).getAttributes(name, new String[]{"SRV"});
+            InitialDirContext context = new InitialDirContext(env);
+            Attributes attributes;
+            try {
+                attributes = context.getAttributes(name, new String[]{"SRV"});
+            } finally {
+                context.close();
+            }
             Attribute srv = attributes == null ? null : attributes.get("SRV");
             if (srv == null || srv.size() == 0) {
                 return null;
@@ -157,7 +121,7 @@ public final class ServerSrv {
                     if (target.endsWith(".")) {
                         target = target.substring(0, target.length() - 1);
                     }
-                    if (target.isEmpty() || port <= 0) {
+                    if (target.isEmpty() || port <= 0 || port > 65535) {
                         continue;
                     }
                     if (priority < bestPriority || priority == bestPriority && weight > bestWeight) {

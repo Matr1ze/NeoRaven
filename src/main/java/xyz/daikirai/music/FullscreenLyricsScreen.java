@@ -31,10 +31,6 @@ final class FullscreenLyricsScreen extends GuiScreen {
     private Scheme playbackPalette;
     private int playbackSeed;
     private long lastFrame;
-    private Song clockSong;
-    private long clockSample;
-    private long clockSampleAt;
-    private long lyricClock;
     private float scale, viewWidth, viewHeight;
     private float coverX, coverY, coverSize;
     private float seekY, transportY, volumeY, lyricsX, lyricsHeight;
@@ -85,7 +81,7 @@ final class FullscreenLyricsScreen extends GuiScreen {
         boolean playing = !buffering && player.isPlaying();
         boolean animated = player.lyricAnimation();
         long position = seekSong != null ? (long) (duration * seekPreview) : buffering ? 0L : player.positionMs();
-        long displayPosition = lyricPosition(song, position, playing && seekSong == null
+        long displayPosition = timeline.lyricPosition(song, position, playing && seekSong == null
                 && !player.engine().isBuffering(), now);
         List<LyricLine> lines = song == null ? Collections.emptyList() : player.lyrics();
 
@@ -122,21 +118,6 @@ final class FullscreenLyricsScreen extends GuiScreen {
             ui.pop();
             ui.end();
         }
-    }
-
-    /** Interpolate between decoder frames. A stalled decoder can only advance the view by one frame. */
-    private long lyricPosition(Song song, long position, boolean advancing, long now) {
-        if (clockSong != song || !advancing || position < clockSample || position - clockSample > 250L) {
-            clockSong = song;
-            lyricClock = position;
-            clockSampleAt = now;
-        }
-        if (clockSample != position) {
-            clockSample = position;
-            clockSampleAt = now;
-        }
-        if (advancing) lyricClock = Math.max(lyricClock, position + Math.min(28L, (now - clockSampleAt) / 1_000_000L));
-        return lyricClock;
     }
 
     private void drawPlayback(Song song, int seed, long position, long duration, boolean buffering) {

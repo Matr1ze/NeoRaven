@@ -46,8 +46,8 @@ public class RadarModule extends Module {
     private void draw() {
         ClickGuiModule.sync();
         boolean dispersion = false;
-        if (Theme.hudDispersion()) {
-            Blur.prepare();
+        if (xyz.daikirai.gui.onyx.render.HudBlur.texture() > 0 || Theme.hudDispersion()) {
+            if (Theme.hudDispersion()) Blur.prepare();
             ui.begin();
             try {
                 dispersion = ui.hudDispersion(5.0F, 70.0F, 100.0F, 100.0F, 8.0F, 0xFF15151B);

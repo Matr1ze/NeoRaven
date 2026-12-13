@@ -155,6 +155,7 @@ public class HudModule extends Module {
                     || m instanceof xyz.daikirai.module.render.PotionHudModule
                     || m instanceof xyz.daikirai.module.render.HealthHeartsModule
                     || m instanceof xyz.daikirai.module.render.MusicLyricsModule
+                    || m instanceof xyz.daikirai.module.render.LyricCardModule
                     || m instanceof xyz.daikirai.module.render.ArrayListModule) {
                 it.remove();
                 continue;
@@ -204,13 +205,14 @@ public class HudModule extends Module {
         }
         float sc = (float) scale.getInput();
         ClickGuiModule.sync();
+        boolean softBlur = xyz.daikirai.gui.onyx.render.HudBlur.texture() > 0;
         boolean dispersion = !mods.isEmpty() && drawBackground.isToggled()
-                && xyz.daikirai.gui.onyx.material.Theme.hudDispersion();
+                && !softBlur && xyz.daikirai.gui.onyx.material.Theme.hudDispersion();
         if (dispersion) {
             Blur.prepare();
             dispersion = backdrop.dispersionReady();
         }
-        if (dispersion) {
+        if (dispersion || softBlur) {
             backdrop.begin();
             try {
                 drawRows(mods, heights, alphas, now, sc, true, true);
@@ -218,7 +220,7 @@ public class HudModule extends Module {
                 backdrop.end();
             }
         }
-        drawRows(mods, heights, alphas, now, sc, dispersion, false);
+        drawRows(mods, heights, alphas, now, sc, dispersion || softBlur, false);
     }
 
     private static void drawRows(List<Module> mods, List<Float> heights, List<Float> alphas, long now,

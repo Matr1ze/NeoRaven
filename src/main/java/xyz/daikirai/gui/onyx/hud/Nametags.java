@@ -192,8 +192,8 @@ public final class Nametags {
         ui.translate(headX, headY - HEAD_GAP);
         ui.scale(scale, 0.0F, 0.0F);
 
-        if (background) {
-            float left = -plateWidth / 2.0F;
+        float left = -plateWidth / 2.0F;
+        if (!ui.softHudBackdrop(left, -PLATE_H, plateWidth, PLATE_H, RADIUS, backgroundTint) && background) {
             boolean frosted = Theme.frost() && module.frosted();
             if (!(frosted && ui.hudDispersion(left, -PLATE_H, plateWidth, PLATE_H, RADIUS, backgroundFill))) {
                 if (frosted) {
@@ -214,7 +214,7 @@ public final class Nametags {
         if (!equipment.isEmpty()) {
             float tileCursor = -strip / 2.0F;
             for (ItemStack stack : equipment) {
-                if (background) {
+                if (!ui.softHudBackdrop(tileCursor, tileTop, TILE, TILE, 5.0F, backgroundTint) && background) {
                     ui.rounded(tileCursor, tileTop, TILE, TILE, 5.0F, backgroundFill);
                 }
                 // RenderUtils.drawItem binds the item atlas but never enables texturing, which the

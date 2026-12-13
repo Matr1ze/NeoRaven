@@ -1,11 +1,10 @@
 package xyz.daikirai.module.render;
 
+import xyz.daikirai.gui.onyx.hud.ChatHudDrag;
 import xyz.daikirai.gui.onyx.render.HudTransition;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.hud.AndroidClock;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -48,9 +47,6 @@ public final class ClockModule extends VisualModule {
     private float y;
     private float w;
     private float h;
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     public ClockModule(int key) {
         super("Clock", key);
@@ -61,7 +57,7 @@ public final class ClockModule extends VisualModule {
     public void onEnable() {
         visible.set(0.0F);
         lastFrame = 0L;
-        dragging = false;
+        ChatHudDrag.release(this);
     }
 
     private final HudTransition transition = new HudTransition();
@@ -93,7 +89,7 @@ public final class ClockModule extends VisualModule {
         float maxY = Math.max(0.0F, resolution.getScaledHeight() - h - EDGE);
         x = MARGIN + maxX * (Material.clamp((float) positionX.getInput(), 0.0F, 100.0F) / 100.0F);
         y = MARGIN + maxY * (Material.clamp((float) positionY.getInput(), 0.0F, 100.0F) / 100.0F);
-        handleDrag(mc, resolution);
+        ChatHudDrag.update(this, resolution, x, y, w, h, this::dragTo);
 
         ClickGuiModule.sync();
         GlStateManager.pushMatrix();
@@ -119,23 +115,6 @@ public final class ClockModule extends VisualModule {
     // Dragging (chat open) - the same gesture as the island and the cards
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(Minecraft mc, ScaledResolution resolution) {
-        boolean chat = mc.currentScreen instanceof GuiChat;
-        if (!chat || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = resolution.getScaledHeight()
-                - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     private void dragTo(float desiredX, float desiredY) {
         Minecraft mc = Minecraft.getMinecraft();

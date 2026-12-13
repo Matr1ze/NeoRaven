@@ -259,15 +259,15 @@ public final class Panel {
             ui.rounded(chipX, chipY, 26, 26, 8, Material.mix(scheme.surfaceContainerHigh,
                     scheme.secondaryContainer, backHover.value()));
             ui.icon(Icons.ARROW_BACK, chipX + 13, y + HEADER / 2, 15, scheme.onSurface);
-            String title = themeOpen || current == null ? xyz.daikirai.client.UiLanguage.text("Theme") : Text.strip(xyz.daikirai.client.UiLanguage.moduleName(current));
+            String title = themeOpen || current == null ? xyz.daikirai.client.UiLanguage.text("Interfaces") : Text.strip(xyz.daikirai.client.UiLanguage.moduleName(current));
             ui.text(Typeface.HEADLINE, ui.truncate(Typeface.HEADLINE, title, 340.0F),
                     chipX + 26.0F + 8.0F, y + HEADER / 2.0F, scheme.onSurface, UI.ALIGN_LEFT);
             String label = currentCategoryLabel();
             float right = x + WIDTH - PADDING;
             float badgeWidth = Typeface.LABEL.width(label) + 32;
             ui.rounded(right - badgeWidth, y + (HEADER - 22) / 2, badgeWidth, 22, 8, scheme.surfaceContainerHigh);
-            String icon = themeOpen || current == null ? Icons.PALETTE : Icons.forCategory(current.moduleCategory());
-            ui.icon(icon, right - badgeWidth + 13, y + HEADER / 2, 13, scheme.primary);
+            if (themeOpen || current == null) Sidebar.interfacesIcon(ui, right - badgeWidth + 13, y + HEADER / 2, 13, scheme.primary);
+            else ui.icon(Icons.forCategory(current.moduleCategory()), right - badgeWidth + 13, y + HEADER / 2, 13, scheme.primary);
             ui.text(Typeface.LABEL, label, right - 9, y + HEADER / 2, scheme.onSurfaceVariant, UI.ALIGN_RIGHT);
         }
     }

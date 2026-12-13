@@ -38,6 +38,8 @@ import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.render.Shader;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.render.BedESPModule;
+import xyz.daikirai.module.render.GlowEspModule;
+import xyz.daikirai.gui.onyx.render.MoonGlow;
 import xyz.daikirai.module.render.EspModule;
 import xyz.daikirai.module.render.JumpCirclesModule;
 import xyz.daikirai.module.render.MobESPModule;
@@ -89,6 +91,7 @@ final class VisualPreviewScene {
     private FuriahTrails trails;
     private Target target, mask;
     private Shader halo;
+    private final MoonGlow moonGlow = new MoonGlow();
     private Module module;
     private int style = -1;
     private double time;
@@ -180,6 +183,7 @@ final class VisualPreviewScene {
         if (mask != null) mask.close();
         target = mask = null;
         rings.dispose();
+        moonGlow.release();
         actor = null;
         displayWorld = null;
     }
@@ -439,6 +443,8 @@ final class VisualPreviewScene {
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
             GlStateManager.bindTexture(mask.texture);
+            if (module instanceof GlowEspModule && ((GlowEspModule) module).drawMoon(
+                    moonGlow, mask.texture, WIDTH, HEIGHT, rgb)) return;
             if (glowPass) {
                 halo.use();
                 halo.uniform1i("mask", 0);

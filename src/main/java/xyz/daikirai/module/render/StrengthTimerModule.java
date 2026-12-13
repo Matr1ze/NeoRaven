@@ -100,6 +100,9 @@ public final class StrengthTimerModule extends Module {
             indicator.setColors(Material.withAlpha(followTheme.isToggled() ? Theme.scheme().primary : 0xFF6750A4, ui.alpha()),
                     Material.withAlpha(followTheme.isToggled() ? Theme.scheme().secondaryContainer : 0xFFE8DEF8, ui.alpha()));
             Shader.unbind();
+            if (!showTime.isToggled()) {
+                ui.softHudBackdrop(cx - side / 2, cy - side / 2, side, side, side / 2, 0xDC080C14);
+            }
             indicator.draw(cx - side / 2, cy - side / 2, side, resolution.getScaleFactor());
             if (showTime.isToggled()) {
                 int seconds = remainingTicks / 20 + (remainingTicks % 20 == 0 ? 0 : 1);

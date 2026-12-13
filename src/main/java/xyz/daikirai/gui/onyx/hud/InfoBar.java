@@ -108,7 +108,8 @@ public final class InfoBar {
             float radius = HEIGHT / 2.0F;
             ui.shadow(lastX, lastY, width, HEIGHT, radius, 2);
             int surface = scheme.surfaceContainerHigh;
-            if (!(frosted && (ui.hudRainGlass(lastX, lastY, width, HEIGHT, radius, surface, FROST_COVERAGE)
+            if (!ui.softHudBackdrop(lastX, lastY, width, HEIGHT, radius, surface)
+                    && !(frosted && (ui.hudRainGlass(lastX, lastY, width, HEIGHT, radius, surface, FROST_COVERAGE)
                     || ui.hudDispersion(lastX, lastY, width, HEIGHT, radius, surface)))) {
                 int backing = Material.withAlpha(surface, frosted ? 0.90F : 0.97F);
                 ui.hudFrostOverBacking(lastX, lastY, width, HEIGHT, radius, surface, backing, frosted, FROST_COVERAGE);

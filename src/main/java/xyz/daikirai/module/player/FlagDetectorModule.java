@@ -1,5 +1,6 @@
 package xyz.daikirai.module.player;
 
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.network.INetHandler;
@@ -151,15 +152,19 @@ public class FlagDetectorModule extends Module {
         }
         System.out.println("[flag] " + Chat.strip(Chat.color(line)));
 
-        if (chat == null || chat.isToggled()) {
-            Chat.print(line);
-        }
-        if (notifications != null && notifications.isToggled()) {
-            NotificationsModule.post("Flag Received", Chat.strip(Chat.color(line)), NotificationLevel.WARNING);
-        }
-        if (sound != null && sound.isToggled()) {
-            mc.thePlayer.playSound("random.orb", 0.5F, 1.6F);
-        }
+        EntityPlayerSP player = mc.thePlayer;
+        mc.addScheduledTask(() -> {
+            if (!isEnabled() || player == null || player != mc.thePlayer || mc.theWorld == null) return;
+            if (chat == null || chat.isToggled()) {
+                Chat.print(line);
+            }
+            if (notifications != null && notifications.isToggled()) {
+                NotificationsModule.post("Flag Received", Chat.strip(Chat.color(line)), NotificationLevel.WARNING);
+            }
+            if (sound != null && sound.isToggled()) {
+                player.playSound("random.orb", 0.5F, 1.6F);
+            }
+        });
     }
 
     /** Ping of the local player, or -1 when the tab list has not filled in yet. */

@@ -81,6 +81,7 @@ public final class UiLanguage {
     }
 
     public static String moduleName(xyz.daikirai.module.Module module) {
+        if (module.moduleCategory() == xyz.daikirai.module.Category.lua) return text(module.getDisplayName());
         if (!module.isScript() && !module.isProfile() && "Manager".equals(module.getName())) {
             return isChinese() ? (module.moduleCategory() == xyz.daikirai.module.Category.profiles
                     ? "配置管理" : "脚本管理") : module.getName();
@@ -89,6 +90,7 @@ public final class UiLanguage {
     }
 
     public static String moduleHelp(xyz.daikirai.module.Module module) {
+        if (module instanceof xyz.daikirai.lua.LuaModule) return ((xyz.daikirai.lua.LuaModule) module).description();
         if (module.isProfile() || module.isScript()) return "";
         String name = module.getName();
         String[] pair = MODULE_HELP.get(module.moduleCategory().name() + ":" + name);

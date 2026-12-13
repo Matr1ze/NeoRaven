@@ -3,24 +3,16 @@ package xyz.daikirai.mixin;
 import net.minecraft.client.multiplayer.ServerAddress;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import xyz.daikirai.client.ServerSrv;
 
-/**
- * Adds SRV resolution to {@code ServerAddress.fromString}, so {@code hypixel.today} follows its
- * {@code _minecraft._tcp} record to the real proxy instead of dialling the domain's web IP on 25565.
- * Explicit ports and addresses without a record pass through untouched.
- */
+/** Shares the cached SRV lookup between pingers and connectors. */
 @Mixin(ServerAddress.class)
 public class MixinServerAddress {
 
-    @Inject(method = "fromString", at = @At("RETURN"), cancellable = true)
-    private static void onyx$srv(String address, CallbackInfoReturnable<ServerAddress> ci) {
-        ServerAddress parsed = ci.getReturnValue();
-        ServerAddress resolved = ServerSrv.apply(address, parsed);
-        if (resolved != parsed) {
-            ci.setReturnValue(resolved);
-        }
+    @Redirect(method = "fromString", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/ServerAddress;getServerAddress(Ljava/lang/String;)[Ljava/lang/String;"))
+    private static String[] onyx$srv(String host, String address) {
+        return ServerSrv.usesSrv(address) ? ServerSrv.resolve(host, 25565) : new String[]{host, "25565"};
     }
 }

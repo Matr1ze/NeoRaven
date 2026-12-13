@@ -2,11 +2,9 @@ package xyz.daikirai.gui.onyx.hud;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -75,9 +73,6 @@ public final class HealthHearts {
     private float w;
     private float h;
 
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     /** Draws (and updates) the row; {@code preview} keeps the sample data for the position editor. */
     public void render(HealthHeartsModule module, boolean preview) {
@@ -134,7 +129,7 @@ public final class HealthHearts {
         this.y = EDGE + availableY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
 
         if (!preview) {
-            handleDrag(module, mc, resolution);
+            ChatHudDrag.update(this, resolution, x, y, w, h, (left, top) -> dragTo(module, left, top));
         }
 
         int accent = module.heartColor() == null ? scheme.primary : module.heartColor().color();
@@ -163,6 +158,9 @@ public final class HealthHearts {
             if (backdrop) {
                 ui.hudBackground(0.0F, 0.0F, elementWidth, elementHeight, elementHeight / 2.0F,
                         Material.withAlpha(scheme.surfaceContainerHigh, 1.0F), module.frosted(), BLUR_COVERAGE);
+            } else {
+                ui.softHudBackdrop(-3.0F, -2.0F, elementWidth + 6.0F, elementHeight + 4.0F, 5.0F,
+                        scheme.surfaceContainerHigh);
             }
 
             float top = pad;
@@ -299,23 +297,6 @@ public final class HealthHearts {
     // Position and dragging
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(HealthHeartsModule module, Minecraft mc, ScaledResolution resolution) {
-        boolean chat = mc.currentScreen instanceof GuiChat;
-        if (!chat || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = resolution.getScaledHeight()
-                - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     public void dragTo(HealthHeartsModule module, float desiredX, float desiredY) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -350,7 +331,7 @@ public final class HealthHearts {
     }
 
     public void reset() {
-        dragging = false;
+        ChatHudDrag.release(this);
     }
 
     private static void restoreHudState() {

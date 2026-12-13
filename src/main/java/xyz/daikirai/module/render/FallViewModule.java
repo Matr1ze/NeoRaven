@@ -79,6 +79,7 @@ public class FallViewModule extends Module {
         }
         float x = (float) RenderUtils.scaledWidth / 2.0f - (float) halfWidth;
         float y = (float) RenderUtils.scaledHeight / 2.0f - 15.0f;
+        xyz.daikirai.gui.onyx.render.UI.drawHudLabelBackdrop(mc.fontRendererObj, text, x, y, RenderUtils.clampAlpha(a));
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         mc.fontRendererObj.drawString(text, x, y, RenderUtils.withAlpha(-1, RenderUtils.clampAlpha(a)), true);

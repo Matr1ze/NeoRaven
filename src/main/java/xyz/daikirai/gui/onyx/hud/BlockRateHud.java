@@ -3,10 +3,8 @@ package xyz.daikirai.gui.onyx.hud;
 import java.lang.ref.WeakReference;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -34,8 +32,6 @@ public final class BlockRateHud {
     private WeakReference<EntityPlayerSP> player = new WeakReference<>(null);
     private M3ShapeMorphProgress ring;
     private long lastFrame;
-    private boolean dragging, mouseHeld;
-    private float dragX, dragY;
 
     public void draw(Minecraft mc, float rate, boolean mini, SliderSetting size,
                      SliderSetting horizontal, SliderSetting vertical) {
@@ -53,7 +49,10 @@ public final class BlockRateHud {
         float width = cardWidth * scale, height = cardHeight * scale;
         float travelX = availableWidth - width, travelY = availableHeight - height;
         float x = position(horizontal, travelX), y = position(vertical, travelY);
-        handleDrag(mc, screen, horizontal, vertical, x, y, width, height, travelX, travelY);
+        ChatHudDrag.update(this, screen, x, y, width, height, (left, top) -> {
+            if (travelX > 0.0F) horizontal.setValue((left - MARGIN) / travelX * 100.0F);
+            if (travelY > 0.0F) vertical.setValue((top - MARGIN) / travelY * 100.0F);
+        });
         x = position(horizontal, travelX);
         y = position(vertical, travelY);
 
@@ -102,28 +101,6 @@ public final class BlockRateHud {
         }
     }
 
-    private void handleDrag(Minecraft mc, ScaledResolution screen, SliderSetting horizontal, SliderSetting vertical,
-                            float x, float y, float width, float height, float travelX, float travelY) {
-        boolean down = Mouse.isButtonDown(0);
-        boolean pressed = down && !mouseHeld;
-        mouseHeld = down;
-        if (!(mc.currentScreen instanceof GuiChat) || !down) {
-            dragging = false;
-            return;
-        }
-
-        float mouseX = Mouse.getX() * screen.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = screen.getScaledHeight() - Mouse.getY() * screen.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (pressed && mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height) {
-            dragging = true;
-            dragX = mouseX - x;
-            dragY = mouseY - y;
-        }
-        if (dragging) {
-            if (travelX > 0.0F) horizontal.setValue((mouseX - dragX - MARGIN) / travelX * 100.0F);
-            if (travelY > 0.0F) vertical.setValue((mouseY - dragY - MARGIN) / travelY * 100.0F);
-        }
-    }
 
     private static float position(SliderSetting setting, float travel) {
         return MARGIN + Math.max(0.0F, travel) * (float) setting.getInput() / 100.0F;

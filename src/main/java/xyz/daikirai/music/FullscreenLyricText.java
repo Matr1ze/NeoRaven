@@ -14,7 +14,6 @@ import xyz.daikirai.gui.onyx.render.UI;
 
 /** Draws the existing glyph atlases with a feathered fill and playback-timed glyph movement. */
 final class FullscreenLyricText {
-    private static final int INK = 0xFFF9F7FF;
     private static Shader shader;
 
     private FullscreenLyricText() {
@@ -87,12 +86,12 @@ final class FullscreenLyricText {
             this.text = line.text.substring(start, end);
         }
 
-        void draw(UI ui, float x, float centerY, float opacity, float softness,
+        void draw(UI ui, float x, float centerY, int ink, float opacity, float softness,
                   long position, boolean highlight, boolean animated) {
             if (opacity < 0.005F) return;
             Timing[] timings = highlight ? line.timings : null;
             if (timings == null && softness < 0.035F) {
-                ui.text(line.style, text, x, centerY, Material.withAlpha(INK, opacity), UI.ALIGN_LEFT);
+                ui.text(line.style, text, x, centerY, Material.withAlpha(ink, opacity), UI.ALIGN_LEFT);
                 return;
             }
 
@@ -106,6 +105,9 @@ final class FullscreenLyricText {
 
             float baseline = centerY + line.style.ascent() * 0.5F;
             float alpha = opacity * ui.alpha();
+            float red = Material.red(ink) / 255.0F;
+            float green = Material.green(ink) / 255.0F;
+            float blue = Material.blue(ink) / 255.0F;
             float feather = line.size * 0.43F;
             TtfFont bound = null;
             GlStateManager.enableTexture2D();
@@ -161,7 +163,7 @@ final class FullscreenLyricText {
                     float to = timing == null ? 1.0F : (wipe - inkLeft - glyphW - padding / grow) / feather;
 
                     float brightness = shaderReady || timing == null ? 1.0F : 0.49F + 0.51F * smooth((from + to) * 0.5F);
-                    GL11.glColor4f(0.976F, 0.969F, 1.0F, alpha * brightness);
+                    GL11.glColor4f(red, green, blue, alpha * brightness);
                     if (shaderReady) GL13.glMultiTexCoord4f(GL13.GL_TEXTURE1, glyph.u0, glyph.v0, glyph.u1, glyph.v1);
                     vertex(left, top, glyph.u0 - padding * du, glyph.v0 - padding * dv, from, sigma * du, sigma * dv, glow, shaderReady);
                     vertex(left, bottom, glyph.u0 - padding * du, glyph.v1 + padding * dv, from, sigma * du, sigma * dv, glow, shaderReady);

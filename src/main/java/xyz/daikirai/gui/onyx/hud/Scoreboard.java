@@ -1,7 +1,6 @@
 package xyz.daikirai.gui.onyx.hud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.player.EntityPlayer;
@@ -9,7 +8,6 @@ import net.minecraft.scoreboard.Score;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Team;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.LegacyText;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
@@ -71,9 +69,6 @@ public final class Scoreboard {
     private float w;
     private float h;
 
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     private final HudTransition transition = new HudTransition();
 
@@ -139,7 +134,7 @@ public final class Scoreboard {
         this.y = MARGIN + maxY * (Material.clamp(module.scoreboardPositionY(), 0.0F, 100.0F) / 100.0F);
 
         if (!preview) {
-            handleDrag(module, mc, resolution);
+            ChatHudDrag.update(this, resolution, x, y, w, h, (left, top) -> dragTo(module, left, top));
         }
 
         // Lay the rows out against the wider of the animated and target widths, so a sidebar that
@@ -267,23 +262,6 @@ public final class Scoreboard {
     // Dragging and the position editor
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(CustomGuiModule module, Minecraft mc, ScaledResolution resolution) {
-        boolean chat = mc.currentScreen instanceof GuiChat;
-        if (!chat || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = resolution.getScaledHeight()
-                - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     public void dragTo(CustomGuiModule module, float desiredX, float desiredY) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -321,7 +299,7 @@ public final class Scoreboard {
         visible.set(0.0F);
         cardWidth.set(MIN_WIDTH);
         cardHeight.set(40.0F);
-        dragging = false;
+        ChatHudDrag.release(this);
         lastPoll = 0L;
         lastFrame = 0L;
     }

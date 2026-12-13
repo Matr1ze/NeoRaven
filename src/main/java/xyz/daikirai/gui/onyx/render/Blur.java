@@ -28,7 +28,7 @@ public final class Blur {
 
     private static final float[] QUAD = {0.0F, 0.0F, 1.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F};
     /** GL_FRAMEBUFFER_BINDING. */
-    private static final int FRAMEBUFFER_BINDING = 0x8CA6;
+    static final int FRAMEBUFFER_BINDING = 0x8CA6;
 
     private static Shader shader;
     private static boolean available = true;
@@ -236,7 +236,7 @@ public final class Blur {
         height = targetHeight;
     }
 
-    private static int createTexture(int w, int h) {
+    static int createTexture(int w, int h) {
         int texture = TextureUtil.glGenTextures();
         GlStateManager.bindTexture(texture);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0,
@@ -267,7 +267,7 @@ public final class Blur {
         sharpTexture = -1;
     }
 
-    private static int createFramebuffer(int texture) {
+    static int createFramebuffer(int texture) {
         int framebuffer = OpenGlHelper.glGenFramebuffers();
         if (framebuffer == -1) {
             return -1;

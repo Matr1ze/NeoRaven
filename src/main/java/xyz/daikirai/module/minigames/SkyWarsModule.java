@@ -160,6 +160,7 @@ public class SkyWarsModule extends Module {
             float half = (float) mc().fontRendererObj.getStringWidth(timerText) / 2.0f - 0.5f;
             float x = (float) RenderUtils.scaledWidth / 2.0f - half;
             float y = (float) RenderUtils.scaledHeight / 2.0f - 11.0f;
+            xyz.daikirai.gui.onyx.render.UI.drawHudLabelBackdrop(mc().fontRendererObj, timerText, x, y, 255);
             mc().fontRendererObj.drawString(timerText, x, y, 0xFF000000 | 13082111, true);
         });
     }

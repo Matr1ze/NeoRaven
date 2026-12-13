@@ -10,7 +10,6 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -94,9 +93,6 @@ public final class PotionHud {
     private float w = MIN_WIDTH;
     private float h = 60.0F;
 
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     private final HudTransition transition = new HudTransition();
 
@@ -160,7 +156,7 @@ public final class PotionHud {
         this.y = MARGIN + maxY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
 
         if (!preview) {
-            handleDrag(module, mc, resolution);
+            ChatHudDrag.update(this, resolution, x, y, w, h, (left, top) -> dragTo(module, left, top));
         }
 
         try {
@@ -464,23 +460,6 @@ public final class PotionHud {
     // Position and dragging
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(PotionHudModule module, Minecraft mc, ScaledResolution resolution) {
-        boolean chat = mc.currentScreen instanceof GuiChat;
-        if (!chat || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = resolution.getScaledHeight()
-                - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     public void dragTo(PotionHudModule module, float desiredX, float desiredY) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -521,7 +500,7 @@ public final class PotionHud {
         visible.set(0.0F);
         cardWidth.set(MIN_WIDTH);
         cardHeight.set(60.0F);
-        dragging = false;
+        ChatHudDrag.release(this);
         lastFrame = 0L;
     }
 

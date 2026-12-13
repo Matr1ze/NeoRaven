@@ -9,6 +9,7 @@ import xyz.daikirai.client.Overlay;
 import xyz.daikirai.gui.ScoreboardPositionEditor;
 import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.gui.onyx.hud.Hotbar;
+import xyz.daikirai.gui.onyx.hud.FloatingChest;
 import xyz.daikirai.gui.onyx.hud.HudViewMotion;
 import xyz.daikirai.gui.onyx.hud.Scoreboard;
 import xyz.daikirai.gui.onyx.render.GuiFont;
@@ -17,7 +18,10 @@ import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
+
+import java.util.ArrayList;
 
 /** Onyx's CustomGui container for independently controlled vanilla GUI replacements. */
 public final class CustomGuiModule extends Module {
@@ -43,15 +47,17 @@ public final class CustomGuiModule extends Module {
     private static ButtonSetting fontShadow;
 
     private static ButtonSetting openAnimation;
+    private static SliderSetting openMode;
     private static SliderSetting openDuration;
     private static SliderSetting openScale;
     private static ButtonSetting openFade;
     private static ButtonSetting centeredContainers;
+    private static ButtonSetting floatingChest;
+    private ArrayList<Setting> blurSettings;
 
     private static ButtonSetting hotbar;
     private static SliderSetting hotbarScale;
     private static ButtonSetting hotbarFrostedGlass;
-    private static ButtonSetting hotbarSlotGlide;
     private static ButtonSetting hotbarItemPop;
 
     public CustomGuiModule(int key) {
@@ -76,18 +82,33 @@ public final class CustomGuiModule extends Module {
         fontShadow = button("Font: Shadow");
 
         openAnimation = button("Open animation");
+        openMode = slider("Open animation: Mode");
         openDuration = slider("Open animation: Duration");
         openScale = slider("Open animation: Scale from");
         openFade = button("Open animation: Fade");
         centeredContainers = button("Open animation: Centered containers");
+        floatingChest = button("ChestStealer floating chest");
 
         hotbar = button("Hotbar");
         hotbarScale = slider("Hotbar: Scale");
         hotbarFrostedGlass = button("Hotbar: Frosted glass");
-        hotbarSlotGlide = button("Hotbar: Slot glide");
         hotbarItemPop = button("Hotbar: Item pop");
 
+        // Blur uses the ClickGUI zoom and opacity curves. Keep classic settings in the profile.
+        blurSettings = new ArrayList<>(settings);
+        blurSettings.remove(openScale);
+        blurSettings.remove(openFade);
         registerRenderer();
+    }
+
+    @Override
+    public ArrayList<Setting> getSettings() {
+        return blurSettings != null && blurOpening() ? blurSettings : settings;
+    }
+
+    @Override
+    public ArrayList<Setting> persistedSettings() {
+        return settings;
     }
 
     private static ButtonSetting button(String name) {
@@ -136,6 +157,11 @@ public final class CustomGuiModule extends Module {
             }
         };
         MinecraftForge.EVENT_BUS.register(listener);
+        MinecraftForge.EVENT_BUS.register(new FloatingChest());
+    }
+
+    public static boolean floatingChestEnabled() {
+        return instance != null && instance.isEnabled() && floatingChest != null && floatingChest.isToggled();
     }
 
     /** Called by the overlay hook: the ported bar replaces the vanilla hotbar. */
@@ -173,10 +199,6 @@ public final class CustomGuiModule extends Module {
 
     public boolean hotbarFrosted() {
         return hotbarFrostedGlass == null || hotbarFrostedGlass.isToggled();
-    }
-
-    public boolean hotbarSlotGlide() {
-        return hotbarSlotGlide == null || hotbarSlotGlide.isToggled();
     }
 
     public boolean hotbarItemPop() {
@@ -288,6 +310,14 @@ public final class CustomGuiModule extends Module {
 
     public static boolean animatesScreens() {
         return instance != null && instance.isEnabled() && openAnimation != null && openAnimation.isToggled();
+    }
+
+    public static boolean blurOpening() {
+        return openMode != null && openMode.getInput() == 1;
+    }
+
+    public static void resetProfileMode() {
+        if (openMode != null) openMode.setValue(openMode.defaultValue);
     }
 
     public static float openDuration() {

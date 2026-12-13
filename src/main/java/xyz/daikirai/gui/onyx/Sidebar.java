@@ -18,7 +18,7 @@ import java.util.Map;
  *
  * <p>Same 50px rows, 46x26 selection pill sliding under a 300ms emphasized-decelerate curve,
  * 16px Material icon and 11px label at a fixed 36px baseline. The rail scrolls when a client has
- * more than six categories, and the pinned "Theme" item at the bottom opens the ClickGUI's own
+ * more than six categories, and the pinned "Interfaces" item at the bottom opens the ClickGUI's own
  * Material settings.</p>
  */
 public final class Sidebar {
@@ -55,10 +55,15 @@ public final class Sidebar {
     }
 
     public void bounds(float x, float y, float w, float h) {
+        boolean firstLayout = this.h <= 0.0F && h > 0.0F;
         this.x = x;
         this.y = y;
         this.w = w;
         this.h = h;
+        if (firstLayout) {
+            ensureVisible(selectedIndex);
+            scroll.set(scrollTarget);
+        }
     }
 
     public Category selected() {
@@ -176,10 +181,17 @@ public final class Sidebar {
                     Material.withAlpha(scheme.onSurface, 0.08F * themeHover.hover.value()));
         }
         float centerX = x + w / 2.0F;
-        ui.icon(Icons.PALETTE, centerX, themeY + 2.0F + PILL_HEIGHT / 2.0F, 16.0F,
+        interfacesIcon(ui, centerX, themeY + 2.0F + PILL_HEIGHT / 2.0F, 16.0F,
                 active ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
-        ui.text(Typeface.LABEL, xyz.daikirai.client.UiLanguage.text("Theme"), centerX, themeY + 36.0F,
+        ui.text(Typeface.LABEL, xyz.daikirai.client.UiLanguage.text("Interfaces"), centerX, themeY + 36.0F,
                 active ? scheme.onSurface : Material.withAlpha(scheme.onSurfaceVariant, 0.9F), UI.ALIGN_CENTER);
+    }
+
+    static void interfacesIcon(UI ui, float cx, float cy, float size, int color) {
+        float u = size / 16F;
+        ui.rounded(cx - 8*u, cy - 7*u, 5*u, 14*u, 1.6F*u, color);
+        ui.rounded(cx - u, cy - 7*u, 9*u, 5*u, 1.6F*u, color);
+        ui.outline(cx - u, cy, 9*u, 7*u, 1.6F*u, 1.5F*u, color);
     }
 
     /** Returns true when the click was consumed. */

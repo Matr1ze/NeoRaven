@@ -153,6 +153,7 @@ public final class Hooks {
             }
             MotionEvent e = new MotionEvent(p.posX, p.getEntityBoundingBox().minY, p.posZ, yaw, pitch, p.onGround, p.isSprinting(), p.isSneaking());
             preMotion(e);
+            xyz.daikirai.lua.LuaEvents.motion(e, true);
             if (yaw != e.yaw || pitch != e.pitch) {
                 RotationManager.serverYaw = yaw = e.yaw;
                 RotationManager.serverPitch = pitch = e.pitch;
@@ -223,6 +224,7 @@ public final class Hooks {
                     acc.setLastReportedPitch(pitch);
                 }
                 postMotion();
+                xyz.daikirai.lua.LuaEvents.motion(e, false);
                 return e.onGround;
             }
         } catch (Exception exception) {
@@ -563,6 +565,10 @@ public final class Hooks {
         if (!serverbound(packet)) {
             return true;
         }
+        if (packet instanceof C02PacketUseEntity && mc.theWorld != null
+                && ((C02PacketUseEntity) packet).getEntityFromWorld(mc.theWorld) instanceof xyz.daikirai.client.FakePlayer) {
+            return false;
+        }
         if (packet == PacketUtils.sendingNoEvent) {
             if (packet == PacketUtils.sendingQueued) {
                 return true;
@@ -570,6 +576,7 @@ public final class Hooks {
             return finalSendCheck(packet);
         }
         PacketUtils.track(packet);
+        if (!xyz.daikirai.lua.LuaEvents.send(packet)) return false;
         if (ScriptManager.events != null && PacketUtils.sendingSkipScripts != packet && !ScriptEvents.packetSent(packet)) {
             return false;
         }
@@ -697,8 +704,11 @@ public final class Hooks {
             xyz.daikirai.module.render.WeaponWispsModule.attackPacket(interaction);
             xyz.daikirai.module.render.FuriahHitEffectModule.attackPacket(interaction);
         }
-        if (send && packet instanceof C08PacketPlayerBlockPlacement)
-            xyz.daikirai.module.player.ChestAuraModule.interacted(((C08PacketPlayerBlockPlacement) packet).getPosition());
+        if (send && packet instanceof C08PacketPlayerBlockPlacement) {
+            net.minecraft.util.BlockPos pos = ((C08PacketPlayerBlockPlacement) packet).getPosition();
+            xyz.daikirai.module.player.ChestAuraModule.interacted(pos);
+            xyz.daikirai.gui.onyx.hud.FloatingChest.interacted(pos);
+        }
         return send;
     }
 
@@ -718,9 +728,15 @@ public final class Hooks {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void onReceive(Packet packet, INetHandler handler) {
-        Module warp = on("Warp Transition");
-        if (warp != null && !warp.onReceivePacket(packet, handler)) return; // holds packets during the transition
+        if (packet instanceof net.minecraft.network.play.server.S40PacketDisconnect) {
+            xyz.daikirai.render.victory.VictoryPlayback.disconnected(handler);
+        }
         PacketUtils.trackReceived(packet);
+        if (packet instanceof net.minecraft.network.play.server.S45PacketTitle
+                || packet instanceof net.minecraft.network.play.server.S02PacketChat) {
+            Module victory = on("Victory Effect");
+            if (victory != null) victory.onReceivePacket(packet, handler);
+        }
         Module m;
         if ((m = any("Latency Alerts")) != null) m.onPacketReceivedAlways();
         if (ScriptManager.events != null && !ScriptEvents.packetReceived(packet)) {
@@ -819,7 +835,7 @@ public final class Hooks {
             }
         }
         try {
-            packet.processPacket(handler);
+            if (!xyz.daikirai.lua.LuaEvents.receive(packet, handler)) packet.processPacket(handler);
         } catch (ThreadQuickExitException threadQuickExitException) {
         }
     }

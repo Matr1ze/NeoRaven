@@ -10,8 +10,10 @@ import net.minecraft.client.shader.Framebuffer;
 import net.minecraftforge.client.ForgeHooksClient;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import xyz.daikirai.gui.onyx.hud.FloatingChest;
 import xyz.daikirai.module.render.CustomGuiModule;
 import xyz.daikirai.module.render.WatermarkModule;
 
@@ -23,7 +25,10 @@ public final class GuiOpenAnimation {
     private static final Anim OPEN = new Anim(1.0F);
     private static GuiScreen screen;
     private static Framebuffer target;
-    private static Framebuffer blurTarget;
+    private static final int MAX_LEVELS = 8;
+    private static final float OFFSET = 2.5F;
+    private static final Framebuffer[] levels = new Framebuffer[MAX_LEVELS];
+    private static Shader mixShader;
     private static Shader clickBlurShader;
     private static boolean blurTargetFailed;
     private static long lastFrame;
@@ -39,16 +44,85 @@ public final class GuiOpenAnimation {
         return screen instanceof GuiContainer || screen instanceof GuiIngameMenu;
     }
 
+    // Keep only pixels after vanilla closes the container. Never call into the closed screen.
+    private static Framebuffer panelTarget;
+    private static boolean captured;
+    private static Class<?> panelType;
+    private static java.lang.ref.WeakReference<net.minecraft.world.World> panelWorld;
+    private static long closingAt;
+    private static float closingFrom, closingDuration;
+
+    private static float closingProgress(long now) {
+        return closingAt == 0L ? 0.0F : Math.max(0.0F,
+                closingFrom - (now - closingAt) / (closingDuration * 1000000.0F));
+    }
+
+    public static void drawClosing() {
+        if (closingAt == 0L) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        float raw = closingProgress(System.nanoTime());
+        if (raw <= 0 || mc.currentScreen != null || mc.theWorld == null || panelWorld.get() != mc.theWorld
+                || !CustomGuiModule.animatesScreens() || !CustomGuiModule.blurOpening()
+                || !OpenGlHelper.isFramebufferEnabled() || panelTarget == null
+                || panelTarget.framebufferWidth != mc.displayWidth || panelTarget.framebufferHeight != mc.displayHeight) {
+            closingAt = 0L;
+            return;
+        }
+        float visible = ClickGuiBlur.eased(raw);
+        Framebuffer previous = target;
+        target = panelTarget;
+        try {
+            compositeBlurred(mc.displayWidth, mc.displayHeight, visible, ClickGuiBlur.zoom(visible), true);
+        } finally {
+            target = previous;
+        }
+    }
+
+    private static final class Scrim extends net.minecraft.client.gui.Gui {
+        void draw(int width, int height, float alpha) {
+            drawGradientRect(0, 0, width, height, Math.round(192 * alpha) << 24 | 0x101010,
+                    Math.round(208 * alpha) << 24 | 0x101010);
+        }
+    }
+
+    private static final Scrim SCRIM = new Scrim();
+
     public static void opened(GuiScreen next) {
+        if (next == screen) return;
+        long now = System.nanoTime();
+        boolean animate = CustomGuiModule.animatesScreens();
+        boolean blur = animate && CustomGuiModule.blurOpening();
+        float resume = blur && next != null && next.getClass() == panelType
+                && panelWorld.get() == Minecraft.getMinecraft().theWorld ? closingProgress(now) : 0.0F;
+        closingAt = 0L;
+        if (next == null && captured && blur && screen != null && CustomGuiModule.openDuration() > 0) {
+            closingFrom = OPEN.progress();
+            closingDuration = CustomGuiModule.openDuration();
+            closingAt = now;
+        }
+        captured = false;
         screen = next;
         scale = 1.0F;
         lastFrame = 0L;
-        boolean animate = CustomGuiModule.animatesScreens() && supported(next);
+        animate &= supported(next);
         OPEN.set(animate ? 0.0F : 1.0F);
-        if (animate) OPEN.to(1.0F, CustomGuiModule.openDuration(), Ease.EMPHASIZED);
+        if (animate) {
+            OPEN.to(1.0F, CustomGuiModule.openDuration(), Ease.EMPHASIZED);
+            if (resume > 0) {
+                OPEN.update(resume * CustomGuiModule.openDuration());
+                scale = ClickGuiBlur.zoom(ClickGuiBlur.eased(resume));
+                lastFrame = now;
+            }
+        }
     }
 
     public static void reset() {
+        closingAt = 0L;
+        captured = false;
+        panelType = null;
+        panelWorld = null;
+        if (panelTarget != null) panelTarget.deleteFramebuffer();
+        panelTarget = null;
         screen = null;
         scale = 1.0F;
         lastFrame = 0L;
@@ -57,51 +131,68 @@ public final class GuiOpenAnimation {
             target.deleteFramebuffer();
             target = null;
         }
-        if (blurTarget != null) {
-            blurTarget.deleteFramebuffer();
-            blurTarget = null;
-        }
+        releaseLevels();
         targetFailed = false;
         blurTargetFailed = false;
     }
 
-    /** Includes Forge's GUI hooks, and always restores the font scope when drawing throws. */
-    public static void drawScreen(GuiScreen gui, int mouseX, int mouseY, float partialTicks) {
+    /** The inner draw runs Forge's normal Pre/Post events once, inside the foreground transform. */
+    public static boolean drawTransition(GuiScreen gui, int mouseX, int mouseY, float partialTicks) {
+        if (foreground != null) return false;
+        if (ClickGuiBlur.enabled(gui)) {
+            drawForeground(gui, mouseX(gui, mouseX), mouseY(gui, mouseY), partialTicks);
+            return true;
+        }
+        if (!supported(gui) || !CustomGuiModule.animatesScreens()) return false;
+        if (screen != gui) opened(gui);
+        captured = false;
+        boolean blur = CustomGuiModule.blurOpening();
+        if (OPEN.isDone() && !blur) return false;
+        // Replacement cards own their animation and do not dim the world.
+        if (gui == Minecraft.getMinecraft().currentScreen && (WatermarkModule.replacesChestScreen()
+                || FloatingChest.replacesScreen())) {
+            scale = 1.0F;
+            OPEN.set(1.0F);
+            return false;
+        }
+        Framebuffer previous = target;
+        if (blur) target = panelTarget;
         GuiFont.begin();
         try {
-            if (ClickGuiBlur.enabled(gui)) {
-                ForgeHooksClient.drawScreen(gui, mouseX(gui, mouseX), mouseY(gui, mouseY), partialTicks);
-                return;
-            }
-            if (screen != gui) opened(gui);
-            // Island animates its own loot card. Bypass the vanilla GUI animation's world scrim,
-            // which is otherwise drawn before Forge's cancelable DrawScreenEvent.Pre hook.
-            boolean islandChest = gui == Minecraft.getMinecraft().currentScreen && WatermarkModule.replacesChestScreen();
-            if (islandChest || !CustomGuiModule.animatesScreens() || !supported(gui)) {
-                scale = 1.0F;
-                ForgeHooksClient.drawScreen(gui, mouseX, mouseY, partialTicks);
-                return;
-            }
             long now = System.nanoTime();
             OPEN.update(lastFrame == 0L ? 16.0F : Math.min((now - lastFrame) / 1000000.0F, 100.0F));
             lastFrame = now;
-            float progress = OPEN.value();
-            scale = CustomGuiModule.openScale() + (1.0F - CustomGuiModule.openScale()) * progress;
-            if (OPEN.isDone()) {
+            if (OPEN.isDone() && !blur) {
                 scale = 1.0F;
-                ForgeHooksClient.drawScreen(gui, mouseX, mouseY, partialTicks);
-                return;
+                return false;
             }
+            float progress = blur ? ClickGuiBlur.eased(OPEN.progress()) : OPEN.value();
+            scale = blur ? ClickGuiBlur.zoom(progress)
+                    : CustomGuiModule.openScale() + (1.0F - CustomGuiModule.openScale()) * progress;
             int x = mouseX(gui, mouseX);
             int y = mouseY(gui, mouseY);
-            boolean fade = CustomGuiModule.openFade() && !targetFailed && OpenGlHelper.isFramebufferEnabled();
+            boolean fade = (blur || CustomGuiModule.openFade()) && !targetFailed && OpenGlHelper.isFramebufferEnabled();
             drawBackground(gui, fade ? progress : 1.0F);
-            if (fade) {
-                drawFaded(gui, x, y, partialTicks, progress);
-            } else {
+            if (!fade || !capture(() -> drawForeground(gui, x, y, partialTicks))) {
                 drawScaled(gui, x, y, partialTicks);
+            } else if (blur) {
+                if (screen == gui) {
+                    captured = true;
+                    panelType = gui.getClass();
+                    Minecraft mc = Minecraft.getMinecraft();
+                    if (panelWorld == null || panelWorld.get() != mc.theWorld)
+                        panelWorld = new java.lang.ref.WeakReference<>(mc.theWorld);
+                }
+                compositeBlurred(gui.width, gui.height, progress, scale, false);
+            } else {
+                composite(gui.width, gui.height, scale, progress, 0.0F, 0.0F);
             }
+            return true;
         } finally {
+            if (blur) {
+                panelTarget = target;
+                target = previous;
+            }
             GuiFont.end();
         }
     }
@@ -147,27 +238,18 @@ public final class GuiOpenAnimation {
         }
     }
 
-    private static void drawFaded(GuiScreen gui, int mouseX, int mouseY, float partialTicks, float alpha) {
-        if (capture(() -> drawForeground(gui, mouseX, mouseY, partialTicks))) {
-            composite(target, gui.width, gui.height, scale, alpha, 0.0F, 0.0F, true);
-        } else {
-            drawScaled(gui, mouseX, mouseY, partialTicks);
-        }
-    }
-
     static void drawBlurred(int width, int height, Runnable drawPanels, float visibility, float zoom) {
         if (!OpenGlHelper.isFramebufferEnabled() || targetFailed || !capture(drawPanels)) {
             drawPanels.run();
             return;
         }
+        compositeBlurred(width, height, visibility, zoom, false);
+    }
+
+    private static void compositeBlurred(int width, int height, float visibility, float zoom, boolean closing) {
         float alpha = Math.min(1.0F, 1.5F * visibility);
-        float radius = 8.0F * (float) Math.sqrt(1.0F - visibility);
-        if (clickBlurShader == null) clickBlurShader = Shader.load("clickgui_transition_blur", "box_blur");
-        if (!blurTargetFailed && clickBlurShader.valid() && radius > 0.1F && blurHorizontally(width, height, radius)) {
-            composite(blurTarget, width, height, zoom, alpha, 0.0F, radius, true);
-        } else {
-            composite(target, width, height, zoom, alpha, 0.0F, 0.0F, true);
-        }
+        float amount = MAX_LEVELS * (float) Math.sqrt(Math.max(0.0F, 1.0F - visibility));
+        composite(width, height, zoom, alpha, amount, closing ? visibility : 0.0F);
     }
 
     private static boolean capture(Runnable draw) {
@@ -184,6 +266,7 @@ public final class GuiOpenAnimation {
                     target.setFramebufferColor(0, 0, 0, 0);
                     target.setFramebufferFilter(GL11.GL_LINEAR);
                 } else if (target.framebufferWidth != mc.displayWidth || target.framebufferHeight != mc.displayHeight) {
+                    releaseLevels();
                     target.createBindFramebuffer(mc.displayWidth, mc.displayHeight);
                     target.setFramebufferFilter(GL11.GL_LINEAR);
                 }
@@ -212,43 +295,88 @@ public final class GuiOpenAnimation {
         return ready;
     }
 
-    private static boolean blurHorizontally(int guiWidth, int guiHeight, float radius) {
+    private static void releaseLevels() {
+        for (int i = 0; i < levels.length; i++) {
+            if (levels[i] != null) {
+                levels[i].deleteFramebuffer();
+                levels[i] = null;
+            }
+        }
+    }
+
+    private static Framebuffer level(int index) {
+        return index == 0 ? target : levels[index - 1];
+    }
+
+    // OpenMoon's radius is a fractional pyramid depth. Each pass halves both dimensions.
+    private static float downsample(int width, int height, float amount) {
+        int side = Math.min(target.framebufferWidth, target.framebufferHeight);
+        int limit = 0;
+        while (limit < levels.length && (side >> (limit + 1)) >= 4) limit++;
+        amount = Math.min(amount, limit);
+        if (amount < 0.001F || blurTargetFailed) return 0.0F;
+        if (clickBlurShader == null) {
+            clickBlurShader = Shader.load("clickgui_transition_blur", "box_blur");
+            mixShader = Shader.load("clickgui_transition_mix", "box_blur");
+        }
+        if (!clickBlurShader.valid() || !mixShader.valid()) return 0.0F;
+
         int previous = GL11.glGetInteger(0x8CA6);
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         VIEWPORT.clear();
         GL11.glGetInteger(GL11.GL_VIEWPORT, VIEWPORT);
-        int vx = VIEWPORT.get(0), vy = VIEWPORT.get(1), vw = VIEWPORT.get(2), vh = VIEWPORT.get(3);
         try {
             if (scissor) GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            int width = target.framebufferWidth;
-            int height = target.framebufferHeight;
-            if (blurTarget == null) {
-                blurTarget = new Framebuffer(width, height, false);
-                blurTarget.setFramebufferColor(0, 0, 0, 0);
-                blurTarget.framebufferClear();
-                blurTarget.setFramebufferFilter(GL11.GL_LINEAR);
-            } else if (blurTarget.framebufferWidth != width || blurTarget.framebufferHeight != height) {
-                blurTarget.createBindFramebuffer(width, height);
-                blurTarget.setFramebufferFilter(GL11.GL_LINEAR);
+            GlStateManager.disableBlend();
+            clickBlurShader.use();
+            clickBlurShader.uniform1i("Sampler0", 0);
+            for (int i = 0; i < amount; i++) {
+                int w = target.framebufferWidth >> (i + 1);
+                int h = target.framebufferHeight >> (i + 1);
+                if (levels[i] == null) {
+                    Framebuffer buffer = levels[i] = new Framebuffer(w, h, false);
+                    buffer.setFramebufferFilter(GL11.GL_LINEAR);
+                    GlStateManager.bindTexture(buffer.framebufferTexture);
+                    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+                    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+                    // Minecraft enables depth testing during framebuffer creation.
+                    GlStateManager.disableDepth();
+                }
+                levels[i].bindFramebuffer(true);
+                GlStateManager.bindTexture(level(i).framebufferTexture);
+                clickBlurShader.uniform2f("uStep", 0.5F * OFFSET / w, 0.5F * OFFSET / h);
+                quad(width, height, 1.0F);
             }
-            blurTarget.bindFramebuffer(true);
-            composite(target, guiWidth, guiHeight, 1.0F, 1.0F, radius, 0.0F, false);
-            return true;
+            return amount;
         } catch (RuntimeException error) {
             blurTargetFailed = true;
-            System.err.println("[onyx] ClickGUI blur fell back to a foreground fade: " + error);
-            if (blurTarget != null) blurTarget.deleteFramebuffer();
-            blurTarget = null;
-            return false;
+            System.err.println("[onyx] GUI blur fell back to a foreground fade: " + error);
+            releaseLevels();
+            return 0.0F;
         } finally {
+            Shader.unbind();
             if (scissor) GL11.glEnable(GL11.GL_SCISSOR_TEST);
             OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previous);
-            GlStateManager.viewport(vx, vy, vw, vh);
+            GlStateManager.viewport(VIEWPORT.get(0), VIEWPORT.get(1), VIEWPORT.get(2), VIEWPORT.get(3));
         }
     }
 
-    private static void composite(Framebuffer source, int width, int height, float zoom, float alpha,
-                                  float blurX, float blurY, boolean blendOutput) {
+    private static void quad(int width, int height, float zoom) {
+        float x = width * (1.0F - zoom) / 2.0F;
+        float y = height * (1.0F - zoom) / 2.0F;
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glTexCoord2f(0, 1);
+        GL11.glVertex2f(x, y);
+        GL11.glTexCoord2f(0, 0);
+        GL11.glVertex2f(x, height - y);
+        GL11.glTexCoord2f(1, 0);
+        GL11.glVertex2f(width - x, height - y);
+        GL11.glTexCoord2f(1, 1);
+        GL11.glVertex2f(width - x, y);
+        GL11.glEnd();
+    }
+
+    private static void composite(int width, int height, float zoom, float alpha, float amount, float scrim) {
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean alphaTest = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
@@ -261,8 +389,8 @@ public final class GuiOpenAnimation {
         int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
         int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
         int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-        boolean blur = blurX != 0.0F || blurY != 0.0F;
-        // The captured HUD already contains its perspective. Both blits must cover the viewport.
+        int secondBinding = -1;
+        // Use a single orthographic projection for every level and the final foreground.
         int matrixMode = GL11.glGetInteger(GL11.GL_MATRIX_MODE);
         GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.pushMatrix();
@@ -276,35 +404,37 @@ public final class GuiOpenAnimation {
             GlStateManager.disableDepth();
             GlStateManager.disableAlpha();
             GlStateManager.enableTexture2D();
-            if (blendOutput) GlStateManager.enableBlend();
-            else GlStateManager.disableBlend();
-            // GUI draws into a transparent target, so its RGB is already premultiplied by alpha.
-            GlStateManager.tryBlendFuncSeparate(1, 771, 1, 771);
-            GlStateManager.bindTexture(source.framebufferTexture);
-            GlStateManager.color(alpha, alpha, alpha, alpha);
-            float x = width * (1.0F - zoom) / 2.0F;
-            float y = height * (1.0F - zoom) / 2.0F;
-            float u = (float) source.framebufferWidth / source.framebufferTextureWidth;
-            float v = (float) source.framebufferHeight / source.framebufferTextureHeight;
-            if (blur) {
-                clickBlurShader.use();
-                clickBlurShader.uniform1i("Sampler0", 0);
-                clickBlurShader.uniform2f("uStep", blurX / source.framebufferTextureWidth,
-                        blurY / source.framebufferTextureHeight);
-                clickBlurShader.uniform1f("uOpacity", alpha);
+            if (scrim > 0.0F) {
+                SCRIM.draw(width, height, scrim);
+                GlStateManager.disableAlpha();
             }
-            GL11.glBegin(GL11.GL_QUADS);
-            GL11.glTexCoord2f(0, v);
-            GL11.glVertex2f(x, y);
-            GL11.glTexCoord2f(0, 0);
-            GL11.glVertex2f(x, height - y);
-            GL11.glTexCoord2f(u, 0);
-            GL11.glVertex2f(width - x, height - y);
-            GL11.glTexCoord2f(u, v);
-            GL11.glVertex2f(width - x, y);
-            GL11.glEnd();
+            float depthLevel = amount > 0.0F ? downsample(width, height, amount) : 0.0F;
+            int base = (int) depthLevel;
+            float fraction = depthLevel - base;
+            GlStateManager.enableBlend();
+            // Interpolate premultiplied RGBA before blending with the world, including level zero.
+            GlStateManager.tryBlendFuncSeparate(1, 771, 1, 771);
+            GlStateManager.bindTexture(level(base).framebufferTexture);
+            GlStateManager.color(alpha, alpha, alpha, alpha);
+            if (fraction > 0.0F) {
+                GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+                secondBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                GlStateManager.bindTexture(level(base + 1).framebufferTexture);
+                GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+                mixShader.use();
+                mixShader.uniform1i("Sampler0", 0);
+                mixShader.uniform1i("Sampler1", 1);
+                mixShader.uniform1f("uFraction", fraction);
+                mixShader.uniform1f("uOpacity", alpha);
+            }
+            quad(width, height, zoom);
         } finally {
-            if (blur) Shader.unbind();
+            if (secondBinding != -1) {
+                Shader.unbind();
+                GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+                GlStateManager.bindTexture(secondBinding);
+                GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            }
             GlStateManager.popMatrix();
             GlStateManager.matrixMode(GL11.GL_PROJECTION);
             GlStateManager.popMatrix();

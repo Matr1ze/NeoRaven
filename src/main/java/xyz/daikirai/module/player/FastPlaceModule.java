@@ -7,9 +7,8 @@ import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.SliderSetting;
-import xyz.daikirai.util.RenderUtils;
+import xyz.daikirai.gui.onyx.hud.ScaffoldBlockHud;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
@@ -126,12 +125,7 @@ public class FastPlaceModule extends Module {
             }
         }
         if (alpha > 0) {
-            float x = (float) RenderUtils.scaledWidth / 2.0f + 11.0f;
-            float y = (float) RenderUtils.scaledHeight / 2.0f - 3.0f;
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-            mc.fontRendererObj.drawString(countText, x, y, RenderUtils.withAlpha(-1, RenderUtils.clampAlpha(alpha)), true);
-            GlStateManager.disableBlend();
+            ScaffoldBlockHud.drawClassic(mc, countText, alpha);
         }
     }
 

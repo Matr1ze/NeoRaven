@@ -3,6 +3,7 @@ package xyz.daikirai.render;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -41,9 +42,10 @@ public final class RainReflectionRenderer {
     private World exposureWorld;
     private long exposureTick;
     private int exposureX, exposureZ;
-    private boolean exposureDirty, hasWetColumns;
+    private boolean exposureDirty, hasWetColumns, cinematicExposure;
+    private final WaterSurfaceDepth water = new WaterSurfaceDepth();
 
-    private Shader trace, composite;
+    private Shader classic, cinematic, composite;
     private int depth, wetColumns, reflection, reflectionTarget, width, height;
     private boolean failed;
 
@@ -56,7 +58,7 @@ public final class RainReflectionRenderer {
         exposureWorld = null;
     }
 
-    public void render(float partialTicks, float rain) {
+    public void render(float partialTicks, float rain, RainSurface film) {
         if (failed || mc.gameSettings.anaglyph || !OpenGlHelper.isFramebufferEnabled()
                 || !GLContext.getCapabilities().OpenGL20) return;
         Framebuffer scene = mc.getFramebuffer();
@@ -77,7 +79,11 @@ public final class RainReflectionRenderer {
         RenderManager origin = mc.getRenderManager();
         double eyeX = origin.viewerPosX + camera.m30;
         double eyeZ = origin.viewerPosZ + camera.m32;
-        updateExposure(mc.theWorld, eyeX, eyeZ);
+        if (film != null) {
+            if (cinematic == null) cinematic = Shader.load("onyx_rain_cinematic", "onyx_floating_fog");
+            if (!cinematic.valid()) film = null;
+        }
+        updateExposure(mc.theWorld, eyeX, eyeZ, film != null);
         if (!hasWetColumns) return;
 
         boolean splitFramebuffer = GLContext.getCapabilities().OpenGL30
@@ -95,7 +101,7 @@ public final class RainReflectionRenderer {
                 GL11.glDisable(GL11.GL_COLOR_LOGIC_OP);
                 GL11.glColorMask(true, true, true, true);
                 GL14.glBlendEquation(GL14.GL_FUNC_ADD);
-                draw(scene, w, h, rain, partialTicks, eyeX, origin.viewerPosY + camera.m31, eyeZ);
+                draw(scene, w, h, rain, partialTicks, eyeX, origin.viewerPosY + camera.m31, eyeZ, film);
             } finally {
                 OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, scene.framebufferObject);
                 if (splitFramebuffer && previousRead != scene.framebufferObject) {
@@ -112,13 +118,14 @@ public final class RainReflectionRenderer {
         }
     }
 
-    private void updateExposure(World world, double eyeX, double eyeZ) {
+    private void updateExposure(World world, double eyeX, double eyeZ, boolean film) {
         int minX = (MathHelper.floor_double(eyeX) & ~15) - 48;
         int minZ = (MathHelper.floor_double(eyeZ) & ~15) - 48;
         long tick = world.getTotalWorldTime();
-        if (world == exposureWorld && minX == exposureX && minZ == exposureZ
+        if (film == cinematicExposure && world == exposureWorld && minX == exposureX && minZ == exposureZ
                 && tick >= exposureTick && tick - exposureTick < EXPOSURE_REFRESH_TICKS) return;
         exposureWorld = world;
+        cinematicExposure = film;
         exposureTick = tick;
         exposureX = minX;
         exposureZ = minZ;
@@ -131,32 +138,39 @@ public final class RainReflectionRenderer {
                 for (int z = cz; z < cz + 16; z++) {
                     for (int x = cx; x < cx + 16; x++) {
                         int offset = (z * EXPOSURE_SIZE + x) * 2;
-                        int ground = chunk.isEmpty() ? -1 : exposedGround(chunk, biomes, minX + x, minZ + z);
-                        exposure.put(offset, (byte) Math.max(0, ground));
-                        exposure.put(offset + 1, (byte) (ground < 0 ? 0 : 255));
-                        hasWetColumns |= ground >= 0;
+                        int sample = chunk.isEmpty() ? 0 : exposedGround(chunk, biomes, minX + x, minZ + z);
+                        exposure.put(offset, (byte) sample);
+                        exposure.put(offset + 1, (byte) (sample >>> 8));
+                        hasWetColumns |= sample != 0;
                     }
                 }
             }
         }
+        if (film) water.update(exposure, EXPOSURE_SIZE, minX, minZ);
     }
 
+    /** Low byte stores the block height. High byte identifies dry, open water or wet ground. */
     private int exposedGround(Chunk chunk, WorldChunkManager biomes, int x, int z) {
         column.set(x, 0, z);
         BiomeGenBase biome = chunk.getBiome(column, biomes);
-        if (!biome.canRain()) return -1;
+        if (!biome.canRain()) return 0;
         int top = chunk.getPrecipitationHeight(column).getY();
-        if (top < 1 || top > 256) return -1;
+        if (top < 1 || top > 256) return 0;
         column.set(x, top - 1, z);
         Material material = chunk.getBlock(column).getMaterial();
-        if (!material.isSolid() || material.isLiquid() || material == Material.leaves
-                || biomes.getTemperatureAtHeight(biome.getFloatTemperature(column), top) < .15F) return -1;
-        return top - 1;
+        if (biomes.getTemperatureAtHeight(biome.getFloatTemperature(column), top) < .15F) return 0;
+        if (cinematicExposure && material == Material.water
+                && chunk.getBlockState(column).getValue(BlockLiquid.LEVEL) == 0) {
+            return (128 << 8) | (top - 1);
+        }
+        if (!material.isSolid() || material.isLiquid() || material == Material.leaves) return 0;
+        return (255 << 8) | (top - 1);
     }
 
     private void draw(Framebuffer scene, int w, int h, float rain, float partial,
-                      double eyeX, double eyeY, double eyeZ) {
-        if (trace == null) trace = Shader.load("onyx_rain_reflection", "onyx_floating_fog");
+                      double eyeX, double eyeY, double eyeZ, RainSurface film) {
+        if (classic == null) classic = Shader.load("onyx_rain_reflection", "onyx_floating_fog");
+        Shader trace = film == null ? classic : cinematic;
         if (composite == null) composite = Shader.load("onyx_rain_reflection_composite", "onyx_floating_fog");
         if (!trace.valid() || !composite.valid()) throw new IllegalStateException("Rain Reflections shader unavailable");
         ensureTargets(w, h);
@@ -170,6 +184,7 @@ public final class RainReflectionRenderer {
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, scene.framebufferObject);
         bind(0, depth);
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+        if (film != null) water.draw(depth, mc.getRenderManager());
         int halfW = (w + 1) / 2, halfH = (h + 1) / 2;
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, reflectionTarget);
         GL11.glViewport(0, 0, halfW, halfH);
@@ -191,6 +206,7 @@ public final class RainReflectionRenderer {
         Vec3 sky = mc.theWorld.getSkyColor(mc.getRenderViewEntity(), partial);
         trace.uniform3f("uSky", (float) sky.xCoord, (float) sky.yCoord, (float) sky.zCoord);
         trace.uniform2f("uRain", rain, ((mc.theWorld.getTotalWorldTime() % 1200) + partial) / 1200.0F);
+        if (film != null) film.upload(trace, eyeX, eyeY, eyeZ, partial);
         quad();
 
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, scene.framebufferObject);
@@ -199,6 +215,7 @@ public final class RainReflectionRenderer {
         composite.use();
         composite.uniform1i("DepthSampler", 0);
         composite.uniform1i("ReflectionSampler", 1);
+        composite.uniform1i("uCinematic", film == null ? 0 : 1);
         composite.uniform2f("uDepthProjection", projection.m22, projection.m32);
         composite.uniform2f("uPixel", 1.0F / w, 1.0F / h);
         composite.uniform2f("uReflectionSize", halfW, halfH);
@@ -227,6 +244,7 @@ public final class RainReflectionRenderer {
     }
 
     private void disposeTargets() {
+        water.dispose();
         if (reflectionTarget > 0) OpenGlHelper.glDeleteFramebuffers(reflectionTarget);
         if (reflection > 0) GL11.glDeleteTextures(reflection);
         if (depth > 0) GL11.glDeleteTextures(depth);

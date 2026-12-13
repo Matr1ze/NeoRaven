@@ -42,6 +42,7 @@ dependencies {
     // ZXing core: the NetEase QR login code is generated client-side from the login URL.
     embed(files("libs/zxing-core-3.5.3.jar"))
     embed("org.joml:joml:1.10.5")
+    embed(files("libs/luaj-jse-3.0.1.jar"))
     // Minecraft 1.8.9 supplies JNA 3.4.0 in the parent classloader. Compile against
     // that API; embedding a newer JNA mixes incompatible classes and native libraries.
     compileOnly("net.java.dev.jna:jna:3.4.0")

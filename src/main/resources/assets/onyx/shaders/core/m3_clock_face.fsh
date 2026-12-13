@@ -1,6 +1,10 @@
 #version 120
 varying vec4 vertexColor;
 varying vec2 localPos;
+uniform sampler2D Sampler0;
+uniform int uBlur;
+uniform vec2 uResolution;
+uniform float uOpacity;
 
 // Same harmonic polar contour as the supplied md3-clock.html, in its 600-unit SVG space.
 float radius(float t) {
@@ -20,5 +24,11 @@ void main() {
     float edge = max(fwidth(dist),0.25)*0.75;
     float alpha=1.0-smoothstep(-edge,edge,dist);
     if(alpha<=0.0) discard;
-    gl_FragColor=vec4(vertexColor.rgb,vertexColor.a*alpha);
+    vec3 color = vertexColor.rgb;
+    if (uBlur != 0) {
+        vec3 scene = texture2D(Sampler0, gl_FragCoord.xy / uResolution).rgb;
+        color = mix(scene, color, 0.66);
+        alpha *= uOpacity;
+    }
+    gl_FragColor=vec4(color,vertexColor.a*alpha);
 }

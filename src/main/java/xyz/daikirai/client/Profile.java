@@ -20,6 +20,9 @@ import xyz.daikirai.module.movement.SprintModule;
 import xyz.daikirai.module.player.Scaffold2Module;
 import xyz.daikirai.module.player.ScaffoldModule;
 import xyz.daikirai.module.render.ArrayListModule;
+import xyz.daikirai.module.render.CustomGuiModule;
+import xyz.daikirai.module.render.VictoryEffectModule;
+import xyz.daikirai.module.render.RainReflectionsModule;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
@@ -68,10 +71,20 @@ public class Profile {
             // Profiles without a saved glass preference start with the original frost.
             ClickGuiModule.liquidGlass.set(false);
             ClickGuiModule.translucentHudBlur.set(false);
+            ClickGuiModule.softHudBlur.set(false);
+            ClickGuiModule.hudBlurBloom.set(false);
+            ClickGuiModule.hudBlurStrength.setValue(ClickGuiModule.hudBlurStrength.defaultValue);
+            ClickGuiModule.hudBloomStrength.setValue(ClickGuiModule.hudBloomStrength.defaultValue);
+            ClickGuiModule.hudShadowStrength.setValue(ClickGuiModule.hudShadowStrength.defaultValue);
             ClickGuiModule.hudBlurOpacity.setValue(ClickGuiModule.hudBlurOpacity.defaultValue);
             ScaffoldModule.resetBlockHudSettings();
             if (Scaffold2Module.instance != null) Scaffold2Module.instance.resetBlockHudSettings();
             ArrayListModule.instance.resetProfileMode();
+            CustomGuiModule.resetProfileMode();
+            VictoryEffectModule victoryEffect = (VictoryEffectModule) ModuleManager.get("Victory Effect");
+            if (victoryEffect != null) victoryEffect.resetProfileSettings();
+            RainReflectionsModule rain = (RainReflectionsModule) ModuleManager.get(RainReflectionsModule.NAME);
+            if (rain != null) rain.resetProfileSettings();
             for (JsonElement e : arr) {
                 JsonObject o = e.getAsJsonObject();
                 String name = string(o, "name");
@@ -115,6 +128,10 @@ public class Profile {
                         String key = settingKey(m, s);
                         if (!o.has(key) && m instanceof KillAura2Module && m.getSettings().contains(s)) {
                             key = s.getName();
+                        }
+                        if (s instanceof xyz.daikirai.lua.LuaTextSetting) {
+                            if (o.has(key)) ((xyz.daikirai.lua.LuaTextSetting) s).setValue(string(o, key));
+                            continue;
                         }
                         if (s instanceof xyz.daikirai.module.setting.ColorSetting) {
                             loadColor(o.get(key), (xyz.daikirai.module.setting.ColorSetting) s);
@@ -245,7 +262,9 @@ public class Profile {
                     for (Setting s : m.persistedSettings()) {
                         if (!s.saved) continue;
                         String key = settingKey(m, s);
-                        if (s instanceof xyz.daikirai.module.setting.ColorSetting) {
+                        if (s instanceof xyz.daikirai.lua.LuaTextSetting) {
+                            w.name(key).value(((xyz.daikirai.lua.LuaTextSetting) s).value());
+                        } else if (s instanceof xyz.daikirai.module.setting.ColorSetting) {
                             xyz.daikirai.module.setting.ColorSetting color = (xyz.daikirai.module.setting.ColorSetting) s;
                             w.name(key).beginObject();
                             w.name("value").value(color.customColor());

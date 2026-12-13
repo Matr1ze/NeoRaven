@@ -342,6 +342,21 @@ public final class WatermarkModule extends Module {
         return ISLAND;
     }
 
+    /** Bottom of the top HUD elements that would intersect a newly docked widget. */
+    public static float topHudBottom(float left, float right, float bottom) {
+        if (instance == null || !instance.isEnabled()) return 0;
+        float edge = 0;
+        if (instance.infoPanel() && INFO_BAR.left() < right && INFO_BAR.left() + INFO_BAR.width() > left
+                && INFO_BAR.top() < bottom) {
+            edge = INFO_BAR.top() + INFO_BAR.height();
+        }
+        if (islandVisible() && ISLAND.left() < right && ISLAND.left() + ISLAND.width() > left
+                && ISLAND.top() < bottom + edge) {
+            edge = Math.max(edge, ISLAND.top() + ISLAND.height());
+        }
+        return edge;
+    }
+
     public static boolean chestStealerEnabled() {
         return instance != null && instance.isEnabled() && chestStealer != null && chestStealer.isToggled();
     }

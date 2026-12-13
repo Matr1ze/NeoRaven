@@ -11,6 +11,17 @@
     "settings": []
   },
   {
+    "name": "Lyric Card",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "name": "Music Lyrics",
     "category": "render",
     "enabled": false,
@@ -5194,6 +5205,17 @@
     ]
   },
   {
+    "name": "White Drizzle",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "cls": "R456",
     "name": "Weather Color",
     "category": "render",
@@ -8916,6 +8938,57 @@
         "style": "Onyx"
       },
       {
+        "t": "toggle",
+        "name": "Soft HUD blur",
+        "value": false,
+        "style": "Onyx"
+      },
+      {
+        "t": "toggle",
+        "name": "HUD Blur + Bloom",
+        "value": false,
+        "style": "Onyx"
+      },
+      {
+        "t": "slider",
+        "name": "HUD blur strength",
+        "prefix": "",
+        "suffix": "%",
+        "value": 65,
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "options": null,
+        "labels": null,
+        "style": "Onyx"
+      },
+      {
+        "t": "slider",
+        "name": "HUD bloom strength",
+        "prefix": "",
+        "suffix": "%",
+        "value": 45,
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "options": null,
+        "labels": null,
+        "style": "Onyx"
+      },
+      {
+        "t": "slider",
+        "name": "HUD shadow strength",
+        "prefix": "",
+        "suffix": "%",
+        "value": 65,
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "options": null,
+        "labels": null,
+        "style": "Onyx"
+      },
+      {
         "t": "slider",
         "name": "HUD blur opacity",
         "prefix": "",
@@ -9881,6 +9954,21 @@
         "value": true
       },
       {
+        "t": "mode",
+        "name": "Open animation: Mode",
+        "prefix": "",
+        "suffix": "",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "options": [
+          "Classic",
+          "Blur"
+        ],
+        "labels": null
+      },
+      {
         "t": "slider",
         "name": "Open animation: Duration",
         "prefix": "",
@@ -9916,6 +10004,11 @@
       },
       {
         "t": "toggle",
+        "name": "ChestStealer floating chest",
+        "value": true
+      },
+      {
+        "t": "toggle",
         "name": "Hotbar",
         "value": true
       },
@@ -9934,11 +10027,6 @@
       {
         "t": "toggle",
         "name": "Hotbar: Frosted glass",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Hotbar: Slot glide",
         "value": true
       },
       {
@@ -10606,6 +10694,103 @@
     "failed": null,
     "settings": [
       {
+        "t": "mode",
+        "name": "Mode",
+        "prefix": "",
+        "suffix": "",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "options": [
+          "Classic",
+          "Moon"
+        ],
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Moon radius",
+        "prefix": "",
+        "suffix": " px",
+        "value": 16,
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Blur iterations",
+        "prefix": "",
+        "suffix": "",
+        "value": 2,
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Blur offset",
+        "prefix": "",
+        "suffix": "",
+        "value": 3,
+        "min": 1,
+        "max": 10,
+        "step": 0.1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Blur exposure",
+        "prefix": "",
+        "suffix": "",
+        "value": 1,
+        "min": 1,
+        "max": 3,
+        "step": 0.1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "toggle",
+        "name": "Cut entity",
+        "value": false
+      },
+      {
+        "t": "toggle",
+        "name": "Dynamic lights",
+        "value": true
+      },
+      {
+        "t": "slider",
+        "name": "Light radius",
+        "prefix": "",
+        "suffix": " blocks",
+        "value": 5,
+        "min": 2,
+        "max": 8,
+        "step": 0.5,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Light intensity",
+        "prefix": "",
+        "suffix": "%",
+        "value": 100,
+        "min": 5,
+        "max": 200,
+        "step": 5,
+        "options": null,
+        "labels": null
+      },
+      {
         "t": "color",
         "name": "Color",
         "value": -10178561
@@ -11004,6 +11189,17 @@
     "settings": []
   },
   {
+    "name": "Victory Effect",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "name": "Hit Effect",
     "category": "render",
     "enabled": false,
@@ -11222,6 +11418,17 @@
     ]
   },
   {
+    "name": "Model Modifier",
+    "category": "render",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": []
+  },
+  {
     "name": "Rain Glass",
     "category": "render",
     "enabled": false,
@@ -11257,7 +11464,7 @@
   {
     "name": "Warp Transition",
     "category": "render",
-    "enabled": true,
+    "enabled": false,
     "noToggle": false,
     "hidden": false,
     "key": 0,

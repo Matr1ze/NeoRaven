@@ -68,11 +68,14 @@ public final class ClickGuiModule extends Module {
     public static SliderSetting backgroundOpacity;
     public static SliderSetting blur;
     public static SliderSetting hudBlurOpacity;
+    public static ButtonSetting hudBlurBloom;
+    public static SliderSetting hudBlurStrength, hudBloomStrength, hudShadowStrength;
     public static SliderSetting interfaceScale;
     public static SliderSetting appearance;
     public static ButtonSetting hudTextColor;
     private static ButtonSetting hudDispersion;
     public static ButtonSetting translucentHudBlur;
+    public static ButtonSetting softHudBlur;
     public static ButtonSetting followGuiScale;
     public static ButtonSetting frostedGlass;
     public static ButtonSetting liquidGlass;
@@ -231,6 +234,15 @@ public final class ClickGuiModule extends Module {
         hudTextColor = (ButtonSetting) require(Style.ONYX, "HUD text color");
         hudDispersion = (ButtonSetting) require(Style.ONYX, "HUD dispersion");
         translucentHudBlur = (ButtonSetting) require(Style.ONYX, "Translucent HUD blur");
+        softHudBlur = (ButtonSetting) require(Style.ONYX, "Soft HUD blur");
+        hudBlurBloom = (ButtonSetting) require(Style.ONYX, "HUD Blur + Bloom");
+        hudBlurStrength = (SliderSetting) require(Style.ONYX, "HUD blur strength");
+        hudBloomStrength = (SliderSetting) require(Style.ONYX, "HUD bloom strength");
+        hudShadowStrength = (SliderSetting) require(Style.ONYX, "HUD shadow strength");
+        hudBlurBloom.describeInOnyx(hudBlurBloom.getName(), null, Setting.OnyxControl.DEFAULT);
+        hudBlurStrength.nestInOnyx(hudBlurBloom, hudBlurStrength.getName());
+        hudBloomStrength.nestInOnyx(hudBlurBloom, hudBloomStrength.getName());
+        hudShadowStrength.nestInOnyx(hudBlurBloom, hudShadowStrength.getName());
         hudBlurOpacity = (SliderSetting) require(Style.ONYX, "HUD blur opacity");
         followGuiScale = (ButtonSetting) require(Style.ONYX, "Follow GUI scale");
         frostedGlass = (ButtonSetting) require(Style.ONYX, "Frosted glass");
@@ -286,8 +298,10 @@ public final class ClickGuiModule extends Module {
             visible.add(4, liquidGlass);
             visible.add(5, hudDispersion);
             visible.add(6, translucentHudBlur);
-            visible.add(7, hudBlurOpacity);
-            visible.add(8, frostedGlass);
+            visible.add(7, softHudBlur);
+            visible.add(8, hudBlurOpacity);
+            visible.add(9, frostedGlass);
+            visible.addAll(8, java.util.Arrays.asList(hudBlurBloom, hudBlurStrength, hudBloomStrength, hudShadowStrength));
             if (layout != 1) visible.remove(samsaraInterface);
             samsaraSettings.add(visible);
         }
@@ -307,13 +321,22 @@ public final class ClickGuiModule extends Module {
             mc.displayGuiScreen(new FontSelectScreen(mc.currentScreen));
             return;
         }
+        if (b == hudBlurBloom || b == softHudBlur || b == translucentHudBlur) {
+            if (b.isToggled()) {
+                if (b == hudBlurBloom) {
+                    softHudBlur.set(false);
+                    translucentHudBlur.set(false);
+                } else {
+                    hudBlurBloom.set(false);
+                }
+            }
+            exclusiveHudGlass(b);
+            sync();
+            return;
+        }
         if (b == liquidGlass) {
             exclusiveHudGlass(liquidGlass);
             syncLiquidGlass();
-            return;
-        }
-        if (b == translucentHudBlur) {
-            exclusiveHudGlass(translucentHudBlur);
             return;
         }
         if (b == resetWindow) {
@@ -403,6 +426,13 @@ public final class ClickGuiModule extends Module {
         }
         if (translucentHudBlur != null) {
             Theme.translucentHudBlur(translucentHudBlur.isToggled());
+        }
+        if (softHudBlur != null) {
+            Theme.softHudBlur(softHudBlur.isToggled());
+        }
+        if (hudBlurBloom != null) {
+            Theme.hudBlurBloom(hudBlurBloom.isToggled(), (float) hudBlurStrength.getInput() * .01F,
+                    (float) hudBloomStrength.getInput() * .01F, (float) hudShadowStrength.getInput() * .01F);
         }
         if (hudBlurOpacity != null) {
             Theme.hudBlurOpacity((float) (hudBlurOpacity.getInput() / 100.0D));

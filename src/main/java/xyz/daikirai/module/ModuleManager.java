@@ -50,6 +50,7 @@ public final class ModuleManager {
         // The frosted HUD backdrops share one capture per frame; the ticker has to exist before
         // the first render tick, so install it here rather than lazily from a renderer.
         xyz.daikirai.gui.onyx.render.Blur.install();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new xyz.daikirai.gui.onyx.render.HudBlur());
         JsonArray arr = new JsonParser().parse(new InputStreamReader(
                 ModuleManager.class.getResourceAsStream("/assets/clickgui/modules.json"), StandardCharsets.UTF_8)).getAsJsonArray();
         for (JsonElement e : arr) {
@@ -139,7 +140,7 @@ public final class ModuleManager {
         if (targetHud != null) {
             targetHud.enable();
         }
-        for (String on : new String[]{"Warp Transition", "Block Animation", "IME Compatibility"}) {
+        for (String on : new String[]{"Block Animation", "IME Compatibility"}) {
             Module m = get(on);
             if (m != null) m.enable();
         }
@@ -178,6 +179,7 @@ public final class ModuleManager {
             case "Xray": return new xyz.daikirai.module.render.XrayModule(key);
             case "Weather": return new xyz.daikirai.module.world.WeatherModule(key);
             case "Rain": return new xyz.daikirai.module.world.RainModule(key);
+            case "White Drizzle": return new xyz.daikirai.module.render.WhiteDrizzleModule(key);
             case "Weather Color": return new xyz.daikirai.module.render.WeatherColorModule(key);
             case "Sprint": return new xyz.daikirai.module.movement.SprintModule(key);
             case "AutoRequeue": return new xyz.daikirai.module.minigames.AutoRequeueModule(key);
@@ -270,6 +272,7 @@ public final class ModuleManager {
             case "AntiCheat": return new xyz.daikirai.module.other.AntiCheatModule(key);
             case "Music Player": return new xyz.daikirai.music.MusicModule(key);
             case xyz.daikirai.module.render.MusicLyricsModule.NAME: return new xyz.daikirai.module.render.MusicLyricsModule(key);
+            case xyz.daikirai.module.render.LyricCardModule.NAME: return new xyz.daikirai.module.render.LyricCardModule(key);
             case xyz.daikirai.module.render.BlockRateModule.NAME: return new xyz.daikirai.module.render.BlockRateModule(key);
             case "Watermark": return new xyz.daikirai.module.render.WatermarkModule(key);
             case "Low Health": return new xyz.daikirai.module.render.LowHealthModule(key);
@@ -300,12 +303,14 @@ public final class ModuleManager {
             case "Block Animation": return new xyz.daikirai.module.render.BlockAnimationModule(key);
             case "Floating Fog": return new xyz.daikirai.module.render.FloatingFogModule(key);
             case RainReflectionsModule.NAME: return new RainReflectionsModule(key);
+            case xyz.daikirai.module.render.ModelModifierModule.NAME: return new xyz.daikirai.module.render.ModelModifierModule(key);
             case xyz.daikirai.module.render.RainGlassModule.NAME: return new xyz.daikirai.module.render.RainGlassModule(key);
             case WeaponWispsModule.NAME: return new WeaponWispsModule(key);
             case "Cinematic": return new xyz.daikirai.module.render.CinematicModule(key);
             case "Meteors": return new xyz.daikirai.module.render.MeteorsModule(key);
             case "Hit Afterimage": return new xyz.daikirai.module.render.HitAfterimageModule(key);
             case "Hit Effect": return new xyz.daikirai.module.render.FuriahHitEffectModule(key);
+            case "Victory Effect": return new xyz.daikirai.module.render.VictoryEffectModule(key);
             case "Trails": return new xyz.daikirai.module.render.TrailsModule(key);
             case "Wings": return new xyz.daikirai.module.render.WingsModule(key);
             case "HandOutline": return new xyz.daikirai.module.render.HandOutlineModule(key);

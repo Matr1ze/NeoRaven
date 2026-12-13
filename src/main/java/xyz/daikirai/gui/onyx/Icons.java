@@ -32,6 +32,7 @@ public final class Icons {
 
     /** Title-cased category label, as the Onyx rail showed it. */
     public static String label(Category category) {
+        if (category == Category.lua) return "Lua";
         if (UiLanguage.isChinese()) {
             switch (category) {
                 case combat: return "战斗"; case movement: return "移动"; case player: return "玩家";
@@ -65,6 +66,8 @@ public final class Icons {
                 return "\ue8b8";
             case client:
                 return "\ue871";
+            case lua:
+                return "\ue86f";
             case scripts:
                 return "\ue14d";
             case profiles:

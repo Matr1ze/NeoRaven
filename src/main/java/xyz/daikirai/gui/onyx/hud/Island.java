@@ -3,7 +3,6 @@ package xyz.daikirai.gui.onyx.hud;
 import xyz.daikirai.client.UiLanguage;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -191,9 +190,6 @@ public final class Island {
     private boolean alertRed;
     private boolean alertContainer;
 
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     private float x;
     private float y;
@@ -293,7 +289,11 @@ public final class Island {
         this.y = MARGIN + maxY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
 
         float slide = (1.0F - fade) * 5.0F;
-        if (!preview && !countdownPress) handleDrag(module, mc, resolution);
+        if (!preview && !countdownPress) {
+            // In the expanded music island only the header is draggable.
+            float dragHeight = MusicIsland.hasTrack() && miniOpen.value() > 0.5F ? h * 0.44F : h;
+            ChatHudDrag.update(this, resolution, x, y, w, dragHeight, (left, top) -> dragTo(module, left, top));
+        }
         countdownHover = CountdownIsland.Button.NONE;
         if (!preview && kind == COUNTDOWN && expansion < 0.01F && morph.value() > 0.95F && module.isEnabled()) {
             countdownCard.setHitArea(x, y + slide, w, h);
@@ -1066,29 +1066,6 @@ public final class Island {
     // Dragging (chat open) and the position editor
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(WatermarkModule module, Minecraft mc, ScaledResolution resolution) {
-        boolean chat = mc.currentScreen instanceof GuiChat;
-        if (MusicIsland.hasTrack() && miniOpen.value() > 0.5F) {
-            // The top artwork/title area remains draggable; transport controls own the lower half.
-            float pointerY = resolution.getScaledHeight()
-                    - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-            if (pointerY > y + h * 0.44F) { dragging = false; return; }
-        }
-        if (!chat || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = resolution.getScaledHeight()
-                - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     /** Moves the island so its top-left corner sits at the requested GUI coordinates. */
     public void dragTo(WatermarkModule module, float desiredX, float desiredY) {
@@ -1168,7 +1145,7 @@ public final class Island {
         countdownHover = CountdownIsland.Button.NONE;
         countdownPress = false;
         chestLoot.clear();
-        dragging = false;
+        ChatHudDrag.release(this);
         lastFrame = 0L;
     }
 
@@ -1199,7 +1176,7 @@ public final class Island {
         miniOpen.set(!isCountdown(kind) && mini && musicActive ? 1.0F : 0.0F);
         tabOpen.set(0.0F);
         chestOpen.set(0.0F);
-        dragging = false;
+        ChatHudDrag.release(this);
         lastFrame = 0L;
     }
 
@@ -1293,7 +1270,7 @@ public final class Island {
         }
     }
 
-    /** Handles transport clicks before chat receives them. Header drags still use handleDrag(). */
+    /** Handles transport clicks before chat receives them. The header remains draggable. */
     public boolean musicClick(float mouseX, float mouseY) {
         // The Samsara island has no mini player, so it must not claim the music clicks.
         if (WatermarkModule.samsaraMode()) {
@@ -1314,7 +1291,7 @@ public final class Island {
         CountdownIsland.Button button = countdownCard.buttonAt(mouseX, mouseY);
         if (button == CountdownIsland.Button.NONE) return false;
         countdownPress = true;
-        dragging = false;
+        ChatHudDrag.release(this);
         if (button == CountdownIsland.Button.TOGGLE) countdown.togglePause();
         else countdown.disable();
         return true;

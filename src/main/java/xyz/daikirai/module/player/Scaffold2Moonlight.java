@@ -1081,7 +1081,10 @@ public final class Scaffold2Moonlight {
         float y = RenderUtils.scaledHeight / 2.0f + 15.0f;
         if (counterIndex() == 1) {
             String text = count + " Blocks";
-            mc.fontRendererObj.drawString(text, centerX - mc.fontRendererObj.getStringWidth(text) / 2.0f, y,
+            int textWidth = mc.fontRendererObj.getStringWidth(text);
+            float left = centerX - textWidth / 2.0F;
+            xyz.daikirai.gui.onyx.render.UI.drawHudLabelBackdrop(mc.fontRendererObj, text, left, y, 255);
+            mc.fontRendererObj.drawString(text, left, y,
                     count < 16 ? 0xFFFF5050 : (count < 32 ? 0xFFFFDC50 : 0xFFFFFFFF), true);
             return;
         }
@@ -1094,7 +1097,9 @@ public final class Scaffold2Moonlight {
         float width = 4.0f + 18.0f + pad + labelWidth + 3.0f + valueWidth + pad;
         float height = 26.0f;
         float x = centerX - width / 2.0f;
-        RenderUtils.roundedRect(x, y, x + width, y + height, 6.0f, 0x96000000);
+        if (!xyz.daikirai.gui.onyx.render.UI.drawSoftHudBackdrop(x, y, width, height, 6.0F, 0xFF15151D)) {
+            RenderUtils.roundedRect(x, y, x + width, y + height, 6.0f, 0x96000000);
+        }
         if (ItemUtils.isScaffoldBlock(stack)) {
             RenderUtils.drawItem(stack, x + 4.0f, y + 5.0f);
         }

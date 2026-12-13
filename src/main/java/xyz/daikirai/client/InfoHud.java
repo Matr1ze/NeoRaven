@@ -1,6 +1,7 @@
 package xyz.daikirai.client;
 
 import xyz.daikirai.gui.onyx.render.HudTransition;
+import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.gui.InfoHudEditor;
 import xyz.daikirai.module.SettingsModule;
 import xyz.daikirai.util.RenderUtils;
@@ -142,11 +143,13 @@ public final class InfoHud {
         float x2 = (float) x + w + 5.0f - 1.0f;
         float y1 = y - 5;
         float y2 = y + (n - 1) * 12 + mc.fontRendererObj.FONT_HEIGHT + 5;
-        boolean shadow = false;
+        boolean soft = UI.drawSoftHudBackdrop(x1, y1, x2 - x1 - 0.5F, y2 - y1 - 1.5F,
+                SettingsModule.background == SettingsModule.Background.Rect ? 0.0F : 6.0F, 0xFF15151D);
+        boolean shadow = !background;
         if (background) {
-            if (SettingsModule.background == SettingsModule.Background.Rect) {
+            if (!soft && SettingsModule.background == SettingsModule.Background.Rect) {
                 RenderUtils.rect(x1, y1, x2 - 0.5f, y2 - 1.5f, 0x7D000000);
-            } else {
+            } else if (!soft) {
                 if (x1 <= 0.0f) {
                     x1 = -3.0f;
                 }
@@ -156,8 +159,6 @@ public final class InfoHud {
                 RenderUtils.roundedRect(x1, y1, x2 - 0.5f, y2 - 1.5f, 8.0f, 0x7D000000);
             }
             scissor(x1, y1, x2 - 0.5f, y2 - 1.5f);
-        } else {
-            shadow = true;
         }
         for (int i = 0; i < n; ++i) {
             Line line = lastLines.get(i);

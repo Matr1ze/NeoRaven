@@ -3,6 +3,7 @@ package xyz.daikirai.music;
 import net.minecraft.client.gui.GuiScreen;
 import xyz.daikirai.client.Profiles;
 import xyz.daikirai.client.UiLanguage;
+import xyz.daikirai.module.render.LyricCardModule;
 import xyz.daikirai.module.render.MusicLyricsModule;
 import xyz.daikirai.module.render.WatermarkModule;
 import xyz.daikirai.gui.onyx.hud.Island;
@@ -1173,6 +1174,15 @@ public final class MusicScreen extends GuiScreen {
                     lyricsHud.isEnabled(), value -> {
                         if (value) lyricsHud.enable();
                         else lyricsHud.disable();
+                        Profiles.markModified();
+                    });
+        }
+        final LyricCardModule lyricCard = LyricCardModule.instance;
+        if (lyricCard != null) {
+            y = switchRow(current, "歌词卡片", "在屏幕顶部显示封面和全屏播放器的动态歌词。", y,
+                    lyricCard.isEnabled(), value -> {
+                        if (value) lyricCard.enable();
+                        else lyricCard.disable();
                         Profiles.markModified();
                     });
         }

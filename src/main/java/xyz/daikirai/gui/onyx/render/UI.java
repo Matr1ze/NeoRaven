@@ -1,6 +1,7 @@
 package xyz.daikirai.gui.onyx.render;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -9,6 +10,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.util.glu.GLU;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
@@ -99,6 +101,8 @@ public final class UI {
     private static Shader steppedShader;
     private static Shader frostShader;
     private static Shader hudFrostShader;
+    private static Shader hudBloomShader;
+    private static UI vanillaHud;
     private static Shader rainGlassShader;
     private static Shader liquidWaveShader;
     private static Shader imageShader;
@@ -296,6 +300,23 @@ public final class UI {
         GL11.glScissor(rect[0], rect[1], rect[2], rect[3]);
     }
 
+    /** Clips vanilla draws in the current model-view coordinates and preserves the caller's clip. */
+    public static void pushVanillaClip(float left, float top, float right, float bottom) {
+        int[] rect = windowRect(left, top, right, bottom);
+        GL11.glPushAttrib(GL11.GL_SCISSOR_BIT);
+        if (GL11.glIsEnabled(GL11.GL_SCISSOR_TEST)) {
+            VIEWPORT_BUFFER.clear();
+            GL11.glGetInteger(GL11.GL_SCISSOR_BOX, VIEWPORT_BUFFER);
+            rect = intersect(rect, new int[]{VIEWPORT_BUFFER.get(0), VIEWPORT_BUFFER.get(1),
+                    VIEWPORT_BUFFER.get(2), VIEWPORT_BUFFER.get(3)});
+        }
+        applyScissor(rect);
+    }
+
+    public static void popVanillaClip() {
+        GL11.glPopAttrib();
+    }
+
     private static int[] intersect(int[] a, int[] b) {
         int x = Math.max(a[0], b[0]);
         int y = Math.max(a[1], b[1]);
@@ -361,18 +382,14 @@ public final class UI {
                            boolean frosted, float coverage, float listHeight) {
         float left = rightAnchored ? anchor - width : anchor;
         SteppedBand band = new SteppedBand(previousWidth, nextWidth, radius, rightAnchored);
+        // Keep the joined contour when the HUD material changes.
+        if (frosted && rainBackdrop() != null && glass(rainGlassShader(), left, top, width, height,
+                0, 0, 0, 0, color, coverage, false, false, Blur.texture(), 0F, null, -1, band)) return;
+        if (frosted && softHudBackdrop(left, top, width, height, 0, 0, 0, 0, color, false, false, band)) return;
         if (frosted && Theme.frost() && Blur.ready()) {
-            Shader shader = rainBackdrop() == null ? null : rainGlassShader();
-            Dispersion dispersion = null;
-            if (shader == null || !shader.valid()) {
-                if (Theme.hudDispersion()) {
-                    shader = frostShader;
-                    dispersion = hudDispersionEffect(listHeight, false);
-                } else {
-                    shader = translucentHudShader();
-                    if (shader == null) shader = frostShader;
-                }
-            }
+            Dispersion dispersion = Theme.hudDispersion() ? hudDispersionEffect(listHeight, false) : null;
+            Shader shader = dispersion == null ? translucentHudShader() : null;
+            if (shader == null) shader = frostShader;
             if (glass(shader, left, top, width, height, 0, 0, 0, 0, color,
                     dispersion == null ? coverage : 0.76F, false, false,
                     Blur.texture(), 0.0F, dispersion, -1, band)) return;
@@ -659,6 +676,7 @@ public final class UI {
     /** Composites one HUD background, using the existing dispersion preference and flat fallback. */
     public void hudBackground(float x, float y, float w, float h, float radius, int surface,
                               boolean frosted, float coverage) {
+        if (softHudBackdrop(x, y, w, h, radius, surface)) return;
         if (frosted && hudRainGlass(x, y, w, h, radius, surface, coverage)) return;
         overlayBackground(x, y, w, h, radius, surface, frosted, coverage);
     }
@@ -684,11 +702,12 @@ public final class UI {
             return;
         }
 
-        boolean backdrop = frosted && Theme.frost() && Blur.ready();
-        RainGlassModule rain = backdrop ? rainBackdrop() : null;
+        int softTexture = HudBlur.texture();
+        boolean backdrop = softTexture > 0 || frosted && Theme.frost() && Blur.ready();
+        RainGlassModule rain = backdrop && softTexture == 0 ? rainBackdrop() : null;
         Minecraft mc = Minecraft.getMinecraft();
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        if (backdrop) GlStateManager.bindTexture(Blur.texture());
+        if (backdrop) GlStateManager.bindTexture(softTexture > 0 ? softTexture : Blur.texture());
         liquidWaveShader.use();
         int previousSharpBinding = rain == null ? 0 : bindRainBackdrop(liquidWaveShader, rain);
         liquidWaveShader.uniform1i("Sampler0", 0);
@@ -745,6 +764,8 @@ public final class UI {
     public boolean hudFrostCorners(float x, float y, float w, float h,
                                    float topLeft, float topRight, float bottomRight, float bottomLeft,
                                    int tint, float coverage, boolean joinTop, boolean joinBottom) {
+        if (softHudBackdrop(x, y, w, h, topLeft, topRight, bottomRight, bottomLeft,
+                tint, joinTop, joinBottom, null)) return true;
         if (!Theme.frost() || !Blur.ready()) return false;
         if (hudRainGlass(x, y, w, h, topLeft, topRight, bottomRight, bottomLeft,
                 tint, coverage, joinTop, joinBottom)) return true;
@@ -759,12 +780,69 @@ public final class UI {
 
     private static Shader translucentHudShader() {
         if (!Theme.translucentHudBlur() || Theme.liquidGlass() || !Blur.ready()) return null;
+        return hudFrostShader();
+    }
+
+    private static Shader hudFrostShader() {
         if (hudFrostShader == null) hudFrostShader = Shader.load("onyx_hud_frost", "onyx_frost");
         return hudFrostShader.valid() ? hudFrostShader : null;
     }
 
+    public boolean softHudBackdrop(float x, float y, float w, float h, float radius, int tint) {
+        return softHudBackdrop(x, y, w, h, radius, radius, radius, radius, tint, false, false, null);
+    }
+
+    private boolean softHudBackdrop(float x, float y, float w, float h,
+                                    float topLeft, float topRight, float bottomRight, float bottomLeft,
+                                    int tint, boolean joinTop, boolean joinBottom, SteppedBand band) {
+        int texture = HudBlur.texture();
+        if (texture <= 0) return false;
+        if (HudBlur.layered() && hudBloomShader == null) {
+            hudBloomShader = Shader.load("onyx_hud_bloom", "onyx_frost");
+        }
+        Shader shader = HudBlur.layered() && hudBloomShader.valid() ? hudBloomShader : hudFrostShader();
+        return shader != null && glass(shader, x, y, w, h, topLeft, topRight, bottomRight, bottomLeft,
+                tint, 0.64F, joinTop, joinBottom, texture, 0.0F, null, -1, band);
+    }
+
+    /** Paints within vanilla's current transform without resetting chat or HUD render state. */
+    public static boolean drawSoftHudBackdrop(float x, float y, float w, float h, float radius, int tint) {
+        if (HudBlur.texture() <= 0 || w <= 0 || h <= 0) return false;
+        if (vanillaHud == null) vanillaHud = new UI();
+        vanillaHud.pixel = 1.0F / new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
+        int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        boolean texturing = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        try {
+            GL11.glEnable(GL11.GL_BLEND);
+            OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthMask(false);
+            return vanillaHud.softHudBackdrop(x, y, w, h, radius, tint);
+        } finally {
+            if (texturing) GlStateManager.enableTexture2D();
+            else GlStateManager.disableTexture2D();
+            GlStateManager.bindTexture(binding);
+            GL11.glPopAttrib();
+            GlStateManager.resetColor();
+            GlStateManager.setActiveTexture(unit);
+            OpenGlHelper.glUseProgram(program);
+        }
+    }
+
+    public static void drawHudLabelBackdrop(FontRenderer font, String text, float x, float y, int alpha) {
+        if (HudBlur.texture() <= 0 || text == null || text.isEmpty()) return;
+        drawSoftHudBackdrop(x - 3.0F, y - 2.0F, font.getStringWidth(text) + 6.0F,
+                font.FONT_HEIGHT + 4.0F, 4.0F, alpha << 24 | 0x15151D);
+    }
+
     /** Paints the shared HUD material using the card's own surface tone for text contrast. */
     public boolean hudDispersion(float x, float y, float w, float h, float radius, int surface) {
+        if (softHudBackdrop(x, y, w, h, radius, surface)) return true;
         if (Theme.hudDispersion() && hudRainGlass(x, y, w, h, radius, surface, .76F)) return true;
         return Blur.ready() && hudDispersion(x, y, w, h, radius, surface, Blur.texture(), 0.0F);
     }
@@ -776,6 +854,17 @@ public final class UI {
     private boolean hudRainGlass(float x, float y, float w, float h,
                                  float topLeft, float topRight, float bottomRight, float bottomLeft,
                                  int tint, float coverage, boolean joinTop, boolean joinBottom) {
+        if (softHudBackdrop(x, y, w, h, topLeft, topRight, bottomRight, bottomLeft,
+                tint, joinTop, joinBottom, null)) return true;
+        return rainLayer(x, y, w, h, topLeft, topRight, bottomRight, bottomLeft, tint, coverage, joinTop, joinBottom);
+    }
+
+    public boolean rainLayer(float x, float y, float w, float h, float radius, int tint, float coverage) {
+        return rainLayer(x, y, w, h, radius, radius, radius, radius, tint, coverage, false, false);
+    }
+
+    private boolean rainLayer(float x, float y, float w, float h, float topLeft, float topRight,
+                              float bottomRight, float bottomLeft, int tint, float coverage, boolean joinTop, boolean joinBottom) {
         if (rainBackdrop() == null) return false;
         return glass(rainGlassShader(), x, y, w, h, topLeft, topRight, bottomRight, bottomLeft,
                 tint, coverage, joinTop, joinBottom, Blur.texture(), 0F, null, -1);
@@ -890,12 +979,26 @@ public final class UI {
         float bottomExtension = joinedEdgeExtension(joinBottom);
 
         RainGlassModule rain = shader == rainGlassShader ? rainBackdrop() : null;
+        boolean layered = shader == hudBloomShader;
 
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
         GlStateManager.bindTexture(texture);
         GlStateManager.enableTexture2D();
         shader.use();
         int previousSharpBinding = rain == null ? 0 : bindRainBackdrop(shader, rain);
+        int previousBloom = -1;
+        if (layered) {
+            int bloom = HudBlur.bloomTexture();
+            if (bloom > 0) {
+                GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+                previousBloom = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                GlStateManager.bindTexture(bloom);
+                GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            }
+            shader.uniform1i("uBloomMap", bloom > 0 ? 1 : 0);
+            shader.uniform1f("uBloom", bloom > 0 ? Theme.hudBloomStrength() : 0F);
+            shader.uniform1f("uShadow", Theme.hudShadowStrength());
+        }
         shader.uniform1i("Sampler0", 0);
         shader.uniform2f("uHalfExtents", w / 2.0F, (h + topExtension + bottomExtension) / 2.0F);
         shader.uniform4f("uCornerRadii", tl, tr, br, bl);
@@ -917,6 +1020,10 @@ public final class UI {
         float centerX = x + w / 2.0F;
         float centerY = y + (h + bottomExtension - topExtension) / 2.0F;
         float halo = dispersion == null ? 0.0F : DISPERSION_HALO * (float) Math.sqrt(dispersion.strength);
+        if (layered) {
+            // Keep joined list rows in their own scanlines and give outside edges room to fade.
+            halo = Math.min(20F, Math.max(8F, h * 0.72F));
+        }
         float left = x - halo;
         float right = x + w + halo;
         float top = joinTop ? y : y - halo;
@@ -971,6 +1078,11 @@ public final class UI {
 
         Shader.unbind();
         if (rain != null) restoreSharpBinding(previousSharpBinding);
+        if (previousBloom >= 0) {
+            GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+            GlStateManager.bindTexture(previousBloom);
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        }
         GlStateManager.disableTexture2D();
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.resetColor();

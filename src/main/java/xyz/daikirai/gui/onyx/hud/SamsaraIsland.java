@@ -5,12 +5,10 @@ import xyz.daikirai.module.other.CountdownModule;
 import xyz.daikirai.client.UiLanguage;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.BlockPos;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.client.Hypixel;
 import xyz.daikirai.client.RenderDispatcher;
 import xyz.daikirai.gui.onyx.Text;
@@ -164,9 +162,6 @@ public final class SamsaraIsland {
     private float y;
     private float w;
     private float h;
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     // ------------------------------------------------------------------ //
     // Sources
@@ -505,7 +500,8 @@ public final class SamsaraIsland {
 
         Minecraft mc = Minecraft.getMinecraft();
         if (!preview && !countdownPress) {
-            handleDrag(module, mc);
+            ChatHudDrag.update(this, new ScaledResolution(mc), x, y, w, h,
+                    (left, top) -> dragTo(module, left, top));
         }
         float slide = (1.0F - fade) * 4.0F;
         CountdownIsland.Button hover = CountdownIsland.Button.NONE;
@@ -523,7 +519,7 @@ public final class SamsaraIsland {
             ui.alphaPush(fade);
             ui.translate(x, y + slide);
             ui.scale(renderScale, 0.0F, 0.0F);
-            drawShadow(designWidth, designHeight, designRadius);
+            if (!xyz.daikirai.gui.onyx.render.HudBlur.layered()) drawShadow(designWidth, designHeight, designRadius);
             if (countdown != null) {
                 ui.hudBackground(0, 0, designWidth, designHeight, designRadius,
                         Theme.scheme().surfaceContainerHigh, module.frosted(), FROST_COVERAGE);
@@ -787,7 +783,7 @@ public final class SamsaraIsland {
         designWidth = 60.0F;
         designHeight = IDLE_HEIGHT;
         designRadius = IDLE_HEIGHT / 2.0F;
-        dragging = false;
+        ChatHudDrag.release(this);
         lastFrame = 0L;
     }
 
@@ -804,23 +800,6 @@ public final class SamsaraIsland {
     // Dragging (chat open) and the position editor
     // ------------------------------------------------------------------ //
 
-    private void handleDrag(WatermarkModule module, Minecraft mc) {
-        if (!(mc.currentScreen instanceof GuiChat) || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        ScaledResolution resolution = new ScaledResolution(mc);
-        float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float mouseY = resolution.getScaledHeight()
-                - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     /** Moves the island so its top-left corner sits at the requested GUI coordinates. */
     public void dragTo(WatermarkModule module, float desiredX, float desiredY) {

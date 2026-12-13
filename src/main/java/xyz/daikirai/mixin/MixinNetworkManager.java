@@ -8,6 +8,7 @@ import xyz.daikirai.via.ViaCompatibility;
 import net.minecraft.network.INetHandler;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
+import org.apache.logging.log4j.LogManager;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,6 +22,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MixinNetworkManager {
     @Shadow private Channel channel;
     @Shadow @Final private EnumPacketDirection direction;
+
+    @Inject(method = "exceptionCaught", at = @At("HEAD"))
+    private void onyx$logClientPacketFailure(ChannelHandlerContext context, Throwable error, CallbackInfo ci) {
+        if (direction == EnumPacketDirection.CLIENTBOUND
+                && ((NetworkManager) (Object) this).getNetHandler() instanceof net.minecraft.client.network.NetHandlerPlayClient
+                && !(error instanceof io.netty.handler.timeout.TimeoutException)
+                && !(error instanceof java.io.IOException)) {
+            LogManager.getLogger("NeoRaven").warn("Play connection failed while processing network traffic", error);
+        }
+    }
+
+    @Inject(method = "checkDisconnected", at = @At("HEAD"), cancellable = true)
+    private void onyx$waitForVictoryMusic(CallbackInfo ci) {
+        if (direction == EnumPacketDirection.CLIENTBOUND
+                && xyz.daikirai.render.victory.VictoryPlayback.deferKick((NetworkManager) (Object) this)) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "channelActive", at = @At("RETURN"))
     private void onyx$attachVia(ChannelHandlerContext context, CallbackInfo ci) {

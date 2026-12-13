@@ -1,9 +1,7 @@
 package xyz.daikirai.module.render;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -13,14 +11,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.INetHandler;
 import net.minecraft.network.Packet;
-import net.minecraft.network.play.INetHandlerPlayClient;
-import net.minecraft.network.play.server.S00PacketKeepAlive;
+import net.minecraft.network.play.server.S01PacketJoinGame;
 import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
-import net.minecraft.network.play.server.S40PacketDisconnect;
-import net.minecraft.network.play.server.S46PacketSetCompressionLevel;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.ChunkCoordIntPair;
@@ -30,30 +24,27 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-import xyz.daikirai.hook.Hooks;
 import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.render.WarpRenderer;
 
 /**
  * Teleport transition triggered by a world change (S01/S07) or a far server-forced move (S08).
  *
- * <p>The teleport itself is never delayed: packets are held for about one tick, then replayed. During
- * the inward sweep every render frame is drawn from the departure point: the real player is pinned
+ * <p>Packets stay in the normal play handler's order. During the inward sweep every render frame
+ * is drawn from the departure point: the real player is pinned
  * there for the frame only (and, after a world switch, the departure world is swapped in for the frame),
  * then everything is put back. No camera entity is created and the render view entity never changes.
  * After black, the new world is revealed from the player's feet outward.</p>
  */
 public final class WarpTransitionModule extends VisualModule {
-    private static final int IDLE = 0, CAPTURE = 1, SWEEP = 2, BLACK = 3, REVEAL = 4;
+    private static final int IDLE = 0, SWEEP = 1, BLACK = 2, REVEAL = 3;
 
     /** Minimum displacement (blocks) for an S08 to count as a teleport, not a rubber-band. */
     private static final double TELEPORT_THRESHOLD = 8.0;
-    /** Same-world warps: longest time to stay black waiting for the position. Cross-world waits for the new world. */
+    /** Longest time to stay black if a server never sends a usable arrival. */
     private static final double BLACK_TIMEOUT = 3.0;
     /** Quiet period after a transition during which nothing can trigger a new one. */
     private static final double COOLDOWN = 2.0;
-    /** Longest packets wait for a world frame to capture before they are released without one. */
-    private static final double CAPTURE_LIMIT = 0.25;
     /** Black is always shown at least this long between the sweep and the reveal. */
     private static final double MIN_BLACK = 0.3;
     /** Width of the glowing wave front in blocks, as in onyx_warp.fsh. */
@@ -83,18 +74,16 @@ public final class WarpTransitionModule extends VisualModule {
     private static final WeakReference<Object> NONE = new WeakReference<Object>(null);
 
     private final WarpRenderer renderer = new WarpRenderer();
-    private volatile int phase = IDLE;
-    private volatile long phaseStart;
-    private long blackStart;
-    private volatile long idleSince = System.nanoTime() - 10_000_000_000L;
-    private volatile boolean releasePending;
+    private int phase = IDLE;
+    private long phaseStart;
+    private long idleSince = System.nanoTime() - 10_000_000_000L;
     /** Weak, so a departed world is never kept alive by the transition. */
-    private volatile WeakReference<Object> fromWorld = NONE, fromPlayer = NONE;
+    private WeakReference<Object> fromWorld = NONE, fromPlayer = NONE;
     /** Distance of the farthest loaded terrain around the departure point: where the sweep starts. */
-    private volatile float sweepFar;
+    private float sweepFar;
     /** Same-world warp: the sweep renders the live old world from the departure point. */
-    private volatile boolean liveSweep;
-    private volatile long pearlTime, quietUntil;
+    private boolean liveSweep;
+    private long pearlTime, quietUntil;
     private int pearlCount = -1;
 
     /**
@@ -102,12 +91,12 @@ public final class WarpTransitionModule extends VisualModule {
      * compiled meshes) while the client moves on to the new world. Strong references only between the
      * trigger and the end of the sweep.
      */
-    private volatile boolean fakeSweep;
-    private volatile WorldClient fakeWorld;
-    private volatile EntityPlayerSP fakePlayer;
+    private boolean fakeSweep;
+    private WorldClient fakeWorld;
+    private EntityPlayerSP fakePlayer;
 
     /** Direction the departure view looks along. Only mouse movement turns it; a server-set rotation never does. */
-    private volatile float camYaw, camPitch;
+    private float camYaw, camPitch;
 
     /** Farthest loaded terrain around the departure point (horizontal, blocks), from chunk data only. */
     private double terrainReach() {
@@ -128,7 +117,7 @@ public final class WarpTransitionModule extends VisualModule {
         return best;
     }
     /** The renderer is held on the departure world: Minecraft.loadWorld must not rebind it. */
-    private volatile boolean keeping;
+    private boolean keeping;
     /** Chunk columns of the departure world already released (fully black). */
     private final Set<Long> released = new HashSet<Long>();
 
@@ -143,16 +132,9 @@ public final class WarpTransitionModule extends VisualModule {
     private EntityPlayerSP hiddenOld;
     private boolean hiddenOldWasInvisible;
 
-    private static volatile WarpTransitionModule instance;
-
-    /** Packets held between the trigger and the start of the sweep (about one tick). Guarded by lock. */
-    private final Object lock = new Object();
-    @SuppressWarnings("rawtypes")
-    private final List<Packet> held = new ArrayList<Packet>();
-    private boolean holding;
-    private INetHandler heldHandler;
-    private volatile boolean hasDest;
-    private volatile double destX, destY, destZ;
+    private static WarpTransitionModule instance;
+    private boolean hasDest;
+    private double destX, destY, destZ;
 
     public WarpTransitionModule(int key) {
         super("Warp Transition", key);
@@ -162,208 +144,115 @@ public final class WarpTransitionModule extends VisualModule {
     /** Minecraft.loadWorld keeps the renderer on the departure world while this is true. */
     public static boolean keepsRenderer() {
         WarpTransitionModule m = instance;
-        return m != null && m.keeping;
+        return m != null && m.isEnabled() && m.keeping;
     }
 
     /** Called at the head of Minecraft.loadWorld (client thread), before the renderer is rebound. */
     public static void beforeLoadWorld(WorldClient next) {
         WarpTransitionModule m = instance;
-        if (m == null || next == null) return;
+        if (m == null) return;
+        if (next == null) {
+            if (m.keeping) m.endFake(null);
+            if (m.phase != IDLE) m.finish();
+            m.pearlTime = m.quietUntil = 0;
+            m.pearlCount = -1;
+            return;
+        }
         // A fresh world always starts with a spawn correction, never with a warp. Re-arm the cooldown
         // too: idleSince is seeded ten seconds in the past so that the very first join has no guard.
         m.joinGraceUntil = System.nanoTime() + (long) (JOIN_GRACE * 1e9);
         m.hasPosition = false;
+        m.posLookSeen = false;
         m.idleSince = System.nanoTime();
-        m.onWorldSwitch(next);
     }
 
     /** Until this passes, an S08 can only be the join spawn correction. */
-    private volatile long joinGraceUntil;
+    private long joinGraceUntil;
     /** Whether a position has been applied since the current world was loaded. */
-    private volatile boolean hasPosition;
-
-    private boolean earlySwitchReported;
-
-    /**
-     * Keeps the departure world at the moment the client leaves it, so its compiled chunk meshes stay.
-     * A second switch (servers that bounce through another dimension) keeps the first.
-     */
-    private void onWorldSwitch(WorldClient next) {
-        int p = phase;
-        if (!fakeSweep || (p != CAPTURE && p != SWEEP) || keeping) return;
-        WorldClient old = mc.theWorld;
-        if (old == null || old == next || mc.thePlayer == null) return;
-        fakeWorld = old;
-        fakePlayer = mc.thePlayer;
-        keeping = true; // the loadWorld redirect now leaves the renderer on the departure world
-        if (p == CAPTURE && !earlySwitchReported) {
-            earlySwitchReported = true;
-            System.out.println("[NeoRaven] Warp Transition: world switched before the held packets were replayed");
-        }
-    }
+    private boolean hasPosition;
 
     /** The transition covers the screen, so the terrain loading screen is not drawn. */
     public static boolean hidesLoadingScreen() {
         WarpTransitionModule m = instance;
-        if (m == null) return false;
-        int p = m.phase;
-        return p == CAPTURE || p == SWEEP || p == BLACK;
+        return m != null && m.isEnabled() && (m.phase == SWEEP || m.phase == BLACK);
     }
 
     @Override public void onEnable() {
         renderer.reset();
-        synchronized (lock) {
-            held.clear();
-            holding = false;
-            heldHandler = null;
-        }
-        releasePending = false;
         phase = IDLE;
     }
 
     @Override public void onDisable() {
-        phase = IDLE;
-        releasePending = false;
-        release(); // never leave packets stuck
-        fromWorld = NONE;
-        fromPlayer = NONE;
-        endFake();
-        liveSweep = false;
+        endFake(mc.theWorld);
+        finish();
         renderer.dispose();
     }
 
-    /** Packets that must never wait: they keep the connection itself alive and consistent. */
-    @SuppressWarnings("rawtypes")
-    private static boolean passThrough(Packet packet) {
-        return packet instanceof S00PacketKeepAlive
-                || packet instanceof S40PacketDisconnect
-                || packet instanceof S46PacketSetCompressionLevel;
+    /** Observes only the packets being applied by NetHandlerPlayClient, on the client thread. */
+    public static void beforePlayPacket(Packet<?> packet) {
+        WarpTransitionModule m = instance;
+        if (m != null) m.observe(packet);
     }
 
-    @Override
-    @SuppressWarnings("rawtypes")
-    public boolean onReceivePacket(Packet packet, INetHandler handler) {
-        // Only the client's own play connection; the integrated server shares this hook.
-        if (!(handler instanceof INetHandlerPlayClient)) return true;
-        synchronized (lock) {
-            if (holding) {
-                if (handler != heldHandler) {
-                    held.clear();
-                    holding = false;
-                    heldHandler = null;
-                    releasePending = false;
-                    phase = IDLE;
-                    return true;
-                }
-                if (passThrough(packet)) return true;
-                held.add(packet);
-                return false;
-            }
-            // The new position has been applied (replayed or live) during a transition.
-            if (phase != IDLE && packet instanceof S08PacketPlayerPosLook) {
-                posLookSeen = true;
-                hasPosition = true; // counts as the arrival position: the next S08 may be a real warp
-            }
-            if (phase != IDLE || mc.thePlayer == null || mc.theWorld == null) return true;
-            if ((System.nanoTime() - idleSince) * 1e-9 < COOLDOWN) return true;
+    private void observe(Packet<?> packet) {
+        long now = System.nanoTime();
+        boolean spawnCorrection = false;
+        if (packet instanceof S08PacketPlayerPosLook) {
+            if (phase != IDLE) posLookSeen = true;
+            spawnCorrection = !hasPosition || now < joinGraceUntil;
+            hasPosition = true;
+        } else if (packet instanceof S07PacketRespawn) {
+            hasPosition = false;
+        }
+        if (!isEnabled() || phase != IDLE || mc.thePlayer == null || mc.theWorld == null
+                || mc.currentScreen instanceof GuiDownloadTerrain
+                || (now - idleSince) * 1e-9 < COOLDOWN || now < quietUntil) return;
 
-            if (System.nanoTime() < quietUntil) return true;
-            String reason = null;
-            if (packet instanceof net.minecraft.network.play.server.S01PacketJoinGame) {
-                // BungeeCord server switch (Hypixel /hub): JoinGame while already in a world.
-                hasDest = false;
-                reason = "S01 join game (server switch)";
-            } else if (packet instanceof S07PacketRespawn) {
-                if (mc.thePlayer.getHealth() <= 0.0F || mc.thePlayer.isDead || mc.currentScreen instanceof GuiGameOver) {
-                    quietUntil = System.nanoTime() + (long) (RESPAWN_QUIET * 1e9);
-                    return true; // death respawn, not a teleport
-                }
-                // Only a dimension change builds a new WorldClient; a same-dimension S07 stays in this
-                // one (handleRespawn compares the ids and otherwise just calls setDimensionAndSpawnPlayer).
-                // Treating that as a cross-world switch made the departure "world" this very world, and
-                // the sweep then unloaded the columns the player was still standing in.
-                if (((S07PacketRespawn) packet).getDimensionID() == mc.thePlayer.dimension) return true;
-                hasDest = false;
-                reason = "S07 respawn";
-            } else if (packet instanceof S08PacketPlayerPosLook) {
-                S08PacketPlayerPosLook p = (S08PacketPlayerPosLook) packet;
-                // The first position after a world load is the join spawn correction: handleJoinGame
-                // places the player at a default spot and this packet moves it to the real one, which
-                // reads as a several-hundred-block teleport. Nothing here may start a transition.
-                if (!hasPosition || System.nanoTime() < joinGraceUntil) {
-                    hasPosition = true;
-                    return true;
-                }
-                Set<S08PacketPlayerPosLook.EnumFlags> flags = p.func_179834_f();
-                double x = p.getX() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.X) ? mc.thePlayer.posX : 0.0);
-                double y = p.getY() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.Y) ? mc.thePlayer.posY : 0.0);
-                double z = p.getZ() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.Z) ? mc.thePlayer.posZ : 0.0);
-                double dx = x - mc.thePlayer.posX;
-                double dy = y - mc.thePlayer.posY;
-                double dz = z - mc.thePlayer.posZ;
-                double dist2 = dx * dx + dy * dy + dz * dz;
-                if (dist2 > TELEPORT_THRESHOLD * TELEPORT_THRESHOLD) {
-                    if (pearlTime != 0L && (System.nanoTime() - pearlTime) * 1e-9 < PEARL_WINDOW) {
-                        pearlTime = 0L;
-                        return true; // ender pearl landing
-                    }
-                    hasDest = true;
-                    destX = x; destY = y; destZ = z;
-                    reason = String.format("S08 %.1f blocks", Math.sqrt(dist2));
-                }
+        if (packet instanceof S01PacketJoinGame) {
+            startTransition(true, "S01 join game (server switch)");
+        } else if (packet instanceof S07PacketRespawn) {
+            if (mc.thePlayer.getHealth() <= 0.0F || mc.thePlayer.isDead || mc.currentScreen instanceof GuiGameOver) {
+                quietUntil = now + (long) (RESPAWN_QUIET * 1e9);
+            } else if (((S07PacketRespawn) packet).getDimensionID() != mc.thePlayer.dimension) {
+                startTransition(true, "S07 respawn");
             }
-            if (reason == null) return true;
-            System.out.println("[NeoRaven] Warp Transition triggered by " + reason);
-
-            holding = true;
-            heldHandler = handler;
-            held.add(packet);
-            fromWorld  = new WeakReference<Object>(mc.theWorld);
-            fromPlayer = new WeakReference<Object>(mc.thePlayer);
-            centerX = mc.thePlayer.posX;
-            centerY = mc.thePlayer.posY;
-            centerZ = mc.thePlayer.posZ;
-            camYaw = mc.thePlayer.rotationYaw;
-            camPitch = mc.thePlayer.rotationPitch;
-            mode = 1;
-            sweepFar = 0.0F;
-            posLookSeen = false;
-            boolean crossWorld = packet instanceof S07PacketRespawn
-                    || packet instanceof net.minecraft.network.play.server.S01PacketJoinGame;
-            // S07 here always changes dimension (the same-dimension case returned above), so the
-            // departure world really is a different WorldClient.
-            liveSweep = !crossWorld;
-            fakeSweep = crossWorld;
-            if (fakeSweep) {
-                fakeWorld  = mc.theWorld;
-                fakePlayer = mc.thePlayer;
+        } else if (packet instanceof S08PacketPlayerPosLook && !spawnCorrection) {
+            S08PacketPlayerPosLook position = (S08PacketPlayerPosLook) packet;
+            Set<S08PacketPlayerPosLook.EnumFlags> flags = position.func_179834_f();
+            double x = position.getX() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.X) ? mc.thePlayer.posX : 0.0);
+            double y = position.getY() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.Y) ? mc.thePlayer.posY : 0.0);
+            double z = position.getZ() + (flags.contains(S08PacketPlayerPosLook.EnumFlags.Z) ? mc.thePlayer.posZ : 0.0);
+            double dist2 = mc.thePlayer.getDistanceSq(x, y, z);
+            if (dist2 <= TELEPORT_THRESHOLD * TELEPORT_THRESHOLD) return;
+            if (pearlTime != 0L && (now - pearlTime) * 1e-9 < PEARL_WINDOW) {
+                pearlTime = 0L;
+                return;
             }
-            phaseStart = System.nanoTime();
-            phase = CAPTURE;
-            return false;
+            destX = x;
+            destY = y;
+            destZ = z;
+            startTransition(false, String.format("S08 %.1f blocks", Math.sqrt(dist2)));
         }
     }
 
-    /** Replays every held packet in arrival order through the normal receive path. */
-    @SuppressWarnings("rawtypes")
-    private void release() {
-        List<Packet> packets;
-        INetHandler handler;
-        synchronized (lock) {
-            holding = false;
-            packets = new ArrayList<Packet>(held);
-            held.clear();
-            handler = heldHandler;
-            heldHandler = null;
+    private void startTransition(boolean crossWorld, String reason) {
+        System.out.println("[NeoRaven] Warp Transition triggered by " + reason);
+        hasDest = !crossWorld;
+        posLookSeen = false;
+        fromWorld = new WeakReference<Object>(mc.theWorld);
+        fromPlayer = new WeakReference<Object>(mc.thePlayer);
+        center();
+        camYaw = mc.thePlayer.rotationYaw;
+        camPitch = mc.thePlayer.rotationPitch;
+        sweepFar = 0.0F;
+        liveSweep = !crossWorld;
+        fakeSweep = crossWorld;
+        if (crossWorld) {
+            fakeWorld = mc.theWorld;
+            fakePlayer = mc.thePlayer;
+            startFake();
         }
-        for (Packet packet : packets) {
-            try {
-                Hooks.onReceive(packet, handler);
-            } catch (RuntimeException error) {
-                System.err.println("[NeoRaven] Warp Transition replay failed for "
-                        + packet.getClass().getSimpleName() + ": " + error);
-            }
-        }
+        enter(SWEEP);
     }
 
     private static float smooth(double a, double b, double x) {
@@ -383,7 +272,6 @@ public final class WarpTransitionModule extends VisualModule {
         fromWorld = NONE;
         fromPlayer = NONE;
         liveSweep = false;
-        renderer.releaseFrozen();
     }
 
     private double elapsed() {
@@ -402,7 +290,7 @@ public final class WarpTransitionModule extends VisualModule {
     }
 
     /** Set once an S08 has been applied during the current transition. */
-    private volatile boolean posLookSeen;
+    private boolean posLookSeen;
 
     /** The chunk under the player has arrived, so the reveal has terrain to show. */
     private boolean terrainReady() {
@@ -430,26 +318,10 @@ public final class WarpTransitionModule extends VisualModule {
     public void world(RenderWorldLastEvent event) {
         if (mc.theWorld == null || mc.thePlayer == null) return;
         int current = phase;
-        if (current == CAPTURE) {
-            if (liveSweep || fakeSweep) return; // set up on the next client tick
-            boolean captured = renderer.capture(this);
-            double measured = captured ? renderer.farthest() : 0.0;
-            sweepFar = (float) Math.max(16.0, Math.min(reach(), measured > 0.0 ? measured + 3.0 : reach()));
-            far = sweepFar;
-            radius = far;
-            sceneMix = 1.0F;
-            fade = 0.0F;
-            mode = 1;
-            enter(SWEEP);
-            releasePending = true; // the teleport is applied on the next tick
+        if (current == SWEEP) {
+            if (swapped) sweepPinned();
             return;
         }
-        if (current == SWEEP && (liveSweep || fakeSweep)) {
-            if (swapped) sweepPinned();
-            return; // a frame not drawn from the departure point gets no sweep (black covers it in overlay)
-        }
-        // Captured-frame fallback and black: drawn over the finished frame in overlay().
-        if (current == SWEEP || current == BLACK) return;
         if (current != REVEAL) return;
         double t = elapsed();
         double expand = Math.max(0.2, expandTime.getInput());
@@ -466,86 +338,40 @@ public final class WarpTransitionModule extends VisualModule {
             finish();
             return;
         }
-        renderer.render(this, false);
+        renderer.render(this);
     }
 
-    /** Replays held packets on the client thread, outside any rendering. */
+    /** Ends stale transitions when the connection or the departure view disappears. */
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         trackPearls();
-        // Never leave the renderer on the departure world once the sweep is over or the connection is gone.
-        // Only once the renderer is actually held: the Netty thread sets fakeWorld a moment before
-        // the phase leaves IDLE, and clearing it in that gap used to cancel every cross-world sweep.
-        if (keeping && !swapped
-                && (phase == IDLE || phase == REVEAL || mc.getNetHandler() == null)) {
-            boolean lost = mc.getNetHandler() == null;
-            endFake();
-            if (lost && phase != IDLE) finish();
-        }
-        // Disconnected mid-transition: never leave a black screen over the menus.
-        if (phase != IDLE && !keeping && mc.getNetHandler() == null) {
-            System.out.println("[NeoRaven] Warp Transition: connection lost, transition ended");
+        if (phase == IDLE) return;
+        if (mc.getNetHandler() == null) {
+            endFake(mc.theWorld);
             finish();
+            return;
         }
-        if (phase == CAPTURE && fakeSweep) {
-            startFake();
-            releasePending = true; // the client moves on at once, the renderer stays on the old world
-        }
-        // A same-world sweep whose world went away (an unexpected dimension change): straight to black.
-        if (phase == SWEEP && liveSweep && (mc.theWorld == null || mc.theWorld != fromWorld.get())) {
-            blackStart = System.nanoTime();
+        if (phase == SWEEP && (liveSweep && mc.theWorld != fromWorld.get()
+                || elapsed() >= Math.max(0.2, sweepTime.getInput()) + 0.1)) {
+            // The world render may not run while the game is minimized or the camera is switched.
+            endFake(mc.theWorld);
             enter(BLACK);
-        }
-        if (phase == CAPTURE && liveSweep) {
-            startLive();
-            releasePending = true; // the teleport is applied right away; frames are still drawn from the old spot
-        }
-        if (phase == CAPTURE && elapsed() > CAPTURE_LIMIT) {
-            System.out.println("[NeoRaven] Warp Transition: no frame captured, skipping the sweep");
-            blackStart = System.nanoTime();
-            enter(BLACK);
-            releasePending = true;
-        }
-        if (releasePending) {
-            releasePending = false;
-            release();
         }
     }
 
-    /** Sweep fallback and black are drawn over the finished frame, so GUIs and the hand stay hidden. */
+    /** Draws black over the finished frame until the new world can be revealed. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void overlay(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        int current = phase;
-        if (current != SWEEP && current != BLACK) return;
-        if (current == SWEEP && (liveSweep || fakeSweep)) return; // drawn in the world pass instead
-        far  = sweepFar > 0.0F ? sweepFar : (float) reach();
-        mode = 1;
-        boolean revealNext = false;
-        if (current == SWEEP) {
-            double t = elapsed();
-            double sweep = Math.max(0.2, sweepTime.getInput());
-            radius   = (float) (far * (1.0 - Math.min(1.0, t / sweep)));
-            sceneMix = 1.0F;
-            fade     = smooth(sweep * 0.92, sweep, t);
-            if (t >= sweep) {
-                radius = 0.0F;
-                fade   = 1.0F;
-                blackStart = System.nanoTime();
-                enter(BLACK);
-            }
-        } else {
-            radius   = 0.0F;
-            sceneMix = 0.0F;
-            fade     = 1.0F;
-            double blackT = (System.nanoTime() - blackStart) * 1e-9;
-            // Cross-world stays black for as long as the new world is still loading in the background.
-            revealNext = !releasePending && blackT >= MIN_BLACK
-                    && (arrived() || (hasDest && blackT > BLACK_TIMEOUT));
+        if (phase != BLACK) return;
+        double time = elapsed();
+        if (time >= BLACK_TIMEOUT && !arrived()) {
+            finish();
+            return;
         }
-        renderer.render(this, true);
-        if (revealNext) {
+        renderer.black();
+        if (time >= MIN_BLACK && arrived()) {
             center();
             mode = 0;
             radius = 0.0F;
@@ -555,34 +381,9 @@ public final class WarpTransitionModule extends VisualModule {
         }
     }
 
-    /** Same-world warp: nothing to create; frames are drawn from the departure point until black. */
-    private void startLive() {
-        if (mc.thePlayer == null || mc.theWorld == null) {
-            liveSweep = false;
-            blackStart = System.nanoTime();
-            enter(BLACK);
-            return;
-        }
-        renderer.releaseFrozen();
-        sweepFar = 0.0F;
-        enter(SWEEP);
-    }
-
     /** Cross-world: keep the departure world; the renderer stays on it during the sweep. */
     private void startFake() {
         WorldClient w = fakeWorld;
-        EntityPlayerSP p = fakePlayer;
-        // The world may already have switched: onWorldSwitch then kept the departure world and renderer.
-        if (w == null || p == null || (mc.theWorld != w && !keeping)) {
-            System.out.println("[NeoRaven] Warp Transition: departure world skipped (world=" + (w != null)
-                    + ", player=" + (p != null) + ", sameWorld=" + (mc.theWorld == w) + ", kept=" + keeping + ")");
-            fakeWorld = null;
-            fakePlayer = null;
-            fakeSweep = false;
-            blackStart = System.nanoTime();
-            enter(BLACK);
-            return;
-        }
         // The departure world is never ticked: pin every entity where it stands so interpolation cannot jitter.
         for (Entity e : w.loadedEntityList) {
             e.prevPosX = e.lastTickPosX = e.posX;
@@ -600,8 +401,6 @@ public final class WarpTransitionModule extends VisualModule {
         }
         released.clear();
         keeping = true;
-        sweepFar = 0.0F;
-        enter(SWEEP);
         System.out.println("[NeoRaven] Warp Transition: departure world kept with "
                 + w.getChunkProvider().getLoadedChunkCount() + " chunks");
     }
@@ -623,10 +422,9 @@ public final class WarpTransitionModule extends VisualModule {
         if (t >= sweep) {
             radius = 0.0F;
             fade   = 1.0F;
-            blackStart = System.nanoTime();
             enter(BLACK); // the real state is put back at the end of this frame
         }
-        renderer.render(this, false);
+        renderer.render(this);
     }
 
     /**
@@ -663,7 +461,7 @@ public final class WarpTransitionModule extends VisualModule {
     }
 
     /** Hands the renderer to the real world and lets the departure world go. Never call while swapped. */
-    private void endFake() {
+    private void endFake(WorldClient world) {
         boolean wasKeeping = keeping;
         keeping = false;
         fakeSweep = false;
@@ -672,7 +470,7 @@ public final class WarpTransitionModule extends VisualModule {
         int freed = released.size();
         released.clear();
         if (wasKeeping) {
-            mc.renderGlobal.setWorldAndLoadRenderers(mc.theWorld);
+            mc.renderGlobal.setWorldAndLoadRenderers(world);
             System.out.println("[NeoRaven] Warp Transition: departure world released (" + freed + " columns freed during the sweep)");
         }
     }
@@ -755,9 +553,8 @@ public final class WarpTransitionModule extends VisualModule {
             savedMouseOver = null;
         }
         if (keeping) {
-            int p = phase;
-            if (p == SWEEP) releaseSwept();
-            else if (p != CAPTURE) endFake(); // never before the sweep has even started
+            if (phase == SWEEP) releaseSwept();
+            else endFake(mc.theWorld);
         }
     }
 

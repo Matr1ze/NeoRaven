@@ -165,8 +165,8 @@ public class Keystrokes {
             py = y = sr.getScaledHeight() - h;
         }
         ClickGuiModule.sync();
-        if (Theme.hudDispersion()) {
-            Blur.prepare();
+        if (xyz.daikirai.gui.onyx.render.HudBlur.texture() > 0 || Theme.hudDispersion()) {
+            if (Theme.hudDispersion()) Blur.prepare();
             drawBackdrop(px, py, h);
         }
         this.drawKeys(px, py, c);

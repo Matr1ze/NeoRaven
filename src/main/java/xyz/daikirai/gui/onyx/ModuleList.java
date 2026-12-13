@@ -55,7 +55,10 @@ public final class ModuleList {
     }
 
     /** Updates the visible module set; {@code query} filters over name/category. */
+    private int luaRevision;
+
     public void setContent(Category category, String query) {
+        this.luaRevision = xyz.daikirai.lua.LuaScripts.revision();
         this.builtCategory = category;
         this.builtQuery = query == null ? "" : query;
         this.builtRevision = Profiles.revision();
@@ -151,7 +154,7 @@ public final class ModuleList {
     }
 
     public void update(float delta, float mouseX, float mouseY, boolean interactive) {
-        if (builtRevision != Profiles.revision() || builtLanguage != UiLanguage.current() && !builtQuery.isEmpty()) {
+        if (luaRevision != xyz.daikirai.lua.LuaScripts.revision() || builtRevision != Profiles.revision() || builtLanguage != UiLanguage.current() && !builtQuery.isEmpty()) {
             setContent(builtCategory, builtQuery);
         }
         this.scroll.to(scrollTarget, 250.0F, Ease.DECELERATE);

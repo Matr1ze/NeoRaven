@@ -107,9 +107,6 @@ public final class Keybinds {
     private float w;
     private float h;
 
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
 
     private final HudTransition transition = new HudTransition();
 
@@ -181,10 +178,14 @@ public final class Keybinds {
         this.x = MARGIN + maxX * (Material.clamp(module.positionX(), 0.0F, 100.0F) / 100.0F);
         this.y = MARGIN + maxY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
 
-        boolean hovered = !preview && handleDrag(module, mc, resolution);
+        if (!preview) {
+            ChatHudDrag.update(this, resolution, x, y, w, h, (left, top) -> dragTo(module, left, top));
+        }
         if (retro) {
-            float hover = dragging && !preview ? 0.10F : hovered ? 0.08F : 0.0F;
-            retroHover.to(hover, dragging && !preview ? 100.0F : 150.0F, Ease.EMPHASIZED_DECELERATE);
+            boolean dragging = !preview && ChatHudDrag.owns(this);
+            boolean hovered = !preview && chatOpen && hovered(mc, resolution);
+            float hover = dragging ? 0.10F : hovered ? 0.08F : 0.0F;
+            retroHover.to(hover, dragging ? 100.0F : 150.0F, Ease.EMPHASIZED_DECELERATE);
             retroHover.update(delta);
         }
 
@@ -584,25 +585,11 @@ public final class Keybinds {
     // Dragging and the position editor
     // ------------------------------------------------------------------ //
 
-    private boolean handleDrag(KeybindsModule module, Minecraft mc, ScaledResolution resolution) {
-        if (!(mc.currentScreen instanceof GuiChat)) {
-            dragging = false;
-            return false;
-        }
+    private boolean hovered(Minecraft mc, ScaledResolution resolution) {
         float mouseX = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
         float mouseY = resolution.getScaledHeight()
                 - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        boolean hovered = inside(mouseX, mouseY);
-        if (!Mouse.isButtonDown(0)) {
-            dragging = false;
-        } else if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (hovered) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-        return hovered;
+        return inside(mouseX, mouseY);
     }
 
     /** Moves the card so its top-left corner sits at the requested GUI coordinates. */
@@ -649,7 +636,7 @@ public final class Keybinds {
         cardWidth.set(retroStyle ? RETRO_MIN_WIDTH : MIN_CARD_WIDTH);
         retroHeight.set(RETRO_EMPTY_HEIGHT + RETRO_KEY);
         retroHover.set(0.0F);
-        dragging = false;
+        ChatHudDrag.release(this);
         lastFrame = 0L;
     }
 

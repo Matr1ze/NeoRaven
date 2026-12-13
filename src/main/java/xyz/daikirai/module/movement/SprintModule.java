@@ -118,6 +118,7 @@ public class SprintModule extends Module {
         if (e.phase != TickEvent.Phase.END || !displayText.enabled || !Overlay.canRender()) {
             return;
         }
+        xyz.daikirai.gui.onyx.render.UI.drawHudLabelBackdrop(mc().fontRendererObj, text, posX, posY, 255);
         mc().fontRendererObj.drawStringWithShadow(text, (float) posX, (float) posY, rainbow.enabled ? RenderUtils.rainbow(2L, 0L) : -1);
     }
 }

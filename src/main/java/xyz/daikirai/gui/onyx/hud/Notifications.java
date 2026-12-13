@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.Text;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
@@ -32,8 +31,6 @@ public final class Notifications {
     private final Entry example = new Entry("Notifications", "Drag to move", NotificationLevel.INFO, null, 3000.0F);
     private long lastFrame;
     private float x, y, w, h;
-    private boolean dragging;
-    private float offsetX, offsetY;
 
     public void post(String title, String message, NotificationLevel level, Integer accent, float hold, int maximum) {
         String cleanTitle = Text.strip(title == null ? "Notification" : title);
@@ -78,7 +75,7 @@ public final class Notifications {
             example.show.set(1.0F);
             drawn = java.util.Collections.singletonList(example);
         }
-        if (drawn.isEmpty()) { w = h = 0.0F; dragging = false; return; }
+        if (drawn.isEmpty()) { w = h = 0.0F; ChatHudDrag.release(this); return; }
         boolean wave = module.liquidWave();
         float width = 130.0F;
         for (Entry entry : drawn) {
@@ -95,7 +92,7 @@ public final class Notifications {
                 Math.max(1, resolution.getScaledHeight() - 20) / height));
         this.w = width * scale; this.h = height * scale;
         layout(module, resolution);
-        if (!preview) handleDrag(module, mc, resolution, chat);
+        if (!preview) ChatHudDrag.update(this, resolution, x, y, w, h, (left, top) -> dragTo(module, left, top));
 
         GlStateManager.pushMatrix();
         mc.entityRenderer.setupOverlayRendering();
@@ -154,13 +151,6 @@ public final class Notifications {
         x = MARGIN + Math.max(0.0F, resolution.getScaledWidth() - w - 20.0F) * Material.clamp(module.positionX(), 0, 100) / 100.0F;
         y = MARGIN + Math.max(0.0F, resolution.getScaledHeight() - h - 20.0F) * Material.clamp(module.positionY(), 0, 100) / 100.0F;
     }
-    private void handleDrag(NotificationsModule module, Minecraft mc, ScaledResolution resolution, boolean chat) {
-        if (!chat || !Mouse.isButtonDown(0)) { dragging = false; return; }
-        float mx = Mouse.getX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-        float my = resolution.getScaledHeight() - Mouse.getY() * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-        if (dragging) dragTo(module, mx - offsetX, my - offsetY);
-        else if (inside(mx, my)) { dragging = true; offsetX = mx - x; offsetY = my - y; }
-    }
     public void dragTo(NotificationsModule module, float desiredX, float desiredY) {
         ScaledResolution resolution = new ScaledResolution(Minecraft.getMinecraft());
         float maxX = Math.max(0, resolution.getScaledWidth() - w - 20);
@@ -174,7 +164,7 @@ public final class Notifications {
     public float top() { return y; }
     public float width() { return w; }
     public float height() { return h; }
-    public void suspend() { lastFrame = 0L; dragging = false; }
+    public void suspend() { lastFrame = 0L; ChatHudDrag.release(this); }
     public void reset() { entries.clear(); w = h = 0; suspend(); }
 
     private static final class Entry {

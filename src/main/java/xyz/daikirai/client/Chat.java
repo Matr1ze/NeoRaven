@@ -26,10 +26,10 @@ public final class Chat {
     }
 
     /**
-     * Legacy code per accent preset: chat is drawn by the vanilla renderer, which only understands
-     * the sixteen two-character codes, so the closest palette entry stands in for the Material tone.
+     * Legacy codes for the styled presets, including dark gray for readable Graphite text.
+     * Accents without an explicit mapping use the closest vanilla chat colour.
      */
-    private static final char[] ACCENT_CODES = {'d', '9', 'b', 'a', '6', 'c', 'd', '8'};
+    private static final char[] ACCENT_CODES = {'d', '9', 'b', 'a', '6', 'c', 'd', '8', 'f', '8'};
 
     /** The sixteen palette colours, for the nearest-match fallback. */
     private static final int[] LEGACY_RGB = {
@@ -44,12 +44,13 @@ public final class Chat {
     }
 
     private static char accentCode() {
-        for (int i = 0; i < Theme.ACCENTS.length; i++) {
-            if (Theme.ACCENTS[i] == Theme.accent()) {
+        int accent = Theme.accent();
+        for (int i = 0; i < Math.min(Theme.ACCENTS.length, ACCENT_CODES.length); i++) {
+            if (Theme.ACCENTS[i] == accent) {
                 return ACCENT_CODES[i];
             }
         }
-        int rgb = Theme.accent() & 0xFFFFFF;
+        int rgb = accent & 0xFFFFFF;
         char best = 'f';
         int bestDistance = Integer.MAX_VALUE;
         for (int i = 0; i < LEGACY_RGB.length; i++) {

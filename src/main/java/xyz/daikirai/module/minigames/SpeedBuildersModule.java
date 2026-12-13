@@ -896,6 +896,7 @@ public class SpeedBuildersModule extends Module {
         TIMER_TRANSITION.render(show, () -> {
             int x = RenderUtils.scaledWidth / 2 - mc.fontRendererObj.getStringWidth(timerText) / 2;
             int y = RenderUtils.scaledHeight / 2 + 12;
+            xyz.daikirai.gui.onyx.render.UI.drawHudLabelBackdrop(mc.fontRendererObj, timerText, x, y, 255);
             mc.fontRendererObj.drawString(timerText, (float) x, (float) y, -1, true);
         });
     }

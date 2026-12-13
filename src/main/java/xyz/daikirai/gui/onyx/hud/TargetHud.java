@@ -11,7 +11,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.glu.GLU;
 import xyz.daikirai.gui.onyx.material.Material;
@@ -115,9 +114,6 @@ public final class TargetHud {
     private float w = MIN_WIDTH;
     private float h = HEIGHT;
 
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
     private long lastFrame;
 
     private final HudTransition transition = new HudTransition();
@@ -390,7 +386,7 @@ public final class TargetHud {
         }
 
         if (!preview) {
-            handleDrag(module, mc, resolution, chatOpen, screenW, screenH);
+            ChatHudDrag.update(this, screenW, screenH, x, y, w, h, (left, top) -> dragTo(module, left, top));
         }
     }
 
@@ -444,22 +440,6 @@ public final class TargetHud {
         return new float[]{sx, sy};
     }
 
-    private void handleDrag(TargetHudModule module, Minecraft mc, ScaledResolution resolution,
-                            boolean chatOpen, float screenW, float screenH) {
-        if (!chatOpen || !Mouse.isButtonDown(0)) {
-            dragging = false;
-            return;
-        }
-        float mouseX = Mouse.getX() * screenW / (float) mc.displayWidth;
-        float mouseY = screenH - Mouse.getY() * screenH / (float) mc.displayHeight - 1.0F;
-        if (dragging) {
-            dragTo(module, mouseX - dragOffsetX, mouseY - dragOffsetY);
-        } else if (inside(mouseX, mouseY)) {
-            dragging = true;
-            dragOffsetX = mouseX - x;
-            dragOffsetY = mouseY - y;
-        }
-    }
 
     public void dragTo(TargetHudModule module, float desiredX, float desiredY) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -611,7 +591,7 @@ public final class TargetHud {
         lostAt = 0L;
         switchedAt = 0L;
         placed = false;
-        dragging = false;
+        ChatHudDrag.release(this);
         visible.set(0.0F);
         content.set(1.0F);
         healthFill.set(0.0F);

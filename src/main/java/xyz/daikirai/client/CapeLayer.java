@@ -33,6 +33,10 @@ public final class CapeLayer {
         GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
         renderPlayer.bindTexture(rl);
         GlStateManager.pushMatrix();
+        if (renderPlayer.getMainModel().isChild) {
+            GlStateManager.scale(.5F, .5F, .5F);
+            GlStateManager.translate(0F, 1.5F, 0F);
+        }
         boolean sneaking = p.isSneaking();
         if (sneaking) {
             GlStateManager.translate(0.0f, 0.145f, 0.11f);

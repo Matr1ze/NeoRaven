@@ -3,12 +3,11 @@ package xyz.daikirai.music;
 import java.nio.DoubleBuffer;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
+import xyz.daikirai.gui.onyx.hud.ChatHudDrag;
 import xyz.daikirai.gui.onyx.hud.HudViewMotion;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.render.Typeface;
@@ -43,15 +42,13 @@ public final class LyricHud {
     private int lastIndex = -1;
     private long lastPosition;
     private long lastDraw;
-    private boolean dragging;
-    private float dragOffsetX;
-    private float dragOffsetY;
     private float boxX;
     private float boxY;
     private float boxW;
     private float boxH;
 
     public void reset() {
+        ChatHudDrag.release(this);
         sheet = null;
         song = null;
         lastIndex = -1;
@@ -74,7 +71,7 @@ public final class LyricHud {
         // Lyrics are on screen from here, so they are the drag handle: lay the box out, let the
         // chat drag it, then lay it out again so the move lands in the same frame.
         layout(module, screen);
-        dragWithMouse(module, mc, screen);
+        ChatHudDrag.update(this, screen, boxX, boxY, boxW, boxH, (left, top) -> dragTo(module, screen, left, top));
         layout(module, screen);
         float width = boxW;
         float height = boxH;
@@ -126,43 +123,11 @@ public final class LyricHud {
         boxY = (screen.getScaledHeight() - boxH) * (float) module.positionY.getInput() / 100.0F;
     }
 
-    /**
-     * Chat-open dragging, the same handle the other HUD cards use: grab inside the laid-out box,
-     * then follow the pointer while the button stays down. Only the module's own sliders are
-     * written, so the position keeps saving through the normal profile path.
-     */
-    private boolean dragWithMouse(MusicLyricsModule module, Minecraft mc, ScaledResolution screen) {
-        return drag(module, screen,
-                Mouse.getX() * screen.getScaledWidth() / (float) mc.displayWidth,
-                screen.getScaledHeight() - Mouse.getY() * screen.getScaledHeight() / (float) mc.displayHeight - 1.0F,
-                Mouse.isButtonDown(0), mc.currentScreen instanceof GuiChat);
-    }
-
-    /**
-     * Geometry half of {@link #dragWithMouse} with the pointer passed in, so the same maths can be
-     * driven from a probe.
-     *
-     * @return {@code true} while the widget is being dragged
-     */
-    public boolean drag(MusicLyricsModule module, ScaledResolution screen, float mouseX, float mouseY,
-                        boolean down, boolean chatOpen) {
-        if (!chatOpen || !down) {
-            dragging = false;
-            return false;
-        }
-        if (!dragging) {
-            if (mouseX >= boxX && mouseX < boxX + boxW && mouseY >= boxY && mouseY < boxY + boxH) {
-                dragging = true;
-                dragOffsetX = mouseX - boxX;
-                dragOffsetY = mouseY - boxY;
-            }
-            return dragging;
-        }
+    private void dragTo(MusicLyricsModule module, ScaledResolution screen, float x, float y) {
         float travelX = Math.max(1.0F, screen.getScaledWidth() - boxW);
         float travelY = Math.max(1.0F, screen.getScaledHeight() - boxH);
-        module.positionX.setValue(Material.clamp((mouseX - dragOffsetX) / travelX * 100.0F, 0.0F, 100.0F));
-        module.positionY.setValue(Material.clamp((mouseY - dragOffsetY) / travelY * 100.0F, 0.0F, 100.0F));
-        return true;
+        module.positionX.setValue(Material.clamp(x / travelX * 100.0F, 0.0F, 100.0F));
+        module.positionY.setValue(Material.clamp(y / travelY * 100.0F, 0.0F, 100.0F));
     }
 
     private void drawLines(MusicLyricsModule module, List<LyricLine> lines, int index, long position, int effect,
@@ -208,6 +173,18 @@ public final class LyricHud {
         float textWidth = font.width(line.text);
         float textScale = Math.min((current ? 1.04F : 0.91F) * scale, (width - 2 * PAD) / Math.max(1, textWidth));
         float left = left(align, width, textWidth * textScale);
+        Typeface.Style sub = MusicTypeface.CARD_SUB;
+        String shown = secondary.isEmpty() ? "" : ui.truncate(sub, secondary, (width - PAD * 2.0F) / scale);
+        float secondaryWidth = shown.isEmpty() ? 0.0F : sub.width(shown) * scale;
+        float subX = left(align, width, secondaryWidth);
+        float subY = centerY + 9.0F * scale;
+        float panelLeft = shown.isEmpty() ? left : Math.min(left, subX);
+        float panelRight = shown.isEmpty() ? left + textWidth * textScale
+                : Math.max(left + textWidth * textScale, subX + secondaryWidth);
+        float panelTop = lineY - 9.0F * scale;
+        float panelBottom = (shown.isEmpty() ? lineY + 9.0F * scale : subY + 6.0F * scale);
+        ui.softHudBackdrop(panelLeft - 4.0F, panelTop, panelRight - panelLeft + 8.0F,
+                panelBottom - panelTop, 5.0F, ink(0x15151D, alpha));
         ui.push();
         try {
             ui.scale(textScale, left, lineY);
@@ -216,10 +193,6 @@ public final class LyricHud {
             ui.pop();
         }
         if (!secondary.isEmpty()) {
-            Typeface.Style sub = MusicTypeface.CARD_SUB;
-            String shown = ui.truncate(sub, secondary, (width - PAD * 2.0F) / scale);
-            float subX = left(align, width, sub.width(shown) * scale);
-            float subY = centerY + 9.0F * scale;
             ui.push();
             try {
                 ui.scale(scale, subX, subY);

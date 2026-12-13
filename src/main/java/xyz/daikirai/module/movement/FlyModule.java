@@ -85,8 +85,10 @@ public class FlyModule extends Module {
             color = Color.black.getRGB();
         }
         String s = d + "bps";
-        int x = RenderUtils.scaledWidth / 2 - mc.fontRendererObj.getStringWidth(s) / 2;
+        int width = mc.fontRendererObj.getStringWidth(s);
+        int x = RenderUtils.scaledWidth / 2 - width / 2;
         int y = RenderUtils.scaledHeight / 2 + 12;
+        xyz.daikirai.gui.onyx.render.UI.drawHudLabelBackdrop(mc.fontRendererObj, s, x, y, 255);
         mc.fontRendererObj.drawString(s, (float) x, (float) y, color, false);
     }
 

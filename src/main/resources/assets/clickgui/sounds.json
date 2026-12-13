@@ -1,4 +1,24 @@
 {
+  "victory_eclipse": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "victory_eclipse",
+        "volume": 0.65,
+        "stream": false
+      }
+    ]
+  },
+  "victory": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "victory",
+        "volume": 0.65,
+        "stream": false
+      }
+    ]
+  },
   "toggle_on": {
     "category": "master",
     "sounds": [

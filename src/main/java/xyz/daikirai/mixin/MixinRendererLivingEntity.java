@@ -1,6 +1,8 @@
 package xyz.daikirai.mixin;
 
 import xyz.daikirai.hook.Hooks;
+import xyz.daikirai.module.render.ModelModifierModule;
+import net.minecraft.client.renderer.entity.layers.LayerArmorBase;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.EntityLivingBase;
@@ -14,6 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RendererLivingEntity.class)
 public abstract class MixinRendererLivingEntity {
     private static float clickgui$partialTicks;
+
+    @Inject(method = "doRender(Lnet/minecraft/entity/EntityLivingBase;DDDFF)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/model/ModelBase;isChild:Z",
+                    opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER), require = 1)
+    private void clickgui$playerPose(EntityLivingBase entity, double x, double y, double z,
+                                     float yaw, float partialTicks, CallbackInfo ci) {
+        ModelModifierModule.apply(entity, ((RendererLivingEntity<?>) (Object) this).getMainModel());
+    }
 
     @Inject(method = "doRender(Lnet/minecraft/entity/EntityLivingBase;DDDFF)V", at = @At("HEAD"))
     private void clickgui$capture(EntityLivingBase entity, double x, double y, double z, float yaw, float partialTicks, CallbackInfo ci) {
@@ -36,6 +46,7 @@ public abstract class MixinRendererLivingEntity {
     @Redirect(method = "renderLayers", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/entity/layers/LayerRenderer;doRenderLayer(Lnet/minecraft/entity/EntityLivingBase;FFFFFFF)V"))
     private void clickgui$doRenderLayer(LayerRenderer layer, EntityLivingBase e, float f, float f2, float f3, float f4, float f5, float f6, float f7) {
+        if (layer instanceof LayerArmorBase && ModelModifierModule.hideArmor(e)) return;
         Hooks.doRenderLayer((RendererLivingEntity) (Object) this, layer, e, f, f2, f3, f4, f5, f6, f7);
     }
 

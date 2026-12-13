@@ -46,6 +46,8 @@ public class Setting {
         return onyxParent == null || onyxParent.isToggled();
     }
 
+    public void setOnyxLabel(String label) { this.onyxLabel = label; }
+
     public String onyxLabel() {
         return onyxLabel == null ? getName() : onyxLabel;
     }

@@ -165,6 +165,7 @@ public class FreezeModule extends Module {
         if (a > 0) {
             float x = (float) RenderUtils.scaledWidth / 2.0f - halfWidth;
             float y = (float) RenderUtils.scaledHeight / 2.0f + 9.0f;
+            xyz.daikirai.gui.onyx.render.UI.drawHudLabelBackdrop(mc.fontRendererObj, text, x, y, RenderUtils.clampAlpha(a));
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
             mc.fontRendererObj.drawString(text, x, y, RenderUtils.withAlpha(Theme.defaultTheme.getRGB(0.0), RenderUtils.clampAlpha(a)), true);

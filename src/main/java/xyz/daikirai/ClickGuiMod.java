@@ -60,11 +60,15 @@ public class ClickGuiMod {
         ModuleManager.init();
         xyz.daikirai.script.ScriptReflection.init();
         xyz.daikirai.script.ScriptEvents.bind(xyz.daikirai.script.ScriptDelegated.class);
+        xyz.daikirai.lua.LuaScripts.registerManager();
         ClickGui.instance = new ClickGui();
+        MinecraftForge.EVENT_BUS.register(new xyz.daikirai.lua.LuaEvents());
         ClientConfig.load();
         xyz.daikirai.account.AccountManager.instance().load();
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new RenderDispatcher());
+        MinecraftForge.EVENT_BUS.register(new xyz.daikirai.gui.onyx.hud.ChatHudDrag());
+        MinecraftForge.EVENT_BUS.register(new xyz.daikirai.gui.BlockAnimationChatEditor());
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new xyz.daikirai.client.KeystrokesGui.Command());
         MinecraftForge.EVENT_BUS.register(new xyz.daikirai.client.Keystrokes());
         xyz.daikirai.client.Keystrokes.instance = new xyz.daikirai.client.Keystrokes();
@@ -129,6 +133,7 @@ public class ClickGuiMod {
         if (firstTick) {
             firstTick = false;
             xyz.daikirai.script.ScriptManager.reload();
+            xyz.daikirai.lua.LuaScripts.reload(false);
             xyz.daikirai.client.Profiles.loadDefault();
             Zoom.find();
         }

@@ -3,15 +3,19 @@ package xyz.daikirai.mixin;
 import xyz.daikirai.module.render.CameraModule;
 import xyz.daikirai.module.render.CameraModules;
 import xyz.daikirai.module.render.FreelookModule;
+import xyz.daikirai.module.render.WhiteDrizzleModule;
 import xyz.daikirai.module.render.ZoomModule;
+import xyz.daikirai.render.WhiteDrizzleRenderer;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.Entity;
-import xyz.daikirai.gui.onyx.render.GuiOpenAnimation;
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -57,12 +61,6 @@ public class MixinEntityRenderer {
         return CameraModule.cameraAngle(entity, entity.prevRotationPitch, true, true);
     }
 
-    @Redirect(method = "updateCameraAndRender", at = @At(value = "INVOKE",
-            target = "Lnet/minecraftforge/client/ForgeHooksClient;drawScreen(Lnet/minecraft/client/gui/GuiScreen;IIF)V", remap = false))
-    private void onyx$drawScreen(GuiScreen screen, int mouseX, int mouseY, float partialTicks) {
-        GuiOpenAnimation.drawScreen(screen, mouseX, mouseY, partialTicks);
-    }
-
     /**
      * One custom-font scope per rendered frame. {@code updateCameraAndRender} contains the RenderTick
      * events (where the HUD modules draw), the world, the screen and the chat, so every vanilla
@@ -76,6 +74,7 @@ public class MixinEntityRenderer {
 
     @Inject(method = "updateCameraAndRender", at = @At("RETURN"))
     private void onyx$fontScopeEnd(float partialTicks, long nanoTime, CallbackInfo ci) {
+        xyz.daikirai.gui.onyx.render.GuiOpenAnimation.drawClosing();
         xyz.daikirai.gui.onyx.render.GuiFont.end();
     }
 
@@ -131,13 +130,28 @@ public class MixinEntityRenderer {
         return xyz.daikirai.module.world.RainModule.isForcingRain() && temperature < 0.15F ? 0.15F : temperature;
     }
 
+    @Redirect(method = "addRainParticles", require = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/WorldClient;spawnParticle(Lnet/minecraft/util/EnumParticleTypes;DDDDDD[I)V"))
+    private void raven$rainSplash(WorldClient world, EnumParticleTypes type, double x, double y, double z,
+                                  double vx, double vy, double vz, int[] args) {
+        if (type == EnumParticleTypes.WATER_DROP && WhiteDrizzleModule.active()) {
+            WhiteDrizzleRenderer.splash(world, x, y, z);
+        } else {
+            world.spawnParticle(type, x, y, z, vx, vy, vz, args);
+        }
+    }
+
     /** 0 = neither weather texture, 1 = rain.png, 2 = snow.png. */
     @Unique
     private int raven$weatherTexture;
 
+    @Unique
+    private WhiteDrizzleRenderer raven$drizzle;
+
     @Inject(method = "renderRainSnow", at = @At("HEAD"))
     private void raven$resetWeatherTexture(float partialTicks, CallbackInfo ci) {
         raven$weatherTexture = 0;
+        raven$drizzle = WhiteDrizzleModule.begin(partialTicks);
     }
 
     @Redirect(method = "renderRainSnow", require = 0, at = @At(value = "INVOKE",
@@ -147,6 +161,32 @@ public class MixinEntityRenderer {
         manager.bindTexture(location);
         String path = location == null ? "" : location.getResourcePath();
         raven$weatherTexture = path.endsWith("rain.png") ? 1 : path.endsWith("snow.png") ? 2 : 0;
+        if (raven$drizzle != null) raven$drizzle.startBatch();
+    }
+
+    @Redirect(method = "renderRainSnow", require = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/World;getCombinedLight(Lnet/minecraft/util/BlockPos;I)I"))
+    private int raven$rainColumn(World world, BlockPos pos, int minimum) {
+        int light = world.getCombinedLight(pos, minimum);
+        if (raven$weatherTexture == 1 && raven$drizzle != null) {
+            raven$drizzle.column(pos, light);
+        }
+        return light;
+    }
+
+    @Redirect(method = "renderRainSnow", require = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/WorldRenderer;pos(DDD)Lnet/minecraft/client/renderer/WorldRenderer;"))
+    private WorldRenderer raven$rainVertex(WorldRenderer buffer, double x, double y, double z) {
+        if (raven$weatherTexture == 1 && raven$drizzle != null && raven$drizzle.hasColumn()) {
+            return raven$drizzle.vertex(buffer, y);
+        }
+        return buffer.pos(x, y, z);
+    }
+
+    @Inject(method = "renderRainSnow", at = @At("RETURN"))
+    private void raven$endDrizzle(float partialTicks, CallbackInfo ci) {
+        if (raven$drizzle != null) raven$drizzle.endBatch();
+        raven$drizzle = null;
     }
 
     /**

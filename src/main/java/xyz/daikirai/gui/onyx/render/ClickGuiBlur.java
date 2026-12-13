@@ -92,7 +92,11 @@ public final class ClickGuiBlur {
     }
 
     static float scale(GuiScreen gui) {
-        return 1.0F + 0.15F * (1.0F - visibility(gui));
+        return zoom(visibility(gui));
+    }
+
+    static float zoom(float visibility) {
+        return 1.0F + 0.15F * (1.0F - visibility);
     }
 
     public static void draw(GuiScreen gui, Runnable drawPanels) {
@@ -101,8 +105,7 @@ public final class ClickGuiBlur {
             drawPanels.run();
             return;
         }
-        float remaining = 1.0F - eased;
-        GuiOpenAnimation.drawBlurred(gui.width, gui.height, drawPanels, eased, 1.0F + 0.15F * remaining);
+        GuiOpenAnimation.drawBlurred(gui.width, gui.height, drawPanels, eased, zoom(eased));
     }
 
     private static float progress(long now) {

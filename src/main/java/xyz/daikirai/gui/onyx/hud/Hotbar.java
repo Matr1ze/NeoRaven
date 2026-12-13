@@ -158,11 +158,8 @@ public final class Hotbar {
 
     private void animate(CustomGuiModule module, EntityPlayerSP player, ItemStack offhand, float delta) {
         int current = player.inventory.currentItem;
-        if (module.hotbarSlotGlide()) {
-            selection.to(current, 200.0F, Ease.EMPHASIZED_DECELERATE);
-        } else {
-            selection.set(current);
-        }
+        if (lastSlot < 0) selection.set(current);
+        selection.to(current, 200.0F, Ease.EMPHASIZED_DECELERATE);
         selection.update(delta);
 
         boolean chat = Minecraft.getMinecraft().currentScreen instanceof GuiChat;
@@ -232,6 +229,7 @@ public final class Hotbar {
     /** Shares the main bar's material, tint and frost fallback inside the same HUD transform. */
     private void drawSurface(CustomGuiModule module, Scheme scheme, float x, float width) {
         int surface = Material.withAlpha(scheme.surfaceContainerHigh, 1.0F);
+        if (ui.softHudBackdrop(x, 0.0F, width, H, RADIUS, surface)) return;
         if (!module.hotbarFrosted() || !(ui.hudDispersion(x, 0.0F, width, H, RADIUS, surface)
                 || ui.hudFrost(x, 0.0F, width, H, RADIUS, surface, BLUR_COVERAGE))) {
             ui.rounded(x, 0.0F, width, H, RADIUS, surface);

@@ -16,6 +16,7 @@ public enum Category {
     other(new ItemStack(Items.clock)),
     client(new ItemStack(Items.compass)),
     scripts(new ItemStack(Items.redstone)),
+    lua(new ItemStack(Items.writable_book)),
     profiles(new ItemStack(Items.book));
 
     public final ItemStack activeIcon;
