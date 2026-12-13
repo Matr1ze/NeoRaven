@@ -32,6 +32,8 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
     private long lastNanos, lastUploadNanos = Long.MIN_VALUE;
     private int color, texture, texturePixels, uploads;
     private boolean dirty = true;
+    private float softBurstFraction = -1.0F;
+    private float softBurstReveal;
     private BufferedImage image;
     private Graphics2D graphics;
     private int[] pixels;
@@ -40,9 +42,28 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
     /** Draw inside UI.begin/end. Size is the path diameter; a transparent margin includes the glow. */
     public void draw(UI ui, float centerX, float centerY, float size, int primary) {
         long now = System.nanoTime();
-        if (lastNanos == 0 || now - lastNanos > 500000000L) { geometry.reset(); dirty = true; }
+        if (softBurstFraction >= 0.0F || lastNanos == 0 || now - lastNanos > 500000000L) {
+            geometry.reset(); dirty = true;
+        }
         else geometry.advance((now - lastNanos) / 1e9);
+        softBurstFraction = -1.0F;
         lastNanos = now;
+        drawTexture(ui, centerX, centerY, size, primary, now);
+    }
+
+    /** Draws a fixed outline whose active stroke covers a fraction of its measured perimeter. */
+    public void drawSoftBurst(UI ui, float centerX, float centerY, float size, int primary, float fraction, float reveal) {
+        if (softBurstFraction < 0.0F) geometry.softBurst();
+        float rounded = Math.round(Material.clamp(fraction, 0.0F, 1.0F) * 1024.0F) / 1024.0F;
+        if (rounded != softBurstFraction || reveal != softBurstReveal) {
+            softBurstFraction = rounded;
+            softBurstReveal = reveal;
+            dirty = true;
+        }
+        drawTexture(ui, centerX, centerY, size, primary, System.nanoTime());
+    }
+
+    private void drawTexture(UI ui, float centerX, float centerY, float size, int primary, long now) {
         int ink = Material.withAlpha(primary, Material.alpha(primary) / 255.0F * ui.alpha());
         if (ink != color) { color = ink; dirty = true; }
         float extent = size * 1.5F;
@@ -84,7 +105,8 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
             if (image == null || texturePixels != side) allocate(side);
 
-            if (dirty || lastUploadNanos == Long.MIN_VALUE || now - lastUploadNanos >= 16_666_667L) {
+            if (dirty || lastUploadNanos == Long.MIN_VALUE
+                    || softBurstFraction < 0.0F && now - lastUploadNanos >= 16_666_667L) {
                 raster();
                 GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
                 GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -128,8 +150,7 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
     }
 
 
-    private void raster() {
-        geometry.track(track, 48, 48, 32); geometry.active(active, 48, 48, 32);
+    private void rasterGlow() {
         glowGraphics.setComposite(AlphaComposite.Clear); glowGraphics.fillRect(0, 0, 96, 96);
         glowGraphics.setComposite(AlphaComposite.SrcOver);
         glowGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -150,6 +171,18 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
             int a = Math.round(alpha * .38F * (color >>> 24) / 255);
             glowPixels[y * 96 + x] = (a << 24) | ((red * a / 255) << 16) | ((green * a / 255) << 8) | (blue * a / 255);
         }
+    }
+
+    private void raster() {
+        boolean softBurst = softBurstFraction >= 0.0F;
+        if (softBurst) {
+            geometry.progress(track, softBurstReveal, 48, 48, 32);
+            geometry.progress(active, Math.min(softBurstFraction, softBurstReveal), 48, 48, 32);
+        } else {
+            geometry.track(track, 48, 48, 32);
+            geometry.active(active, 48, 48, 32);
+            rasterGlow();
+        }
         graphics.setComposite(AlphaComposite.Clear); graphics.fillRect(0, 0, texturePixels, texturePixels);
         graphics.setComposite(AlphaComposite.SrcOver);
         Graphics2D g = (Graphics2D)graphics.create();
@@ -157,8 +190,9 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
             g.scale(texturePixels / 96.0, texturePixels / 96.0);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.setStroke(stroke);
-            g.setColor(new Color((color & 0xFFFFFF) | (Math.round((color >>> 24) * .13F) << 24), true));
-            g.draw(track); g.drawImage(glow, 0, 0, null);
+            g.setColor(new Color((color & 0xFFFFFF) | (Math.round((color >>> 24) * (softBurst ? .22F : .13F)) << 24), true));
+            g.draw(track);
+            if (!softBurst) g.drawImage(glow, 0, 0, null);
             g.setColor(new Color(color, true)); g.draw(active);
         } finally { g.dispose(); }
         upload.clear();
@@ -184,6 +218,7 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
         upload = null;
         texturePixels = 0;
         lastNanos = 0;
+        softBurstFraction = -1.0F;
         dirty = true;
     }
 }

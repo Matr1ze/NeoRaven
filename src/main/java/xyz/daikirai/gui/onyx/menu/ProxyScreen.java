@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
@@ -64,7 +65,7 @@ public final class ProxyScreen extends MenuScreen {
         syncMode();
         title("Proxy");
         Widgets.toggle(ui,s,24,57,enabled?1:0,mx>=24&&mx<62&&my>=57&&my<79,false);
-        ui.text(Typeface.BODY,fisproxy()?"Use FisProxy for game connections":"Use proxy",76,68,s.onSurface,UI.ALIGN_LEFT);
+        ui.text(Typeface.BODY,UiLanguage.text(fisproxy()?"Use FisProxy for game connections":"Use proxy"),76,68,s.onSurface,UI.ALIGN_LEFT);
         button(24,54,422,28,"",null,3,()->enabled=!enabled);
         if(fisproxy()) {
             // Two compact lines where the tunnel modes keep their authentication switch.
@@ -74,7 +75,7 @@ public final class ProxyScreen extends MenuScreen {
             boolean joinable=sessionAddress!=null && !sessionAddress.trim().isEmpty();
             float lineWidth=joinable?422.0F-84.0F:422.0F;
             ui.scissorPush(24,90,lineWidth,14);
-            ui.text(Typeface.LABEL,sessionLine.isEmpty()?"No session":sessionLine,24,96,
+            ui.text(Typeface.LABEL,UiLanguage.text(sessionLine.isEmpty()?"No session":sessionLine),24,96,
                     s.onSurfaceVariant,UI.ALIGN_LEFT);
             ui.scissorPop();
             if(joinable) {
@@ -87,7 +88,7 @@ public final class ProxyScreen extends MenuScreen {
             }
         } else {
             Widgets.toggle(ui,s,24,92,auth?1:0,mx>=24&&mx<62&&my>=92&&my<114,false);
-            ui.text(Typeface.BODY,"Use for account authentication",76,103,s.onSurface,UI.ALIGN_LEFT);
+            ui.text(Typeface.BODY,UiLanguage.text("Use for account authentication"),76,103,s.onSurface,UI.ALIGN_LEFT);
             button(24,89,422,28,"",null,3,()->auth=!auth);
         }
 
@@ -117,7 +118,7 @@ public final class ProxyScreen extends MenuScreen {
             FisProxySession.configure(c);
             if(c.fisproxy()) {
                 if(!c.enabled) message("FisProxy disabled",false);
-                else if(FisProxySession.running()) message("FisProxy applied · "+FisProxySession.summary(),false);
+                else if(FisProxySession.running()) message(UiLanguage.format("FisProxy applied · %s",FisProxySession.summary()),false);
                 else message("FisProxy saved - press Start session",false);
             } else message(c.enabled?"Proxy settings applied":"Proxy disabled",false);
             sessionLine=FisProxySession.summary(); balanceLine=FisProxySession.balanceLine();

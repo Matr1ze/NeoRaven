@@ -5,11 +5,14 @@ import xyz.daikirai.client.Hypixel;
 import xyz.daikirai.client.Irc;
 import xyz.daikirai.client.Overlay;
 import xyz.daikirai.event.MotionEvent;
+import xyz.daikirai.gui.onyx.hud.ScaffoldBlockHud;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.SettingsModule;
 import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.ColorSetting;
 import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.util.BlockUtils;
 import xyz.daikirai.util.FakeRotation;
@@ -26,7 +29,6 @@ import xyz.daikirai.util.RotationUtils;
 import xyz.daikirai.util.SwapSlot;
 import xyz.daikirai.util.Theme;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.potion.Potion;
@@ -223,6 +225,10 @@ public class ScaffoldModule extends Module {
     private static long smoothAt;
     private static final HashMap<BlockPos, Long> placed = new HashMap<BlockPos, Long>();
     public static String countText;
+    private static SliderSetting blockCountStyle, blockHudScale, blockHudX, blockHudY;
+    private static ColorSetting blockHudColor;
+    private static final ScaffoldBlockHud BLOCK_HUD = new ScaffoldBlockHud();
+    private static final HudTransition COUNT_TRANSITION = new HudTransition();
     private static final EnumFacing[] SIDES = {EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.NORTH, EnumFacing.WEST};
     private static final BlockPos.MutableBlockPos SCRATCH = new BlockPos.MutableBlockPos();
 
@@ -251,6 +257,16 @@ public class ScaffoldModule extends Module {
         legitMotion = (ButtonSetting) ModuleManager.setting(this, "Legit motion");
         safeWalk = (ButtonSetting) ModuleManager.setting(this, "SafeWalk");
         showBlockCount = (ButtonSetting) ModuleManager.setting(this, "Show block count");
+        blockCountStyle = (SliderSetting) ModuleManager.setting(this, "Block count style");
+        blockCountStyle.nestInOnyx(showBlockCount, "Style");
+        blockHudScale = (SliderSetting) ModuleManager.setting(this, "Block HUD scale");
+        blockHudScale.nestInOnyx(showBlockCount, "HUD scale");
+        blockHudColor = (ColorSetting) ModuleManager.setting(this, "Block HUD color");
+        blockHudColor.nestInOnyx(showBlockCount, "Color");
+        blockHudX = (SliderSetting) ModuleManager.setting(this, "Position X");
+        blockHudX.nestInOnyx(showBlockCount, "Position X");
+        blockHudY = (SliderSetting) ModuleManager.setting(this, "Position Y");
+        blockHudY.nestInOnyx(showBlockCount, "Position Y");
         silentSwing = (ButtonSetting) ModuleManager.setting(this, "Silent swing");
         slowOnEnable = (ButtonSetting) ModuleManager.setting(this, "Slow on enable");
         slowSpeedPotion = (ButtonSetting) ModuleManager.setting(this, "Slow speed potion");
@@ -312,6 +328,7 @@ public class ScaffoldModule extends Module {
 
     @Override
     public void onEnable() {
+        BLOCK_HUD.start(mc.thePlayer, mc.thePlayer == null ? 0 : AutoSwapModule.countBlocks());
         if (autoSwap.isToggled()) {
             AutoSwapModule.remember(SwapSlot.Scaffold);
         }
@@ -379,16 +396,7 @@ public class ScaffoldModule extends Module {
     }
 
     private static void updateCount() {
-        int n = AutoSwapModule.countBlocks();
-        String color = null;
-        if (n <= 5) {
-            color = "§c";
-        } else if (n <= 15) {
-            color = "§6";
-        } else if (n <= 25) {
-            color = "§e";
-        }
-        countText = color == null ? n + " blocks" : color + n + "§f blocks";
+        countText = ScaffoldBlockHud.classicLabel(AutoSwapModule.countBlocks());
     }
 
     public static void renderPlaced() {
@@ -734,13 +742,34 @@ public class ScaffoldModule extends Module {
         return new float[]{yaw, pitch};
     }
 
+    public static void resetBlockHudSettings() {
+        blockHudX.setValue(blockHudX.defaultValue);
+        blockHudY.setValue(blockHudY.defaultValue);
+        blockHudColor.setAppearance(0xFFFFFFFF, true);
+    }
+
     public static void renderCount() {
-        if (showBlockCount == null || !showBlockCount.isToggled() || countText == null) {
+        if (instance == null || showBlockCount == null || mc.thePlayer == null) return;
+        boolean softBurst = blockCountStyle != null && blockCountStyle.getInput() == 1.0D;
+        boolean visible = instance.isEnabled() && showBlockCount.isToggled() && (softBurst || countText != null);
+        COUNT_TRANSITION.render(visible, () -> drawCount(softBurst, visible));
+        if (!visible && COUNT_TRANSITION.reveal() <= 0.0F) countText = null;
+    }
+
+    private static void drawCount(boolean softBurst, boolean visible) {
+        if (softBurst) {
+            BLOCK_HUD.render(mc, AutoSwapModule.countBlocks(), (float) blockHudScale.getInput(),
+                    COUNT_TRANSITION.reveal(), blockHudColor, blockHudX, blockHudY, visible);
+            return;
+        }
+        if (countText == null) {
             return;
         }
         long now = System.currentTimeMillis();
         int alpha;
-        if (active) {
+        if (!instance.isEnabled() || !showBlockCount.isToggled()) {
+            alpha = 240;
+        } else if (active) {
             long l = now - startedAt;
             alpha = l < 125L ? (int) ((float) l / 125.0f * 240.0f) : 240;
         } else {
@@ -753,12 +782,7 @@ public class ScaffoldModule extends Module {
             }
         }
         if (alpha > 0) {
-            float x = (float) RenderUtils.scaledWidth / 2.0f + 11.0f;
-            float y = (float) RenderUtils.scaledHeight / 2.0f - 3.0f;
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-            mc.fontRendererObj.drawString(countText, x, y, RenderUtils.withAlpha(-1, RenderUtils.clampAlpha(alpha)), true);
-            GlStateManager.disableBlend();
+            ScaffoldBlockHud.drawClassic(mc, countText, alpha);
         }
     }
 

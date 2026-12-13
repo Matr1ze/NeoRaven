@@ -1,5 +1,6 @@
 package xyz.daikirai.client;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.util.ClickUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -137,13 +138,16 @@ public class Keystrokes {
         if ((!this.mc.inGameHasFocus && !islandChest) || this.mc.gameSettings.showDebugInfo) {
             return;
         }
-        this.render();
+        transition.render(enabled, this::drawHud);
     }
 
+    private final HudTransition transition = new HudTransition();
+
     public void render() {
-        if (!enabled) {
-            return;
-        }
+        if (enabled) drawHud();
+    }
+
+    private void drawHud() {
         int px = x;
         int py = y;
         int c = this.color(color);

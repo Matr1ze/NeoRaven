@@ -1,5 +1,6 @@
 package xyz.daikirai.account.fisproxy;
 
+import xyz.daikirai.client.UiLanguage;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import xyz.daikirai.account.ProxyConfig;
@@ -231,13 +232,13 @@ public final class FisProxySession {
     /** "Session s-123 · 4 min · s-123.edge.example" or "No session". */
     public static String summary() {
         if (!running) {
-            return "No session";
+            return UiLanguage.text("No session");
         }
-        StringBuilder text = new StringBuilder("Session ");
-        text.append(sessionId.isEmpty() ? "running" : sessionId);
+        StringBuilder text = new StringBuilder(UiLanguage.text("Session") + " ");
+        text.append(sessionId.isEmpty() ? UiLanguage.text("running") : sessionId);
         long minutes = elapsedMinutes();
         if (minutes >= 0L) {
-            text.append(" · ").append(minutes).append(" min");
+            text.append(" · ").append(UiLanguage.format("%d min", minutes));
         }
         if (!address.isEmpty()) {
             text.append(" · ").append(address);
@@ -252,7 +253,7 @@ public final class FisProxySession {
         }
         StringBuilder text = new StringBuilder();
         if (!balance.isEmpty()) {
-            text.append("Balance ").append(balance).append(" SP");
+            text.append(UiLanguage.text("Balance")).append(" ").append(balance).append(" SP");
         }
         if (!nfaCoin.isEmpty()) {
             if (text.length() > 0) {

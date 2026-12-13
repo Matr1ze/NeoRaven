@@ -73,6 +73,12 @@ public final class MusicIsland {
                 : Material.clamp(manager.positionMs() / (float) manager.durationMs(), 0.0F, 1.0F);
     }
 
+    static void drawPlaybackProgress(UI ui, float x, float centerY, float width, float progress,
+                                     int indicator, int track) {
+        WavyProgressIndicator.drawLinear(ui, x, centerY - 4.0F, width, 8.0F, progress,
+                new WavyProgressIndicator.Style(22.0F, 0.85F, 22.0F, indicator, track));
+    }
+
     public static String currentLyric() {
         return currentLyric(false);
     }
@@ -138,9 +144,8 @@ public final class MusicIsland {
                 68.0F, 47.0F, scheme.onSurfaceVariant, UI.ALIGN_LEFT);
         ui.rounded(MINI_WIDTH - 38.0F, 15.0F, 24.0F, 24.0F, 7.0F, scheme.primaryContainer);
         ui.icon("\ue405", MINI_WIDTH - 26.0F, 27.0F, 18.0F, scheme.onPrimaryContainer);
-        WavyProgressIndicator.drawLinear(ui, PROGRESS_X, PROGRESS_Y - 4.0F, MINI_WIDTH - PROGRESS_X * 2.0F,
-                8.0F, progress(), new WavyProgressIndicator.Style(22.0F, 0.85F, 22.0F,
-                        scheme.primary, scheme.surfaceContainerHighest));
+        drawPlaybackProgress(ui, PROGRESS_X, PROGRESS_Y, MINI_WIDTH - PROGRESS_X * 2.0F,
+                progress(), scheme.primary, scheme.surfaceContainerHighest);
         ui.text(MusicTypeface.CARD_CLOCK, time(manager.positionMs()), 14.0F, PROGRESS_Y,
                 scheme.onSurfaceVariant, UI.ALIGN_LEFT);
         ui.text(MusicTypeface.CARD_CLOCK, time(manager.durationMs()), MINI_WIDTH - 14.0F, PROGRESS_Y,

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"boop:modern/lit_pumpkin"},"facing=south":{"model":"boop:modern/lit_pumpkin","y":180},"facing=west":{"model":"boop:modern/lit_pumpkin","y":270},"facing=east":{"model":"boop:modern/lit_pumpkin","y":90}}}

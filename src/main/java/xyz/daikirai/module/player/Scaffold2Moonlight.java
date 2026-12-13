@@ -1068,8 +1068,12 @@ public final class Scaffold2Moonlight {
         Render3D.block(data.blockPos, RenderUtils.withAlpha(Theme.scheme().primary, 120), true, true);
     }
 
-    public void renderCount() {
-        if (!active || counterIndex() == 0) {
+    boolean countVisible() {
+        return active && counterIndex() != 0;
+    }
+
+    public void renderCount(boolean transitioning) {
+        if ((!active && !transitioning) || counterIndex() == 0) {
             return;
         }
         int count = countBlocks();

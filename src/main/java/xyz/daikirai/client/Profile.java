@@ -17,6 +17,9 @@ import xyz.daikirai.module.ScriptManagerModule;
 import xyz.daikirai.module.SettingsModule;
 import xyz.daikirai.module.combat.KillAura2Module;
 import xyz.daikirai.module.movement.SprintModule;
+import xyz.daikirai.module.player.Scaffold2Module;
+import xyz.daikirai.module.player.ScaffoldModule;
+import xyz.daikirai.module.render.ArrayListModule;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
@@ -58,6 +61,7 @@ public class Profile {
             JsonObject root = new JsonParser().parse(readText(file)).getAsJsonObject();
             JsonArray arr = root.getAsJsonArray("modules");
             migrateCustomGui(arr);
+            migrateHudViewSettings(arr);
             ModuleManager.gui.migrateProfile(arr);
             JsonElement hiddenKeybinds = root.get(KeybindsHidden.CONFIG_KEY);
             KeybindsHidden.useProfile(hiddenKeybinds);
@@ -65,6 +69,9 @@ public class Profile {
             ClickGuiModule.liquidGlass.set(false);
             ClickGuiModule.translucentHudBlur.set(false);
             ClickGuiModule.hudBlurOpacity.setValue(ClickGuiModule.hudBlurOpacity.defaultValue);
+            ScaffoldModule.resetBlockHudSettings();
+            if (Scaffold2Module.instance != null) Scaffold2Module.instance.resetBlockHudSettings();
+            ArrayListModule.instance.resetProfileMode();
             for (JsonElement e : arr) {
                 JsonObject o = e.getAsJsonObject();
                 String name = string(o, "name");
@@ -159,7 +166,8 @@ public class Profile {
                         }
                     }
                     m.guiUpdate();
-                    if (enabled != null && enabled && !m.isEnabled() && !SettingsModule.disableModulesOnLoad.isToggled()
+                    if (m.persistsEnabledState() && Boolean.TRUE.equals(enabled) && !m.isEnabled()
+                            && !SettingsModule.disableModulesOnLoad.isToggled()
                             && m != ModuleManager.commandLine && m != ModuleManager.gui && !m.isHoldBind()) {
                         m.enable();
                     }
@@ -217,7 +225,7 @@ public class Profile {
                     if (m.isProfile() || m instanceof ProfileManagerModule || m instanceof ScriptManagerModule) continue;
                     w.beginObject();
                     w.name("name").value(m.saveName());
-                    w.name("enabled").value(m.isEnabled());
+                    w.name("enabled").value(m.persistsEnabledState() && m.isEnabled());
                     w.name("hidden").value(m.isHidden());
                     w.name("keybind").value((long) m.getKeycode());
                     w.name("holdBind").value(m.isHoldBind());
@@ -325,8 +333,40 @@ public class Profile {
         if (module == ModuleManager.gui) {
             return ModuleManager.gui.profileSettingKey(setting);
         }
+        if (module instanceof ArrayListModule) {
+            return ((ArrayListModule) module).profileSettingKey(setting);
+        }
         return module instanceof KillAura2Module
                 ? ((KillAura2Module) module).profileSettingKey(setting) : setting.getName();
+    }
+
+    /** Move the shared HUD view controls from the former HUD module into Click GUI theme settings. */
+    private static void migrateHudViewSettings(JsonArray modules) {
+        JsonObject oldHud = null;
+        JsonObject clickGui = null;
+        String[] keys = {"View motion", "Motion amount", "3D HUD", "3D tilt"};
+        for (JsonElement element : modules) {
+            JsonObject module = element.getAsJsonObject();
+            String name = string(module, "name");
+            if (name.equals("HUD")) oldHud = module;
+            else if (name.equals(ClickGuiModule.NAME)) clickGui = module;
+        }
+        if (oldHud == null) return;
+
+        boolean hasLegacySetting = false;
+        for (String key : keys) hasLegacySetting |= oldHud.has(key);
+        if (!hasLegacySetting) return;
+        if (clickGui == null) {
+            clickGui = new JsonObject();
+            clickGui.addProperty("name", ClickGuiModule.NAME);
+            modules.add(clickGui);
+        }
+        for (String key : keys) {
+            if (oldHud.has(key) && !clickGui.has(key)) {
+                clickGui.add(key, oldHud.get(key));
+            }
+            oldHud.remove(key);
+        }
     }
 
     /**

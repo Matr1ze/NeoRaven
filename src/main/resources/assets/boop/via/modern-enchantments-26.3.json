@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "minecraftVersion": "26.3",
+  "entries": [
+    {
+      "key": "minecraft:aqua_affinity",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:bane_of_arthropods",
+      "maxLevel": 5
+    },
+    {
+      "key": "minecraft:binding_curse",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:blast_protection",
+      "maxLevel": 4
+    },
+    {
+      "key": "minecraft:breach",
+      "maxLevel": 4
+    },
+    {
+      "key": "minecraft:channeling",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:density",
+      "maxLevel": 5
+    },
+    {
+      "key": "minecraft:depth_strider",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:efficiency",
+      "maxLevel": 5
+    },
+    {
+      "key": "minecraft:feather_falling",
+      "maxLevel": 4
+    },
+    {
+      "key": "minecraft:fire_aspect",
+      "maxLevel": 2
+    },
+    {
+      "key": "minecraft:fire_protection",
+      "maxLevel": 4
+    },
+    {
+      "key": "minecraft:flame",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:fortune",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:frost_walker",
+      "maxLevel": 2
+    },
+    {
+      "key": "minecraft:impaling",
+      "maxLevel": 5
+    },
+    {
+      "key": "minecraft:infinity",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:knockback",
+      "maxLevel": 2
+    },
+    {
+      "key": "minecraft:looting",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:loyalty",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:luck_of_the_sea",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:lunge",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:lure",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:mending",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:multishot",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:piercing",
+      "maxLevel": 4
+    },
+    {
+      "key": "minecraft:power",
+      "maxLevel": 5
+    },
+    {
+      "key": "minecraft:projectile_protection",
+      "maxLevel": 4
+    },
+    {
+      "key": "minecraft:protection",
+      "maxLevel": 4
+    },
+    {
+      "key": "minecraft:punch",
+      "maxLevel": 2
+    },
+    {
+      "key": "minecraft:quick_charge",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:respiration",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:riptide",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:sharpness",
+      "maxLevel": 5
+    },
+    {
+      "key": "minecraft:silk_touch",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:smite",
+      "maxLevel": 5
+    },
+    {
+      "key": "minecraft:soul_speed",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:sweeping_edge",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:swift_sneak",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:thorns",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:unbreaking",
+      "maxLevel": 3
+    },
+    {
+      "key": "minecraft:vanishing_curse",
+      "maxLevel": 1
+    },
+    {
+      "key": "minecraft:wind_burst",
+      "maxLevel": 3
+    }
+  ]
+}

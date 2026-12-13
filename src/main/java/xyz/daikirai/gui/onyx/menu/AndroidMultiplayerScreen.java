@@ -1,5 +1,8 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+import static xyz.daikirai.client.UiLanguage.format;
+
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
@@ -207,7 +210,7 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
 
     @Override
     protected String caption() {
-        return entries.size() + (entries.size() == 1 ? " server" : " servers");
+        return format(entries.size() == 1 ? "%d server" : "%d servers", entries.size());
     }
 
     @Override
@@ -284,7 +287,7 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
         // populationInfo arrives with §7/§8 colour codes; the M3 caption supplies the colour here.
         String label = data.populationInfo == null ? "" : stripColors(data.populationInfo);
         if (label.isEmpty()) {
-            label = ping < 0 ? "Pinging\u2026" : (ping + " ms");
+            label = ping < 0 ? text("Pinging\u2026") : (ping + " ms");
         }
         ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, label, 74.0F), right - 52.0F, cy - 12.0F,
                 AndroidWallpaper.faintInk(), UI.ALIGN_RIGHT);
@@ -321,7 +324,7 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
         // One-off join: no entry is written to servers.dat (that is what "Add server" is for).
         actions.add(new Action("Direct connect", TONAL, this::directConnect));
         if (ViaCompatibility.available()) {
-            actions.add(new Action(ViaCompatibility.protocolLabel(), TONAL,
+            actions.add(new Action(text("Protocol") + " " + ViaCompatibility.name(ViaCompatibility.target()), TONAL,
                     () -> ViaCompatibility.openSelector(this)));
         }
         actions.add(new Action("Refresh", TEXT, () -> {
@@ -354,7 +357,7 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
         }
         final int index = selected;
         final ServerData data = entries.get(index);
-        confirm("Remove server?", "\"" + data.serverName + "\" will be removed from your list.", "Remove",
+        confirm("Remove server?", format("\"%s\" will be removed from your list.", data.serverName), "Remove",
                 () -> remove(index));
     }
 

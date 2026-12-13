@@ -3,6 +3,8 @@
 varying vec4 vertexColor;
 varying vec2 localPos;
 
+#include "onyx_step_mask.glsl"
+
 uniform sampler2D Sampler0;
 uniform vec2 uHalfExtents;
 uniform vec4 uCornerRadii;
@@ -21,7 +23,8 @@ float roundedDistance() {
 }
 
 void main() {
-    float distance = roundedDistance();
+    float distance = uBandDirection == 0.0 ? roundedDistance()
+                                          : stepBandDistance(localPos, uHalfExtents);
     float feather = 0.5 * max(fwidth(distance), uPixel * 1.5);
     float mask = 1.0 - smoothstep(-feather, feather, distance);
     if (mask <= 0.0) discard;

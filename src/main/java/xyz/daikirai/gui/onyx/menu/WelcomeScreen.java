@@ -2,16 +2,16 @@ package xyz.daikirai.gui.onyx.menu;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.client.gui.GuiLanguage;
 import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
 import xyz.daikirai.client.FirstRun;
+import xyz.daikirai.client.FontPreference;
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.Icons;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
-import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
 
@@ -26,8 +26,23 @@ import xyz.daikirai.gui.onyx.render.UI;
  * Material scheme derived from the ClickGUI accent, independent of the title screen's light/dark
  * setting — the screen is meant to be the shut-off tablet look.</p>
  *
- * <p>Both rows jump straight into the vanilla screens ({@code GuiLanguage} / {@code GuiOptions});
- * "Get started" hands over to the configured title screen.</p>
+ * <p>The language row switches the client locale and the accessibility row opens {@code GuiOptions}.
+ * "Get started" hands over to the configured title screen. The third row opens
+ * {@link FontSelectScreen}, the first-launch font picker.</p>
+ *
+ * <h3>Handoff contract</h3>
+ *
+ * <p>The visuals of this screen are expected to be replaced by an animation pass (see
+ * {@code docs/welcome-screen-handoff.md}). What that pass must keep:</p>
+ *
+ * <ul>
+ *   <li>the entry point routes the initial title-screen request here before any menu is drawn;</li>
+ *   <li>a reachable path to {@link FontSelectScreen};</li>
+ *   <li>finishing with {@link FirstRun#dismissed()} before showing
+ *       {@code MenuStyle.current().screen()}, or the menu request routes back into setup;</li>
+ *   <li>{@link #doesGuiPauseGame()} staying {@code false}, and the 640x396 design space so the two
+ *       screens keep sharing one scale/offset convention.</li>
+ * </ul>
  */
 public final class WelcomeScreen extends GuiScreen {
 
@@ -57,9 +72,12 @@ public final class WelcomeScreen extends GuiScreen {
     private static final float TEXT_LEFT = 330.0F;
     private static final float HEADLINE_Y = 188.0F;
     private static final float HEADLINE_LINE = 46.0F;
-    private static final float ROW_LANGUAGE = 284.0F;
-    private static final float ROW_ACCESSIBILITY = 324.0F;
-    private static final float ROW_HEIGHT = 34.0F;
+    // Three rows share the space the reference gives to two, so they sit a little tighter and the
+    // whole stack moves up to keep the "Get started" pill clear of the last one.
+    private static final float ROW_LANGUAGE = 262.0F;
+    private static final float ROW_ACCESSIBILITY = 298.0F;
+    private static final float ROW_FONT = 334.0F;
+    private static final float ROW_HEIGHT = 32.0F;
     private static final float BUTTON_RIGHT = 616.0F;
     private static final float BUTTON_Y = 366.0F;
 
@@ -75,8 +93,8 @@ public final class WelcomeScreen extends GuiScreen {
     private float my;
     private float dt;
     private long lastFrame;
-    private long shownAt;
     private float angle;
+    private boolean firstFrame = true;
 
     // Palette, resolved once per frame from the accent.
     private int background;
@@ -111,7 +129,6 @@ public final class WelcomeScreen extends GuiScreen {
         this.ox = (width / scale - DESIGN_WIDTH) / 2.0F;
         this.oy = (height / scale - DESIGN_HEIGHT) / 2.0F;
         this.lastFrame = 0L;
-        this.shownAt = System.currentTimeMillis();
         this.angle = 0.0F;
     }
 
@@ -137,11 +154,16 @@ public final class WelcomeScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        if (firstFrame) {
+            firstFrame = false;
+            System.out.println("[NeoRaven] First-run setup visible: "
+                    + xyz.daikirai.client.UiLanguage.current() + ", " + FontPreference.current());
+        }
         tickFrame();
         this.mx = mouseX / scale - ox;
         this.my = mouseY / scale - oy;
-        float appear = Ease.EMPHASIZED.get(Material.clamp(
-                (System.currentTimeMillis() - shownAt) / 620.0F, 0.0F, 1.0F));
+        // Setup controls are visible immediately, including when returning from language/font.
+        float appear = 1.0F;
 
         ui.begin();
         try {
@@ -222,13 +244,25 @@ public final class WelcomeScreen extends GuiScreen {
 
     private void drawText(float appear) {
         float slide = (1.0F - appear) * 14.0F;
-        ui.text(HEADLINE, "Welcome to your", TEXT_LEFT, HEADLINE_Y + slide, ink, UI.ALIGN_LEFT);
+        ui.text(HEADLINE, xyz.daikirai.client.UiLanguage.isChinese() ? "欢迎使用" : "Welcome to your", TEXT_LEFT, HEADLINE_Y + slide, ink, UI.ALIGN_LEFT);
         ui.text(HEADLINE, "NeoRaven", TEXT_LEFT, HEADLINE_Y + HEADLINE_LINE + slide, ink,
                 UI.ALIGN_LEFT);
 
         drawRow(0, ROW_LANGUAGE + slide, "\ue894", languageLabel(), false);
-        drawRow(1, ROW_ACCESSIBILITY + slide, "\ue853", "Accessibility", true);
+        drawRow(1, ROW_ACCESSIBILITY + slide, "\ue853", xyz.daikirai.client.UiLanguage.text("Accessibility"), true);
+        drawRow(2, ROW_FONT + slide, "\ue8d2", fontLabel(), true);
         drawButton(slide);
+    }
+
+    /**
+     * Current font choice, shown inline so the row doubles as the summary of what the picker set.
+     * The Chinese part of this label is rendered by MiSans and the Latin part by Google Sans, which
+     * is exactly the rule the picker offers.
+     */
+    private String fontLabel() {
+        FontPreference.Face face = FontPreference.current();
+        return (xyz.daikirai.client.UiLanguage.isChinese() ? "字体 · " : "Font · ")
+                + (face == FontPreference.Face.MISANS ? "MiSans" : "Google Sans · MiSans");
     }
 
     private void drawRow(int index, float y, String glyph, String label, boolean chevron) {
@@ -246,16 +280,11 @@ public final class WelcomeScreen extends GuiScreen {
     }
 
     private String languageLabel() {
-        try {
-            String name = mc.getLanguageManager().getCurrentLanguage().toString();
-            return name == null || name.isEmpty() ? "English (United States)" : name;
-        } catch (Throwable ignored) {
-            return "English (United States)";
-        }
+        return UiLanguage.text("Client language") + " · " + (UiLanguage.isChinese() ? "简体中文" : "English");
     }
 
     private void drawButton(float slide) {
-        String label = "Get started";
+        String label = xyz.daikirai.client.UiLanguage.isChinese() ? "开始使用" : "Get started";
         float textWidth = BUTTON_LABEL.width(label);
         float buttonWidth = Math.max(86.0F, textWidth + 32.0F);
         float buttonHeight = 28.0F;
@@ -274,9 +303,20 @@ public final class WelcomeScreen extends GuiScreen {
     // ------------------------------------------------------------------ //
 
     private boolean rowHit(int index) {
-        float y = index == 0 ? ROW_LANGUAGE : ROW_ACCESSIBILITY;
+        float y = rowY(index);
         return mx >= TEXT_LEFT - 10.0F && mx < BUTTON_RIGHT && my >= y - ROW_HEIGHT / 2.0F
                 && my < y + ROW_HEIGHT / 2.0F;
+    }
+
+    private static float rowY(int index) {
+        switch (index) {
+            case 0:
+                return ROW_LANGUAGE;
+            case 1:
+                return ROW_ACCESSIBILITY;
+            default:
+                return ROW_FONT;
+        }
     }
 
     private boolean mouseOver(float x, float y, float w, float h) {
@@ -284,7 +324,7 @@ public final class WelcomeScreen extends GuiScreen {
     }
 
     private boolean buttonHit() {
-        String label = "Get started";
+        String label = xyz.daikirai.client.UiLanguage.isChinese() ? "开始使用" : "Get started";
         float buttonWidth = Math.max(86.0F, BUTTON_LABEL.width(label) + 32.0F);
         return mouseOver(BUTTON_RIGHT - buttonWidth, BUTTON_Y, buttonWidth, 28.0F);
     }
@@ -307,12 +347,18 @@ public final class WelcomeScreen extends GuiScreen {
         }
         if (rowHit(0)) {
             click();
-            mc.displayGuiScreen(new GuiLanguage(this, mc.gameSettings, mc.getLanguageManager()));
+            UiLanguage.select(UiLanguage.isChinese() ? UiLanguage.Language.ENGLISH : UiLanguage.Language.CHINESE);
             return;
         }
         if (rowHit(1)) {
             click();
             mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings));
+            return;
+        }
+        if (rowHit(2)) {
+            click();
+            // The picker returns here, so "Get started" stays the only way out of the flow.
+            mc.displayGuiScreen(new FontSelectScreen(this));
         }
     }
 

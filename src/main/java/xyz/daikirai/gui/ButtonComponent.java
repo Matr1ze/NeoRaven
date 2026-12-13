@@ -68,7 +68,7 @@ public class ButtonComponent extends Component {
         } else {
             c = -1;
         }
-        mc.fontRendererObj.drawString(this.buttonSetting.getLabel(), tx, ty, c, false);
+        mc.fontRendererObj.drawString((this.buttonSetting.isMethodButton() ? "[=]  " : this.buttonSetting.isToggled() ? "[+]  " : "[-]  ") + xyz.daikirai.client.UiLanguage.text(this.buttonSetting.getName()), tx, ty, c, false);
         GL11.glPopMatrix();
     }
 

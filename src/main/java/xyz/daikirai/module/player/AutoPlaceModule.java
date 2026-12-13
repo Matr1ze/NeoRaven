@@ -1,5 +1,6 @@
 package xyz.daikirai.module.player;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.client.Chat;
 import xyz.daikirai.event.MotionEvent;
 import xyz.daikirai.module.Category;
@@ -281,15 +282,23 @@ public class AutoPlaceModule extends Module {
         }
     }
 
+    private static final HudTransition COUNT_TRANSITION = new HudTransition();
+
     public static void renderCount() {
-        if (showBlockCount == null || !showBlockCount.isToggled() || countText == null
-                || ScaffoldModule.countText != null || FastPlaceModule.countText() != null) {
-            return;
-        }
+        boolean requested = ModuleManager.enabled("AutoPlace") != null && (showBlockCount != null && showBlockCount.isToggled() && countText != null
+                && ScaffoldModule.countText == null && FastPlaceModule.countText() == null);
+        COUNT_TRANSITION.render(requested, AutoPlaceModule::drawCount);
+        if (!requested && COUNT_TRANSITION.reveal() <= 0.0F) countText = null;
+    }
+
+    private static void drawCount() {
+        if (countText == null) return;
         Minecraft mc = mc();
         long now = System.currentTimeMillis();
         int alpha;
-        if (active) {
+        if (ModuleManager.enabled("AutoPlace") == null || !showBlockCount.isToggled()) {
+            alpha = 240;
+        } else if (active) {
             long l = now - fadeInStart;
             alpha = l < 125L ? (int) ((float) l / 125.0f * 240.0f) : 240;
         } else {

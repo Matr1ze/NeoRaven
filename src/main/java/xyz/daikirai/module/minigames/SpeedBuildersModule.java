@@ -1,5 +1,6 @@
 package xyz.daikirai.module.minigames;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.client.Chat;
 import xyz.daikirai.client.ClientConfig;
 import xyz.daikirai.client.Hypixel;
@@ -113,7 +114,6 @@ public class SpeedBuildersModule extends Module {
     private static List<BlockPos> waiting;
     private static String status, theme, themeKey;
     private static int timeTicks;
-    private static long timeFadeAt;
     private static ItemStack lastItem;
     private static Map<BlockPos, Integer> highlights;
     private static Map<IBlockState, Integer> missing;
@@ -864,7 +864,7 @@ public class SpeedBuildersModule extends Module {
     }
 
     public static void render() {
-        Minecraft mc = mc();
+        if (Overlay.canRender()) renderTimer();
         if (state == 0) {
             return;
         }
@@ -885,29 +885,19 @@ public class SpeedBuildersModule extends Module {
                 InfoHud.add("&7Auto: " + (auto ? "&aENABLED" : "&cDISABLED"));
             }
         }
-        if (showTime.isToggled() && Overlay.canRender()) {
-            int alpha;
-            long now = System.currentTimeMillis();
-            if (state == 4 && timeTicks > 0) {
-                timeFadeAt = -1L;
-                alpha = 240;
-            } else {
-                if (timeFadeAt == -1L) {
-                    timeFadeAt = now;
-                }
-                long l = now - timeFadeAt;
-                alpha = l < 125L ? (int) (240.0f - (float) l / 125.0f * 240.0f) : 0;
-            }
-            if (alpha > 0) {
-                String s = "§b" + Strings.round((double) Math.abs(timeTicks) / 20.0, 1) + "s";
-                int x = RenderUtils.scaledWidth / 2 - mc.fontRendererObj.getStringWidth(s) / 2;
-                int y = RenderUtils.scaledHeight / 2 + 12;
-                GlStateManager.enableBlend();
-                GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-                mc.fontRendererObj.drawString(s, (float) x, (float) y, RenderUtils.withAlpha(-1, RenderUtils.clampAlpha(alpha)), true);
-                GlStateManager.disableBlend();
-            }
-        }
+    }
+
+    private static final HudTransition TIMER_TRANSITION = new HudTransition();
+    private static String timerText = "";
+
+    private static void renderTimer() {
+        boolean show = state != 0 && showTime != null && showTime.isToggled() && state == 4 && timeTicks > 0;
+        if (show) timerText = "§b" + Strings.round((double) Math.abs(timeTicks) / 20.0, 1) + "s";
+        TIMER_TRANSITION.render(show, () -> {
+            int x = RenderUtils.scaledWidth / 2 - mc.fontRendererObj.getStringWidth(timerText) / 2;
+            int y = RenderUtils.scaledHeight / 2 + 12;
+            mc.fontRendererObj.drawString(timerText, (float) x, (float) y, -1, true);
+        });
     }
 
     @Override
@@ -1150,7 +1140,6 @@ public class SpeedBuildersModule extends Module {
         lastState = 0;
         state = 0;
         ticks = 0;
-        timeFadeAt = 0;
         status = null;
         lastItem = null;
         center = null;

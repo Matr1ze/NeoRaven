@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.client.gui.*;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -118,7 +119,7 @@ abstract class MenuScreen extends GuiScreen {
         drawContent(s);
         if(!status.isEmpty()) {
             ui.scissorPush(18,panelHeight-32,panelWidth-36,22);
-            ui.text(Typeface.LABEL,status,18,panelHeight-21,error ? s.error : s.onSurfaceVariant,UI.ALIGN_LEFT); ui.scissorPop();
+            ui.text(Typeface.LABEL,UiLanguage.text(status),18,panelHeight-21,error ? s.error : s.onSurfaceVariant,UI.ALIGN_LEFT); ui.scissorPop();
         }
         for(MenuButton b:buttons) b.draw(ui,s,mx,my,dt);
         for(MenuField f:fields) if(f.visible) f.draw(ui,s);
@@ -127,7 +128,7 @@ abstract class MenuScreen extends GuiScreen {
         ui.pop(); ui.end();
         for(MenuButton b:buttons) if(b.icon!=null && b.label.isEmpty() && b.hit(mx,my)) {
             String tip="\ue5cd".equals(b.icon)?"Close":tooltip(b.icon);
-            if(!tip.isEmpty()) drawHoveringText(Collections.singletonList(tip),x,y);
+            if(!tip.isEmpty()) drawHoveringText(Collections.singletonList(UiLanguage.text(tip)),x,y);
         }
     }
     String tooltip(String icon) {
@@ -149,7 +150,7 @@ abstract class MenuScreen extends GuiScreen {
         b.enabled=!busy || "\ue5cd".equals(icon);
         buttons.add(b);
     }
-    void title(String text) { ui.text(Typeface.HEADLINE,text,20,27,Theme.scheme().onSurface,UI.ALIGN_LEFT); }
+    void title(String text) { ui.text(Typeface.HEADLINE,UiLanguage.text(text),20,27,Theme.scheme().onSurface,UI.ALIGN_LEFT); }
     void message(String text,boolean bad) { status=text; error=bad; }
     static String failure(Throwable e) {
         while(e.getCause()!=null) e=e.getCause();
@@ -228,7 +229,7 @@ abstract class MenuScreen extends GuiScreen {
             char[] chars=new char[text().length()]; Arrays.fill(chars,'*'); return new String(chars);
         }
         void draw(UI ui,Scheme s) {
-            ui.text(Typeface.LABEL,label,x,y-10,s.onSurfaceVariant,UI.ALIGN_LEFT);
+            ui.text(Typeface.LABEL,UiLanguage.text(label),x,y-10,s.onSurfaceVariant,UI.ALIGN_LEFT);
             ui.rounded(x,y,w,38,8,s.surfaceContainerHighest);
             ui.outline(x,y,w,38,8,input.isFocused()?1.5F:1,input.isFocused()?s.primary:s.outlineVariant);
             String value=display(); int cursor=input.getCursorPosition();

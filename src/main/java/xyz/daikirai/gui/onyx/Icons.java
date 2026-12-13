@@ -1,6 +1,7 @@
 package xyz.daikirai.gui.onyx;
 
 import xyz.daikirai.module.Category;
+import xyz.daikirai.client.UiLanguage;
 
 /** Material Icons codepoints used by the ClickGUI (same set the Onyx client shipped). */
 public final class Icons {
@@ -31,6 +32,14 @@ public final class Icons {
 
     /** Title-cased category label, as the Onyx rail showed it. */
     public static String label(Category category) {
+        if (UiLanguage.isChinese()) {
+            switch (category) {
+                case combat: return "战斗"; case movement: return "移动"; case player: return "玩家";
+                case world: return "世界"; case render: return "视觉"; case network: return "网络";
+                case minigames: return "小游戏"; case other: return "其他"; case client: return "客户端";
+                case scripts: return "脚本"; case profiles: return "配置"; default: break;
+            }
+        }
         String name = category.name();
         return name.substring(0, 1).toUpperCase() + name.substring(1);
     }

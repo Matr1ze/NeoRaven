@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+import static xyz.daikirai.client.UiLanguage.format;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.Session;
 import xyz.daikirai.account.*;
@@ -31,7 +33,7 @@ public final class AccountsScreen extends MenuScreen {
         List<AltAccount> list=filtered(); offset=Math.max(0,Math.min(offset,Math.max(0,list.size()-4)));
         if(list.isEmpty()) {
             ui.icon("\ue7fd",280,189,30,s.onSurfaceVariant);
-            ui.text(Typeface.BODY,list.isEmpty() && manager.accounts().isEmpty()?"No accounts yet":"No matching accounts",280,226,s.onSurfaceVariant,UI.ALIGN_CENTER);
+            ui.text(Typeface.BODY,text(manager.accounts().isEmpty()?"No accounts yet":"No matching accounts"),280,226,s.onSurfaceVariant,UI.ALIGN_CENTER);
         }
         for(int i=offset;i<Math.min(list.size(),offset+4);i++) {
             final AltAccount a=list.get(i); float y=125+(i-offset)*43;
@@ -41,7 +43,8 @@ public final class AccountsScreen extends MenuScreen {
             ui.text(Typeface.BODY_MEDIUM,a.name.substring(0,1),36,y+20,s.onSecondaryContainer,UI.ALIGN_CENTER);
             ui.text(Typeface.BODY_MEDIUM,a.name,58,y+13,s.onSurface,UI.ALIGN_LEFT);
             String type=a.type==AltAccount.Type.OFFLINE?"Offline":a.type==AltAccount.Type.ACCESS_TOKEN?"Access token":"Microsoft";
-            if(current) type+="  /  Active";
+            type=text(type);
+            if(current) type+="  /  "+text("Active");
             ui.text(Typeface.CAPTION,type,58,y+29,s.onSurfaceVariant,UI.ALIGN_LEFT);
             button(364,y+5,30,30,"","\ue14d",2,()->{ setClipboardString(a.name); message("Username copied",false); });
             button(400,y+5,30,30,"","\ue037",2,()->login(a));
@@ -55,7 +58,7 @@ public final class AccountsScreen extends MenuScreen {
         }
         ui.rect(20,305,520,1,s.outlineVariant);
         ui.scissorPush(20,310,245,28);
-        ui.text(Typeface.LABEL,"Session: "+mc.getSession().getUsername(),20,324,s.onSurfaceVariant,UI.ALIGN_LEFT); ui.scissorPop();
+        ui.text(Typeface.LABEL,format("Session: %s",mc.getSession().getUsername()),20,324,s.onSurfaceVariant,UI.ALIGN_LEFT); ui.scissorPop();
         button(285,310,145,28,"Restore launcher",null,2,()->{
             try { manager.restoreLauncher(); message("Restored launcher account",false); } catch(IOException e) { message(e.getMessage(),true); }
         });
@@ -63,11 +66,11 @@ public final class AccountsScreen extends MenuScreen {
             MenuScreen.enterFrom((mx+ox)*scale,(my+oy)*scale,lightBackdrop);
             mc.displayGuiScreen(new ProxyScreen(this));
         });
-        ui.text(Typeface.CAPTION,manager.accounts().size()+" saved",20,353,s.onSurfaceVariant,UI.ALIGN_LEFT);
+        ui.text(Typeface.CAPTION,format("%d saved",manager.accounts().size()),20,353,s.onSurfaceVariant,UI.ALIGN_LEFT);
         if(deleting!=null) {
             AltAccount a=deleting;
             ui.rounded(16,342,528,28,8,s.errorContainer);
-            ui.text(Typeface.LABEL,"Delete "+a.name+"?",26,356,s.onErrorContainer,UI.ALIGN_LEFT);
+            ui.text(Typeface.LABEL,ui.truncate(Typeface.LABEL,format("Delete %s?",a.name),310),26,356,s.onErrorContainer,UI.ALIGN_LEFT);
             button(348,342,84,28,"Cancel",null,2,()->deleting=null);
             button(436,342,100,28,"Delete",null,2,()-> {
                 try { manager.remove(a); deleting=null; selected=null; message("Account removed",false); }
@@ -83,7 +86,7 @@ public final class AccountsScreen extends MenuScreen {
     private void login(AltAccount a) {
         message("Logging in...",false);
         task(()->{ Session session=a.session(); manager.save(); return session; },session->{
-            try { manager.activate(a,session); selected=a; message("Logged in as "+a.name,false); }
+            try { manager.activate(a,session); selected=a; message(format("Logged in as %s",a.name),false); }
             catch(IOException e) { message(e.getMessage(),true); }
         });
     }
@@ -92,11 +95,11 @@ public final class AccountsScreen extends MenuScreen {
         task(()->{
             if(a.type==AltAccount.Type.MICROSOFT) MicrosoftLogin.refresh(a); else a.refreshProfile();
             manager.save(); return a;
-        },account->message("Refreshed "+account.name,false));
+        },account->message(format("Refreshed %s",account.name),false));
     }
     private void copy(String label,String value) {
         if(value==null || value.isEmpty()) { message("Nothing to copy",true); return; }
-        setClipboardString(value); message(label+" copied",false);
+        setClipboardString(value); message(format("%s copied",text(label)),false);
     }
     private void menu(String label,Runnable action) { menuLabels.add(label); menuActions.add(action); }
     @Override void drawOverlay(Scheme s) {

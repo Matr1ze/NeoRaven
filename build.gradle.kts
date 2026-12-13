@@ -41,8 +41,14 @@ dependencies {
     embed(files("libs/jlayer.jar"))
     // ZXing core: the NetEase QR login code is generated client-side from the login URL.
     embed(files("libs/zxing-core-3.5.3.jar"))
-    // Java 8 backport of ViaVersion, ViaBackwards and ViaRewind, with their runtime stubs.
-    embed(files("libs/via-protocol-java8.jar"))
+    embed("org.joml:joml:1.10.5")
+    // Minecraft 1.8.9 supplies JNA 3.4.0 in the parent classloader. Compile against
+    // that API; embedding a newer JNA mixes incompatible classes and native libraries.
+    compileOnly("net.java.dev.jna:jna:3.4.0")
+    compileOnly("net.java.dev.jna:platform:3.4.0")
+    // Pinned Java 8 runtime: ViaVersion/Backwards 5.12.3, Rewind 4.2.0, Legacy 3.1.0,
+    // AprilFools 4.2.4 and jvmdowngrader API 2.0.1. Rebuild: tools/build_via_runtime.py
+    embed(files("libs/via-protocol-java8-26.3.jar"))
 }
 
 tasks.processResources {
@@ -52,9 +58,12 @@ tasks.processResources {
 tasks.withType<JavaCompile> { options.encoding = "UTF-8" }
 
 tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(embed.map { if (it.isDirectory) it else zipTree(it) }) {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/MANIFEST.MF", "LICENSE.txt")
         exclude("META-INF/services/javax.annotation.processing.Processor")
+        // Built from source; exclude the duplicate embedded codec.
+        exclude("com/viaversion/viaversion/api/type/types/LongArrayType.class")
     }
     manifest.attributes(
         "TweakClass" to "org.spongepowered.asm.launch.MixinTweaker",
@@ -66,3 +75,11 @@ tasks.jar {
 }
 
 tasks.named<org.gradle.jvm.tasks.Jar>("remapJar") { archiveFileName.set("RavenB4.jar") }
+
+val localizationCheck by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("xyz.daikirai.client.UiLanguageCheck")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(8)) })
+}
+tasks.check { dependsOn(localizationCheck) }

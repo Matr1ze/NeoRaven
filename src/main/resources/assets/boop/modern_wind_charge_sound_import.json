@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "source": {
+    "gameVersion": "26.3",
+    "assetsIndexId": "34",
+    "assetsIndexSha256": "286d76e66c3dbaecb60fdafd2ba4dcaaef3983e36b59a132306f679bedaa5015",
+    "soundsJsonSha1": "7975165ad4a3c0cb3c05078b914eac0f2c3b5f5f"
+  },
+  "events": [
+    {
+      "identifier": "entity.wind_charge.throw",
+      "sample": "random/bow",
+      "definition": "random/bow"
+    },
+    {
+      "identifier": "entity.wind_charge.wind_burst",
+      "sample": "entity/wind_charge/wind_burst1",
+      "definition": {
+        "attenuation_distance": 8,
+        "name": "entity/wind_charge/wind_burst1",
+        "pitch": 1.25
+      }
+    },
+    {
+      "identifier": "entity.wind_charge.wind_burst",
+      "sample": "entity/wind_charge/wind_burst2",
+      "definition": {
+        "attenuation_distance": 8,
+        "name": "entity/wind_charge/wind_burst2",
+        "pitch": 1.25
+      }
+    },
+    {
+      "identifier": "entity.wind_charge.wind_burst",
+      "sample": "entity/wind_charge/wind_burst3",
+      "definition": {
+        "attenuation_distance": 8,
+        "name": "entity/wind_charge/wind_burst3",
+        "pitch": 1.25
+      }
+    },
+    {
+      "identifier": "entity.breeze.charge",
+      "sample": "mob/breeze/charge1",
+      "definition": "mob/breeze/charge1"
+    },
+    {
+      "identifier": "entity.breeze.charge",
+      "sample": "mob/breeze/charge2",
+      "definition": "mob/breeze/charge2"
+    },
+    {
+      "identifier": "entity.breeze.charge",
+      "sample": "mob/breeze/charge3",
+      "definition": "mob/breeze/charge3"
+    },
+    {
+      "identifier": "entity.breeze.shoot",
+      "sample": "mob/breeze/shoot",
+      "definition": "mob/breeze/shoot"
+    },
+    {
+      "identifier": "entity.breeze.shoot",
+      "sample": "mob/breeze/shoot",
+      "definition": {
+        "name": "mob/breeze/shoot",
+        "pitch": 1.1
+      }
+    },
+    {
+      "identifier": "entity.breeze.shoot",
+      "sample": "mob/breeze/shoot",
+      "definition": {
+        "name": "mob/breeze/shoot",
+        "pitch": 1.2
+      }
+    },
+    {
+      "identifier": "entity.breeze.wind_burst",
+      "sample": "mob/breeze/wind_burst1",
+      "definition": {
+        "name": "mob/breeze/wind_burst1",
+        "pitch": 1.2
+      }
+    },
+    {
+      "identifier": "entity.breeze.wind_burst",
+      "sample": "mob/breeze/wind_burst2",
+      "definition": {
+        "name": "mob/breeze/wind_burst2",
+        "pitch": 1.2
+      }
+    },
+    {
+      "identifier": "entity.breeze.wind_burst",
+      "sample": "mob/breeze/wind_burst3",
+      "definition": {
+        "name": "mob/breeze/wind_burst3",
+        "pitch": 1.2
+      }
+    }
+  ],
+  "samples": [
+    {
+      "path": "assets/boop/sounds/modern/entity/wind_charge/wind_burst1.ogg",
+      "asset": "minecraft/sounds/entity/wind_charge/wind_burst1.ogg",
+      "sha1": "22b61f8192748c33e482b973edd993eed7c405da",
+      "bytes": 14478
+    },
+    {
+      "path": "assets/boop/sounds/modern/entity/wind_charge/wind_burst2.ogg",
+      "asset": "minecraft/sounds/entity/wind_charge/wind_burst2.ogg",
+      "sha1": "839b5c67010398d2e655500b498e9931e9a30ce1",
+      "bytes": 12663
+    },
+    {
+      "path": "assets/boop/sounds/modern/entity/wind_charge/wind_burst3.ogg",
+      "asset": "minecraft/sounds/entity/wind_charge/wind_burst3.ogg",
+      "sha1": "55ffa7726f8f2603fea7c0db2b27633a49b3fe20",
+      "bytes": 11676
+    },
+    {
+      "path": "assets/boop/sounds/modern/mob/breeze/charge1.ogg",
+      "asset": "minecraft/sounds/mob/breeze/charge1.ogg",
+      "sha1": "c57dce9bbf07003810a36c0f790cb130bee8030e",
+      "bytes": 7913
+    },
+    {
+      "path": "assets/boop/sounds/modern/mob/breeze/charge2.ogg",
+      "asset": "minecraft/sounds/mob/breeze/charge2.ogg",
+      "sha1": "13b3f8c2125605191c427190a47ebb7467e12f5c",
+      "bytes": 8765
+    },
+    {
+      "path": "assets/boop/sounds/modern/mob/breeze/charge3.ogg",
+      "asset": "minecraft/sounds/mob/breeze/charge3.ogg",
+      "sha1": "ebcb1dde470b8c8022890809f85b9deb5c35e9b6",
+      "bytes": 8013
+    },
+    {
+      "path": "assets/boop/sounds/modern/mob/breeze/shoot.ogg",
+      "asset": "minecraft/sounds/mob/breeze/shoot.ogg",
+      "sha1": "e0e6b98db313e09f51ccb63000911509facc7744",
+      "bytes": 10877
+    },
+    {
+      "path": "assets/boop/sounds/modern/mob/breeze/wind_burst1.ogg",
+      "asset": "minecraft/sounds/mob/breeze/wind_burst1.ogg",
+      "sha1": "88fcac4f179539ebd3fb60d92db4cdbf16266ddd",
+      "bytes": 19287
+    },
+    {
+      "path": "assets/boop/sounds/modern/mob/breeze/wind_burst2.ogg",
+      "asset": "minecraft/sounds/mob/breeze/wind_burst2.ogg",
+      "sha1": "f51bb9bbe6c1b2c4e0acc313908e9cd768b8c449",
+      "bytes": 17029
+    },
+    {
+      "path": "assets/boop/sounds/modern/mob/breeze/wind_burst3.ogg",
+      "asset": "minecraft/sounds/mob/breeze/wind_burst3.ogg",
+      "sha1": "32b595ddc5004a2bff43d90ed029a2cf934f0ac0",
+      "bytes": 15054
+    },
+    {
+      "path": "assets/boop/sounds/modern/random/bow.ogg",
+      "asset": "minecraft/sounds/random/bow.ogg",
+      "sha1": "4a6c47aa4f8c2cfe3237b250ed19b8714d611fd2",
+      "bytes": 7282
+    }
+  ]
+}

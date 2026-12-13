@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -69,7 +70,7 @@ public final class LoadingOverlay {
         float subtitleY = cancelY(height) - CANCEL_GAP - 8.0F;
         float titleY = subtitleY - SUBTITLE_GAP;
         INDICATOR.draw(ui, x, titleY - TITLE_GAP - SHAPE / 2.0F, SHAPE, scheme.primary);
-        ui.text(Typeface.HEADLINE, title, x, titleY, scheme.onSurface, UI.ALIGN_CENTER);
+        ui.text(Typeface.HEADLINE, UiLanguage.text(title), x, titleY, scheme.onSurface, UI.ALIGN_CENTER);
         if (subtitle != null && !subtitle.isEmpty()) {
             ui.text(Typeface.BODY, subtitle, x, subtitleY, scheme.onSurfaceVariant, UI.ALIGN_CENTER);
         }
@@ -85,7 +86,7 @@ public final class LoadingOverlay {
         int fill = hover ? Material.mix(scheme.primaryContainer, scheme.primary, 0.18F)
                 : scheme.primaryContainer;
         ui.rounded(bx, by, CANCEL_WIDTH, CANCEL_HEIGHT, CANCEL_HEIGHT / 2.0F, fill);
-        ui.text(Typeface.LABEL, "Cancel", bx + CANCEL_WIDTH / 2.0F, by + CANCEL_HEIGHT / 2.0F,
+        ui.text(Typeface.LABEL, UiLanguage.text("Cancel"), bx + CANCEL_WIDTH / 2.0F, by + CANCEL_HEIGHT / 2.0F,
                 scheme.onPrimaryContainer, UI.ALIGN_CENTER);
     }
 }

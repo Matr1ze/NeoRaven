@@ -21,8 +21,13 @@ import xyz.daikirai.gui.onyx.Text;
 @Mixin(GuiDownloadTerrain.class)
 public class MixinGuiDownloadTerrain {
 
-    @Inject(method = "drawScreen", at = @At("HEAD"))
+    @Inject(method = "drawScreen", at = @At("HEAD"), cancellable = true)
     private void clickgui$loadingOverlay(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        // Warp Transition covers the screen: no terrain screen on top of its sweep.
+        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) {
+            ci.cancel();
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
         ScaledResolution resolution = new ScaledResolution(mc);
         ServerData server = mc.getCurrentServerData();

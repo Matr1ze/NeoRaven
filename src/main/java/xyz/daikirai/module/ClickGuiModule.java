@@ -18,7 +18,9 @@ import xyz.daikirai.gui.onyx.OnyxClickGui;
 import xyz.daikirai.gui.onyx.Panel;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
+import xyz.daikirai.gui.onyx.menu.FontSelectScreen;
 import xyz.daikirai.gui.onyx.menu.MenuTheme;
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.samsara.SamsaraClickGui;
 import xyz.daikirai.module.setting.ButtonSetting;
@@ -43,8 +45,22 @@ public final class ClickGuiModule extends Module {
     private final EnumMap<Style, List<Setting>> styleSettings = new EnumMap<>(Style.class);
     private final EnumMap<Style, ArrayList<Setting>> visibleSettings = new EnumMap<>(Style.class);
     private final List<ArrayList<Setting>> samsaraSettings = new ArrayList<>();
-    private SliderSetting style, samsaraLayout, samsaraInterface, samsaraScale;
+    private SliderSetting style, transitionDuration, samsaraLayout, samsaraInterface, samsaraScale;
     private ButtonSetting resetSamsara;
+    private final ButtonSetting fontSettings = new ButtonSetting("Font");
+    private final SliderSetting languageSettings = new SliderSetting("Client language", "", "", 0, 0, 1, 1,
+            new String[]{"English", "简体中文"}, null) {
+        @Override
+        public double getInput() {
+            return UiLanguage.isChinese() ? 1 : 0;
+        }
+
+        @Override
+        public void setValue(double value) {
+            UiLanguage.Language language = value >= 0.5 ? UiLanguage.Language.CHINESE : UiLanguage.Language.ENGLISH;
+            if (language != UiLanguage.current()) UiLanguage.select(language);
+        }
+    };
     private SamsaraClickGui samsaraScreen;
 
     public static SliderSetting accent;
@@ -60,6 +76,10 @@ public final class ClickGuiModule extends Module {
     public static ButtonSetting followGuiScale;
     public static ButtonSetting frostedGlass;
     public static ButtonSetting liquidGlass;
+    public static ButtonSetting hudViewMotion;
+    public static SliderSetting hudMotionAmount;
+    public static ButtonSetting threeDimensionalHud;
+    public static SliderSetting threeDimensionalHudTilt;
     public static ButtonSetting toggleSound;
     /** Mode row: 0 = the synthesized tick, 1 = the vanilla lever click. */
     public static SliderSetting soundStyle;
@@ -106,6 +126,8 @@ public final class ClickGuiModule extends Module {
     public ClickGuiModule(int key) {
         super(NAME, Category.client, key);
         instance = this;
+        languageSettings.notSaved();
+        languageSettings.describeInOnyx(null, null, Setting.OnyxControl.SEGMENTED);
         for (Style group : Style.values()) {
             styleSettings.put(group, new ArrayList<>());
         }
@@ -231,6 +253,11 @@ public final class ClickGuiModule extends Module {
         saveCategoryPositions = (ButtonSetting) require(Style.CLASSIC, "Save category positions");
         saveCategoryPositions.notSaved();
 
+        transitionDuration = (SliderSetting) ModuleManager.setting(this, "Transition duration");
+        hudViewMotion = (ButtonSetting) ModuleManager.setting(this, "View motion");
+        hudMotionAmount = (SliderSetting) ModuleManager.setting(this, "Motion amount");
+        threeDimensionalHud = (ButtonSetting) ModuleManager.setting(this, "3D HUD");
+        threeDimensionalHudTilt = (SliderSetting) ModuleManager.setting(this, "3D tilt");
         style = (SliderSetting) settings.get(0);
         samsaraLayout = (SliderSetting) require(Style.SAMSARA, "Samsara layout");
         samsaraInterface = (SliderSetting) require(Style.SAMSARA, "Interface");
@@ -239,6 +266,15 @@ public final class ClickGuiModule extends Module {
         for (Style group : Style.values()) {
             ArrayList<Setting> visible = new ArrayList<>();
             visible.add(style);
+            if (group == Style.ONYX) visible.add(languageSettings);
+            visible.add(transitionDuration);
+            visible.add(hudViewMotion);
+            visible.add(hudMotionAmount);
+            visible.add(threeDimensionalHud);
+            visible.add(threeDimensionalHudTilt);
+            if (group == Style.ONYX) {
+                visible.add(fontSettings);
+            }
             visible.addAll(styleSettings.get(group));
             visibleSettings.put(group, visible);
         }
@@ -259,9 +295,18 @@ public final class ClickGuiModule extends Module {
         sync();
     }
 
+    public static long transitionDuration() {
+        return instance == null || instance.transitionDuration == null ? 320L
+                : (long) instance.transitionDuration.getInput();
+    }
+
 
     @Override
     public void guiButtonToggled(ButtonSetting b) {
+        if (b == fontSettings && mc.currentScreen instanceof OnyxClickGui) {
+            mc.displayGuiScreen(new FontSelectScreen(mc.currentScreen));
+            return;
+        }
         if (b == liquidGlass) {
             exclusiveHudGlass(liquidGlass);
             syncLiquidGlass();

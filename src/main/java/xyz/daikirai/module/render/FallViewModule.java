@@ -1,5 +1,6 @@
 package xyz.daikirai.module.render;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.client.BotCheck;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
@@ -47,13 +48,21 @@ public class FallViewModule extends Module {
         fallFrom = 0.0;
     }
 
+    private static final HudTransition TRANSITION = new HudTransition();
+
     public static void render() {
-        if (text == null) {
-            return;
-        }
+        boolean enabled = ModuleManager.enabled("Fall View") != null;
+        TRANSITION.render(enabled && text != null, () -> drawReadout(enabled));
+        if (!enabled && TRANSITION.reveal() <= 0.0F) text = null;
+    }
+
+    private static void drawReadout(boolean enabled) {
+        if (text == null) return;
         long now = System.currentTimeMillis();
         int a;
-        if (shown) {
+        if (!enabled) {
+            a = 240;
+        } else if (shown) {
             long l = now - shownAt;
             a = l < (long) 125 ? (int) ((float) l / (float) 125 * (float) 240) : 240;
         } else {

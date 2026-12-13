@@ -1,8 +1,8 @@
 package xyz.daikirai.module.movement;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.util.MoveUtils;
 import xyz.daikirai.util.PlayerUtils;
-import xyz.daikirai.client.Overlay;
 import xyz.daikirai.client.RenderDispatcher;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
@@ -14,7 +14,6 @@ import xyz.daikirai.util.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.awt.Color;
 
@@ -59,17 +58,11 @@ public class FlyModule extends Module {
         }
     }
 
-    @SubscribeEvent
-    public void onRenderTick(TickEvent.RenderTickEvent e) {
-        if (!showBps.enabled || e.phase != TickEvent.Phase.END || !Overlay.canRender()) {
-            return;
-        }
-        // The watermark island shows the same number while it is on; drawing both looked like a
-        // duplicate. With Watermark off (or its "Fly bps" switch off) the crosshair readout stays.
-        if (WatermarkModule.islandOwnsFlyBps()) {
-            return;
-        }
-        drawBps();
+    private final HudTransition bpsTransition = new HudTransition();
+
+    public static void renderHud() {
+        if (instance != null) instance.bpsTransition.render(instance.isEnabled() && instance.showBps()
+                && !WatermarkModule.islandOwnsFlyBps(), FlyModule::drawBps);
     }
 
     public boolean showBps() {

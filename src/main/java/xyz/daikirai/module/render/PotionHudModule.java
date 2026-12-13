@@ -11,8 +11,11 @@ import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.ColorSetting;
 import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
+
+import java.util.ArrayList;
 
 /**
  * Material 3 Expressive potion list, ported from OpenOnyx's {@code PotionHUDModule}.
@@ -42,6 +45,9 @@ public final class PotionHudModule extends Module {
     public static SliderSetting positionX;
     public static SliderSetting positionY;
     public static SliderSetting sort;
+    private static SliderSetting style;
+    private ColorSetting waveColor;
+    private ArrayList<Setting> classicSettings;
 
     public PotionHudModule(int key) {
         super("PotionHUD", Category.render, key);
@@ -50,6 +56,8 @@ public final class PotionHudModule extends Module {
 
     @Override
     public void link() {
+        style = slider("Style");
+        waveColor = (ColorSetting) ModuleManager.setting(this, "Wave color");
         scale = slider("Scale");
         positionX = slider("Position X");
         positionY = slider("Position Y");
@@ -62,6 +70,8 @@ public final class PotionHudModule extends Module {
         lowTimeWarning = button("Low time warning");
         hideAmbient = button("Hide ambient");
         editPosition = button("Edit position");
+        classicSettings = new ArrayList<>(settings);
+        classicSettings.remove(waveColor);
 
         registerRenderer();
     }
@@ -94,7 +104,7 @@ public final class PotionHudModule extends Module {
                     return;
                 }
                 ClickGuiModule.sync();
-                HUD.render(instance, false);
+                xyz.daikirai.gui.onyx.hud.HudViewMotion.render(() -> HUD.render(instance, false));
             }
         };
         MinecraftForge.EVENT_BUS.register(listener);
@@ -130,6 +140,22 @@ public final class PotionHudModule extends Module {
 
     public boolean frosted() {
         return frostedGlass == null || frostedGlass.isToggled();
+    }
+
+    public boolean liquidWave() {
+        return style != null && style.getInput() == 1;
+    }
+
+    public ColorSetting waveColor() {
+        return waveColor;
+    }
+
+    @Override public ArrayList<Setting> getSettings() {
+        return classicSettings == null || liquidWave() ? settings : classicSettings;
+    }
+
+    @Override public ArrayList<Setting> persistedSettings() {
+        return settings;
     }
 
     public boolean showIcons() {

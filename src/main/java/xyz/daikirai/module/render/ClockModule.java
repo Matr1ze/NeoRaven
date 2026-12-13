@@ -1,13 +1,11 @@
 package xyz.daikirai.module.render;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.input.Mouse;
-import xyz.daikirai.client.Overlay;
 import xyz.daikirai.gui.onyx.hud.AndroidClock;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -66,30 +64,13 @@ public final class ClockModule extends VisualModule {
         dragging = false;
     }
 
-    @SubscribeEvent
-    public void render(TickEvent.RenderTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || instance == null || !instance.isEnabled()) {
-            return;
-        }
-        if (!Overlay.canRender()) {
-            if (!(mc.currentScreen instanceof xyz.daikirai.gui.onyx.NotificationCenterScreen)) visible.set(0.0F);
-            return;
-        }
-        draw(event.renderTickTime);
-    }
+    private final HudTransition transition = new HudTransition();
 
-    /** Draws the clock; also called from {@code HudPass} while a morphing screen is open. */
     public static void renderHud() {
-        // HudPass bypasses the tick event, so the enabled check has to happen here as well.
-        if (instance != null && instance.isEnabled()) {
-            instance.draw(0.0F);
-        }
+        if (instance != null) instance.transition.render(instance.isEnabled(), instance::draw);
     }
 
-    private void draw(float partialTicks) {
-        if (!isEnabled()) {
-            return;
-        }
+    private void draw() {
         Minecraft mc = Minecraft.getMinecraft();
         long now = System.nanoTime();
         float delta = lastFrame == 0L ? 16.0F : Math.min(100.0F, (now - lastFrame) / 1.0E6F);

@@ -3,21 +3,9 @@ package xyz.daikirai.mixin;
 import xyz.daikirai.hook.Hooks;
 import net.minecraft.client.LoadingScreenRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.multiplayer.PlayerControllerMP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.MovingObjectPosition;
-import net.minecraft.util.MovingObjectPosition.MovingObjectType;
-import net.minecraft.util.Vec3;
-import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,8 +17,6 @@ import org.lwjgl.opengl.Display;
 import xyz.daikirai.gui.onyx.menu.AndroidScreens;
 import xyz.daikirai.gui.onyx.render.GuiFont;
 import xyz.daikirai.gui.onyx.render.GuiOpenAnimation;
-import xyz.daikirai.via.ViaOffhand;
-import xyz.daikirai.via.ViaCompatibility;
 
 import java.io.IOException;
 
@@ -38,6 +24,8 @@ import java.io.IOException;
 public class MixinMinecraft {
     /** Frame rate used while the window is unfocused or minimized. */
     private static final int HIDDEN_FPS = 20;
+    /** Ceiling for the title screen and any open screen, whatever Max Framerate says. */
+    private static final int MENU_FPS = 120;
 
     @Shadow public GuiScreen currentScreen;
 
@@ -47,99 +35,62 @@ public class MixinMinecraft {
     private void onyx$keepServerTransitionVisible(LoadingScreenRenderer screen, String text,
                                                   WorldClient nextWorld, String loadingMessage) {
         // This call swaps a vanilla dirt frame immediately, before the next GUI can draw.
+        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
         if (!AndroidScreens.coversWorldLoading((Minecraft) (Object) this, nextWorld == null)) {
             screen.displayLoadingString(text);
         }
     }
 
-    @Inject(method = "runTick", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/WorldClient;updateEntities()V"))
-    private void onyx$pollOffhandSwap(CallbackInfo ci) {
-        ViaOffhand.pollSwap((Minecraft) (Object) this);
+    /** Lets Warp Transition keep the departure world at the exact moment of a world switch, whatever path caused it. */
+    @Inject(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V", at = @At("HEAD"))
+    private void clickgui$warpBeforeWorldSwitch(WorldClient nextWorld, String loadingMessage, CallbackInfo ci) {
+        xyz.daikirai.module.render.WarpTransitionModule.beforeLoadWorld(nextWorld);
     }
 
-    @Inject(method = "clickMouse", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;attackEntity(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/entity/Entity;)V",
-            shift = At.Shift.AFTER))
-    private void onyx$flushViaAttackSwing(CallbackInfo ci) {
-        Minecraft mc = (Minecraft) (Object) this;
-        ViaCompatibility.flushAttackSwing(mc.thePlayer.sendQueue.getNetworkManager());
+    /** loadWorld forces a full GC on every world switch: a visible freeze in the middle of the warp animation. */
+    @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+            at = @At(value = "INVOKE", target = "Ljava/lang/System;gc()V"))
+    private void clickgui$warpSkipsFullGc() {
+        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
+        System.gc();
     }
 
-    @Inject(method = "rightClickMouse", at = @At("TAIL"))
-    private void onyx$useOffhand(CallbackInfo ci) {
-        Minecraft mc = (Minecraft) (Object) this;
-        MovingObjectPosition hit = mc.objectMouseOver;
-        boolean untargeted = hit == null || hit.typeOfHit == MovingObjectType.MISS
-                || (hit.typeOfHit == MovingObjectType.BLOCK && mc.theWorld.isAirBlock(hit.getBlockPos()));
-        if (untargeted && mc.thePlayer.getHeldItem() == null) {
-            ViaOffhand.useFallback(mc);
+    /** The other direct-to-screen loading frame in loadWorld (the texture-pack background); hidden during a warp. */
+    @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/LoadingScreenRenderer;resetProgressAndMessage(Ljava/lang/String;)V"))
+    private void clickgui$warpHidesLoadingReset(LoadingScreenRenderer screen, String text,
+                                               WorldClient nextWorld, String loadingMessage) {
+        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) return;
+        screen.resetProgressAndMessage(text);
+    }
+
+    /**
+     * No terrain screen during a warp: the animation covers the screen, and keeping the screen closed
+     * keeps the mouse grabbed so the view can still turn while the new world loads in the background.
+     */
+    @Inject(method = "displayGuiScreen", at = @At("HEAD"), cancellable = true)
+    private void clickgui$warpSkipsTerrainScreen(GuiScreen screen, CallbackInfo ci) {
+        if (screen instanceof net.minecraft.client.gui.GuiDownloadTerrain
+                && xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) {
+            ci.cancel();
         }
     }
 
-    @Redirect(method = "rightClickMouse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;sendUseItem(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;)Z"))
-    private boolean onyx$useItemAfterTarget(PlayerControllerMP controller, EntityPlayer player, World world, ItemStack main) {
-        if (player instanceof EntityPlayerSP && ViaOffhand.supports((EntityPlayerSP) player) && !controller.isSpectator()) {
-            Minecraft mc = (Minecraft) (Object) this;
-            if (ViaOffhand.hasLocalSwordPose(player, main)) {
-                if (ViaOffhand.useFallback(mc)) {
-                    ViaOffhand.clearSwordPose();
-                } else {
-                    ViaOffhand.beginSwordPose((EntityPlayerSP) player, main);
-                }
-                return false;
-            }
-            if (main.getItem() instanceof ItemBlock && ViaOffhand.useFallback(mc)) {
-                return false;
-            }
-        }
-        return controller.sendUseItem(player, world, main);
-    }
-
-    @Redirect(method = "rightClickMouse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;onPlayerRightClick(Lnet/minecraft/client/entity/EntityPlayerSP;Lnet/minecraft/client/multiplayer/WorldClient;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/BlockPos;Lnet/minecraft/util/EnumFacing;Lnet/minecraft/util/Vec3;)Z"))
-    private boolean onyx$useOffhandOnBlock(PlayerControllerMP controller, EntityPlayerSP player, WorldClient world,
-                                          ItemStack main, BlockPos pos, EnumFacing face, Vec3 hit) {
-        Minecraft mc = (Minecraft) (Object) this;
-        if (main == null && player.isSneaking() && ViaOffhand.useFallback(mc)) {
-            // Sneaking with an occupied offhand bypasses block activation on the modern server.
-            return false;
-        }
-        boolean used = controller.onPlayerRightClick(player, world, main, pos, face, hit);
-        // The legacy block interaction returns early when the main hand is empty.
-        if (!used && main == null) {
-            ViaOffhand.useFallback(mc);
-        }
-        if (used) {
-            ViaOffhand.clearSwordPose();
-        }
-        return used;
-    }
-
-    @Redirect(method = "rightClickMouse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;isPlayerRightClickingOnEntity(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/MovingObjectPosition;)Z"))
-    private boolean onyx$interactAtEntity(PlayerControllerMP controller, EntityPlayer player, Entity target,
-                                          MovingObjectPosition hit) {
-        boolean used = controller.isPlayerRightClickingOnEntity(player, target, hit);
-        if (used) {
-            ViaOffhand.clearSwordPose();
-        }
-        return used;
-    }
-
-    @Redirect(method = "rightClickMouse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;interactWithEntitySendPacket(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/entity/Entity;)Z"))
-    private boolean onyx$useOffhandOnEntity(PlayerControllerMP controller, EntityPlayer player, Entity target) {
-        boolean used = controller.interactWithEntitySendPacket(player, target);
-        if (used) {
-            ViaOffhand.clearSwordPose();
-        } else if (player.getHeldItem() == null) {
-            ViaOffhand.useFallback((Minecraft) (Object) this);
-        }
-        return used;
+    /** During a cross-world Warp Transition the renderer stays on the departure (fake) world. */
+    @Redirect(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/RenderGlobal;setWorldAndLoadRenderers(Lnet/minecraft/client/multiplayer/WorldClient;)V"))
+    private void clickgui$warpKeepsRenderer(net.minecraft.client.renderer.RenderGlobal renderer, WorldClient world,
+                                           WorldClient nextWorld, String loadingMessage) {
+        if (nextWorld != null && xyz.daikirai.module.render.WarpTransitionModule.keepsRenderer()) return;
+        renderer.setWorldAndLoadRenderers(world);
     }
 
     @Inject(method = "displayGuiScreen", at = @At("RETURN"))
     private void onyx$screenOpened(GuiScreen requested, CallbackInfo ci) {
-        ViaOffhand.clearSwordPose();
         GuiOpenAnimation.opened(currentScreen);
+        xyz.daikirai.client.ImeCompatibility.onScreenChanged();
     }
 
     /** Replaces the vanilla Mojang splash with the animated NeoRaven loading screen. */
@@ -203,25 +154,20 @@ public class MixinMinecraft {
     }
 
     /**
-     * Lifts 1.8.9's hard 30 fps clamp for "no world, but a screen is open".
+     * Caps menus and screens so they cannot drive the render loop at "unlimited" speed.
      *
      * <p>Vanilla's {@code Minecraft#getLimitFramerate()} is
      * {@code theWorld == null && currentScreen != null ? 30 : gameSettings.limitFramerate}, and the
-     * render loop feeds it to {@code Display.sync}. That is exactly the title screen: the rewritten
-     * menu - and everything opened from it, the world list, the settings sheet and the ClickGUI -
-     * was drawn once every 33.3 ms while the same client runs at several hundred fps in-world. The
-     * menu therefore looked laggy, and the dock springs, the closing sheet and the wallpaper
-     * parallax all stepped at 30 Hz.</p>
+     * render loop feeds it to {@code Display.sync}. The rewritten menu is fully animated (dock
+     * springs, sheet transitions, wallpaper parallax, frosted-glass capture), so the 30 fps clamp was
+     * lifted - but following Max Framerate exactly means a player who picked 260 ("unlimited") gets
+     * the title screen rendered at several hundred frames per second. Nothing there needs those
+     * frames: they only drive the glass capture, and on a desktop GPU the card and PSU audibly whine
+     * while the player is still sitting in the menu.</p>
      *
-     * <p>Screens now follow the game's own Max Framerate setting, so in-world and out-of-world
-     * frames are limited by the same number (260 means "unlimited" in 1.8.9's options, and the
-     * render loop skips {@code Display.sync} at that value).</p>
-     *
-     * <p>A minimized window is throttled to {@value #HIDDEN_FPS} fps instead. With Max Framerate on
-     * "unlimited" the client otherwise spins at several thousand frames per second into a window the
-     * driver is not presenting - on Windows that turns minimizing a fullscreen window into
-     * multi-second stalls and then a hard hang - and every one of those frames still drove the
-     * frosted-glass capture. An unfocused window that is still on screen keeps the normal limit.</p>
+     * <p>Out-of-world frames and frames with an open screen therefore stop at {@value #MENU_FPS},
+     * while a lower Max Framerate keeps its own value. In-world frames with no screen still follow
+     * the player setting untouched, and a minimized window stays at {@value #HIDDEN_FPS}.</p>
      */
     @Inject(method = "getLimitFramerate", at = @At("HEAD"), cancellable = true)
     private void onyx$menuFramerate(CallbackInfoReturnable<Integer> cir) {
@@ -230,7 +176,17 @@ public class MixinMinecraft {
             cir.setReturnValue(Integer.valueOf(HIDDEN_FPS));
             return;
         }
-        cir.setReturnValue(Integer.valueOf(minecraft.gameSettings == null
-                ? 260 : minecraft.gameSettings.limitFramerate));
+        int limit = minecraft.gameSettings == null ? MENU_FPS : minecraft.gameSettings.limitFramerate;
+        if (minecraft.theWorld == null || minecraft.currentScreen != null) {
+            limit = Math.min(limit, MENU_FPS);
+        }
+        cir.setReturnValue(Integer.valueOf(limit));
     }
+
+    /** Flush translated protocol tasks once after the actual client tick, including menus. */
+    @Inject(method = "runTick", at = @At("RETURN"), require = 1)
+    private void neoraven$finishViaClientTick(CallbackInfo ci) {
+        xyz.daikirai.via.modern.ViaHooks.onClientTickEnd();
+    }
+
 }

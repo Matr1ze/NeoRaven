@@ -18,6 +18,7 @@ import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
 import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.CustomGuiModule;
 
@@ -74,15 +75,20 @@ public final class Scoreboard {
     private float dragOffsetX;
     private float dragOffsetY;
 
+    private final HudTransition transition = new HudTransition();
+
     /** Draws (and updates) the card; {@code preview} keeps it visible for the position editor. */
     public void render(CustomGuiModule module, boolean preview) {
-        if (module == null) {
-            return;
-        }
+        if (module == null) return;
+        if (preview) drawHud(module, true);
+        else transition.render(module.scoreboardEnabled(), () -> drawHud(module, false));
+    }
+
+    private void drawHud(CustomGuiModule module, boolean preview) {
         float delta = tick();
         poll();
 
-        boolean active = (preview || module.scoreboardEnabled()) && !rows.isEmpty();
+        boolean active = !rows.isEmpty();
         visible.to(active ? 1.0F : 0.0F, active ? 260.0F : 180.0F,
                 active ? Ease.EMPHASIZED : Ease.DECELERATE);
         visible.update(delta);

@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.module.movement.SprintModule;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.ScaledResolution;
@@ -32,7 +33,7 @@ public class SprintTextEditor extends HudEditor {
         SprintModule.posX = this.x;
         SprintModule.posY = this.y;
         ScaledResolution sr = new ScaledResolution(this.mc);
-        InfoHudEditor.rainbowText(HELP, '-', sr.getScaledWidth() / 2 - 84, sr.getScaledHeight() / 2 - 20, 2L, 0L, true, this.mc.fontRendererObj);
+        InfoHudEditor.rainbowText(UiLanguage.text(HELP), '-', sr.getScaledWidth() / 2 - 84, sr.getScaledHeight() / 2 - 20, 2L, 0L, true, this.mc.fontRendererObj);
     }
 
     @Override
@@ -56,7 +57,7 @@ public class SprintTextEditor extends HudEditor {
     @Override
     public void initGui() {
         super.initGui();
-        this.resetButton = new GuiButtonExt(1, this.width - 90, this.height - 25, 85, 20, "Reset position");
+        this.resetButton = new GuiButtonExt(1, this.width - 90, this.height - 25, 85, 20, UiLanguage.text("Reset position"));
         this.buttonList.add(this.resetButton);
         this.targetX = SprintModule.posX;
         this.targetY = SprintModule.posY;

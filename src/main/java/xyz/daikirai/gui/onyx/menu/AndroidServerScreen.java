@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import org.lwjgl.input.Keyboard;
@@ -92,14 +94,14 @@ public final class AndroidServerScreen extends GuiScreen {
         float cardHeight = CARD_HEIGHT;
         ui.shadow(cardX, cardY, cardWidth, cardHeight, 28.0F, 4);
         ui.rounded(cardX, cardY, cardWidth, cardHeight, 28.0F, AndroidWallpaper.sheet());
-        ui.textBaseline(Typeface.BODY_MEDIUM, index >= 0 ? "Edit server" : "Add server", cardX + 24.0F,
+        ui.textBaseline(Typeface.BODY_MEDIUM, text(index >= 0 ? "Edit server" : "Add server"), cardX + 24.0F,
                 cardY + 40.0F, AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-        ui.textBaseline(Typeface.CAPTION, "Name and address of the server", cardX + 24.0F, cardY + 62.0F,
+        ui.textBaseline(Typeface.CAPTION, text("Name and address of the server"), cardX + 24.0F, cardY + 62.0F,
                 AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
         drawField("Server name", nameField, cardX + 24.0F, fieldY(0));
         drawField("Server address", addressField, cardX + 24.0F, fieldY(1));
         if (!error.isEmpty()) {
-            ui.textBaseline(Typeface.CAPTION, error, cardX + 24.0F, cardY + 200.0F, AndroidWallpaper.errorInk(), UI.ALIGN_LEFT);
+            ui.textBaseline(Typeface.CAPTION, text(error), cardX + 24.0F, cardY + 200.0F, AndroidWallpaper.errorInk(), UI.ALIGN_LEFT);
         }
 
         float bw = 84.0F;
@@ -108,10 +110,10 @@ public final class AndroidServerScreen extends GuiScreen {
         boolean addHovered = point(mx, my, bx, by, bw, 30.0F);
         ui.rounded(bx, by, bw, 30.0F, 15.0F, addHovered ? Material.mix(AndroidWallpaper.primary(), AndroidWallpaper.card(), 0.12F)
                 : AndroidWallpaper.primary());
-        ui.text(Typeface.LABEL, index >= 0 ? "Save" : "Add", bx + bw / 2.0F, by + 15.0F,
+        ui.text(Typeface.LABEL, text(index >= 0 ? "Save" : "Add"), bx + bw / 2.0F, by + 15.0F,
                 AndroidWallpaper.onPrimary(), UI.ALIGN_CENTER);
         ui.rounded(bx - 8.0F - bw, by, bw, 30.0F, 15.0F, AndroidWallpaper.surfaceHigh());
-        ui.text(Typeface.LABEL, "Cancel", bx - 8.0F - bw / 2.0F, by + 15.0F, AndroidWallpaper.ink(),
+        ui.text(Typeface.LABEL, text("Cancel"), bx - 8.0F - bw / 2.0F, by + 15.0F, AndroidWallpaper.ink(),
                 UI.ALIGN_CENTER);
         ui.alphaPop();
         ui.pop();
@@ -119,7 +121,7 @@ public final class AndroidServerScreen extends GuiScreen {
     }
 
     private void drawField(String label, GuiTextField field, float x, float y) {
-        ui.textBaseline(Typeface.CAPTION, label, x, y, AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
+        ui.textBaseline(Typeface.CAPTION, text(label), x, y, AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
         boolean focused = field.isFocused();
         ui.rounded(x, y + 12.0F, cardWidth - 48.0F, 36.0F, 12.0F,
                 focused ? Material.mix(AndroidWallpaper.card(), AndroidWallpaper.primaryContainer(), 0.35F)

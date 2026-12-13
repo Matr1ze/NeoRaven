@@ -13,7 +13,7 @@ public final class WindowTitle {
 
     /** Never animated: it is visible from the first frame of every cycle. */
     private static final String PREFIX = "Neo";
-    private static final String BODY = "Raven b2";
+    private static final String BODY = "Raven b2.5";
     /** Used by the rare cycle; the prefix still stays put. */
     private static final String RARE_BODY = "Raven u8963";
     private static final float RARE_CHANCE = 0.10F;

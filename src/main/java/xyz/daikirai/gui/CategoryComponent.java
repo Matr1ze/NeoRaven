@@ -170,7 +170,7 @@ public class CategoryComponent {
         GL11.glPushMatrix();
         float nameX = 13.5f;
         if (this.openAnimation != null) {
-            float center = this.getWidth() / 2.0f - (float) mc.fontRendererObj.getStringWidth(this.categoryName.name()) / 2.0f;
+            float center = this.getWidth() / 2.0f - (float) mc.fontRendererObj.getStringWidth(xyz.daikirai.gui.onyx.Icons.label(this.categoryName)) / 2.0f;
             if (this.opening) {
                 nameX = this.openAnimation.getValue(nameX, center, 2);
             } else if (this.closing) {
@@ -179,7 +179,7 @@ public class CategoryComponent {
                 nameX = center;
             }
         }
-        renderer.drawString(this.categoryName.name(), this.x + nameX, this.y + 4.0f, ClickGuiModule.categoryNameColor.rgb, false);
+        renderer.drawString(xyz.daikirai.gui.onyx.Icons.label(this.categoryName), this.x + nameX, this.y + 4.0f, ClickGuiModule.categoryNameColor.rgb, false);
         RenderUtils.resetColor();
         GlStateManager.scale(this.iconScale, this.iconScale, this.iconScale);
         ItemStack icon = active ? this.categoryName.activeIcon : this.categoryName.icon;

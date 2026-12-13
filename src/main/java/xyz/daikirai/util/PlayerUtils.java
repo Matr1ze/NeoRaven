@@ -492,9 +492,11 @@ public final class PlayerUtils {
             PacketUtils.send(new C0APacketAnimation());
         } else {
             mc.thePlayer.swingItem();
-            if (resetEquip) {
-                mc.getItemRenderer().resetEquippedProgress();
-            }
+        }
+        // The reset belongs to both paths: a silent swing still has to swallow the equip dip that
+        // the caller's own item change would otherwise animate.
+        if (resetEquip) {
+            mc.getItemRenderer().resetEquippedProgress();
         }
     }
 
@@ -502,14 +504,8 @@ public final class PlayerUtils {
         attacking = true;
         swing(packetSwing, false);
         mc.playerController.attackEntity(mc.thePlayer, entity);
-        // ViaRewind cancels the legacy C0A and queues it until the next movement packet. Left
-        // buffered, the swing lands after the attack's movement packet (Grim PacketOrderB
-        // "post-attack") or not before the next attack at all ("pre-attack"). Vanilla attacks
-        // already drain the queue right after the attack in MixinMinecraft; module attacks have to
-        // do the same so every attack is followed immediately by its swing.
-        if (mc.getNetHandler() != null) {
-            xyz.daikirai.via.ViaCompatibility.flushAttackSwing(mc.getNetHandler().getNetworkManager());
-        }
+        // Module attacks bypass Minecraft.clickMouse, so finish their native swing here.
+        xyz.daikirai.via.modern.ViaHooks.onNativeAttack(mc.thePlayer);
         attacking = false;
         ClickUtils.onAttackClick();
     }

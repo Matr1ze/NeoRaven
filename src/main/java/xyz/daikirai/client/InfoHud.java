@@ -1,5 +1,6 @@
 package xyz.daikirai.client;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.InfoHudEditor;
 import xyz.daikirai.module.SettingsModule;
 import xyz.daikirai.util.RenderUtils;
@@ -105,82 +106,99 @@ public final class InfoHud {
         }
     }
 
+    private static final HudTransition TRANSITION = new HudTransition();
+    private static final List<Line> lastLines = new ArrayList<>();
+    private static int lastWidth, lastLeft, lastRight, lastGap;
+    private static boolean lastHasItems;
+
     public static void render(boolean visible) {
-        int n = lines.size();
-        if (n == 0) {
-            return;
-        }
         if (visible) {
-            boolean background = SettingsModule.background != SettingsModule.Background.None;
-            animate(width, leftColumn, rightColumn, background);
-            float w = curWidth;
-            float left = curLeft;
-            float right = curRight;
-            int x = InfoHudEditor.hudX;
-            int y = InfoHudEditor.defaultY();
-            float x1 = x - 5;
-            float x2 = (float) x + w + 5.0f - 1.0f;
-            float y1 = y - 5;
-            float y2 = y + (n - 1) * 12 + mc.fontRendererObj.FONT_HEIGHT + 5;
-            boolean shadow = false;
-            if (background) {
-                if (SettingsModule.background == SettingsModule.Background.Rect) {
-                    RenderUtils.rect(x1, y1, x2 - 0.5f, y2 - 1.5f, 0x7D000000);
-                } else {
-                    if (x1 <= 0.0f) {
-                        x1 = -3.0f;
-                    }
-                    if (x2 > (float) RenderUtils.scaledWidth) {
-                        x2 = RenderUtils.scaledWidth + 3;
-                    }
-                    RenderUtils.roundedRect(x1, y1, x2 - 0.5f, y2 - 1.5f, 8.0f, 0x7D000000);
-                }
-                scissor(x1, y1, x2 - 0.5f, y2 - 1.5f);
-            } else {
-                shadow = true;
+            if (!lines.isEmpty()) {
+                lastLines.clear();
+                lastLines.addAll(lines);
+                lastWidth = width;
+                lastLeft = leftColumn;
+                lastRight = rightColumn;
+                lastGap = gap;
+                lastHasItems = hasItems;
             }
-            for (int i = 0; i < n; ++i) {
-                Line line = lines.get(i);
-                if (line.columns) continue;
-                mc.fontRendererObj.drawString(line.left, (float) x, (float) (y + i * 12), -1, shadow);
-            }
-            if (background) {
-                scissor(x, y1, (float) x + left, y2 - 1.5f);
-            }
-            for (int i = 0; i < n; ++i) {
-                Line line = lines.get(i);
-                if (!line.columns) continue;
-                mc.fontRendererObj.drawString(line.left, (float) x, (float) (y + i * 12), -1, shadow);
-            }
-            if (background) {
-                scissor(x1, y1, x2 - 0.5f, y2 - 1.5f);
-            }
-            float rx = (float) x + left + (float) gap;
-            for (int i = 0; i < n; ++i) {
-                Line line = lines.get(i);
-                if (!line.columns) continue;
-                mc.fontRendererObj.drawString(line.right, rx + right - (float) line.rightWidth, (float) (y + i * 12), -1, shadow);
-            }
-            if (hasItems) {
-                float ix = (rx + right + (float) gap) * 1.6f;
-                GlStateManager.pushMatrix();
-                GlStateManager.scale(0.625f, 0.625f, 0.625f);
-                for (int i = 0; i < n; ++i) {
-                    Line line = lines.get(i);
-                    if (!line.columns || line.item == null) continue;
-                    float iy = ((float) (y + i * 12) - 0.5f) * 1.6f;
-                    GL11.glDepthFunc(519);
-                    RenderUtils.drawItem(line.item, ix, iy);
-                }
-                GL11.glDepthFunc(515);
-                GlStateManager.popMatrix();
-            }
-            if (background) {
-                GL11.glDisable(3089);
-            }
-            RenderUtils.resetColor();
+            TRANSITION.render(!lines.isEmpty(), InfoHud::drawLast);
+            if (TRANSITION.reveal() <= 0.0F && lines.isEmpty()) lastLines.clear();
         }
         clear();
+    }
+
+    private static void drawLast() {
+        int n = lastLines.size();
+        if (n == 0) return;
+        boolean background = SettingsModule.background != SettingsModule.Background.None;
+        animate(lastWidth, lastLeft, lastRight, background);
+        float w = curWidth;
+        float left = curLeft;
+        float right = curRight;
+        int x = InfoHudEditor.hudX;
+        int y = InfoHudEditor.defaultY();
+        float x1 = x - 5;
+        float x2 = (float) x + w + 5.0f - 1.0f;
+        float y1 = y - 5;
+        float y2 = y + (n - 1) * 12 + mc.fontRendererObj.FONT_HEIGHT + 5;
+        boolean shadow = false;
+        if (background) {
+            if (SettingsModule.background == SettingsModule.Background.Rect) {
+                RenderUtils.rect(x1, y1, x2 - 0.5f, y2 - 1.5f, 0x7D000000);
+            } else {
+                if (x1 <= 0.0f) {
+                    x1 = -3.0f;
+                }
+                if (x2 > (float) RenderUtils.scaledWidth) {
+                    x2 = RenderUtils.scaledWidth + 3;
+                }
+                RenderUtils.roundedRect(x1, y1, x2 - 0.5f, y2 - 1.5f, 8.0f, 0x7D000000);
+            }
+            scissor(x1, y1, x2 - 0.5f, y2 - 1.5f);
+        } else {
+            shadow = true;
+        }
+        for (int i = 0; i < n; ++i) {
+            Line line = lastLines.get(i);
+            if (line.columns) continue;
+            mc.fontRendererObj.drawString(line.left, (float) x, (float) (y + i * 12), -1, shadow);
+        }
+        if (background) {
+            scissor(x, y1, (float) x + left, y2 - 1.5f);
+        }
+        for (int i = 0; i < n; ++i) {
+            Line line = lastLines.get(i);
+            if (!line.columns) continue;
+            mc.fontRendererObj.drawString(line.left, (float) x, (float) (y + i * 12), -1, shadow);
+        }
+        if (background) {
+            scissor(x1, y1, x2 - 0.5f, y2 - 1.5f);
+        }
+        float rx = (float) x + left + (float) gap;
+        for (int i = 0; i < n; ++i) {
+            Line line = lastLines.get(i);
+            if (!line.columns) continue;
+            mc.fontRendererObj.drawString(line.right, rx + right - (float) line.rightWidth, (float) (y + i * 12), -1, shadow);
+        }
+        if (lastHasItems) {
+            float ix = (rx + right + (float) gap) * 1.6f;
+            GlStateManager.pushMatrix();
+            GlStateManager.scale(0.625f, 0.625f, 0.625f);
+            for (int i = 0; i < n; ++i) {
+                Line line = lastLines.get(i);
+                if (!line.columns || line.item == null) continue;
+                float iy = ((float) (y + i * 12) - 0.5f) * 1.6f;
+                GL11.glDepthFunc(519);
+                RenderUtils.drawItem(line.item, ix, iy);
+            }
+            GL11.glDepthFunc(515);
+            GlStateManager.popMatrix();
+        }
+        if (background) {
+            GL11.glDisable(3089);
+        }
+        RenderUtils.resetColor();
     }
 
     private static void scissor(float x1, float y1, float x2, float y2) {

@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.module.SettingsModule;
 import xyz.daikirai.util.RenderUtils;
 import net.minecraft.client.gui.FontRenderer;
@@ -36,7 +37,7 @@ public class InfoHudEditor extends HudEditor {
     @Override
     public void initGui() {
         super.initGui();
-        this.resetButton = new GuiButtonExt(1, this.width - 90, this.height - 25, 85, 20, "Reset position");
+        this.resetButton = new GuiButtonExt(1, this.width - 90, this.height - 25, 85, 20, UiLanguage.text("Reset position"));
         this.buttonList.add(this.resetButton);
         this.x = hudX;
         this.y = hudY < 0 ? defaultY() : hudY;
@@ -51,7 +52,7 @@ public class InfoHudEditor extends HudEditor {
         hudY = this.y;
         int tx = RenderUtils.scaledWidth / 2 - 84;
         int ty = RenderUtils.scaledHeight / 2 - 20;
-        rainbowText(HELP, '-', tx, ty, 2L, 0L, true, this.mc.fontRendererObj);
+        rainbowText(UiLanguage.text(HELP), '-', tx, ty, 2L, 0L, true, this.mc.fontRendererObj);
     }
 
     @Override
@@ -66,6 +67,7 @@ public class InfoHudEditor extends HudEditor {
     }
 
     private void drawExample(String[] lines) {
+        lines = java.util.Arrays.stream(lines).map(UiLanguage::text).toArray(String[]::new);
         FontRenderer fr = this.mc.fontRendererObj;
         int w = 0;
         for (String s : lines) {

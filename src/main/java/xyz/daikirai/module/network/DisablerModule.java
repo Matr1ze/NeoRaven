@@ -28,7 +28,7 @@ import java.util.Random;
  *     <li><b>Prediction inventory</b> — outgoing inventory packets ({@code C16} status, {@code C0E}
  *     click, {@code C0D} close) are swallowed and replayed in one batch when the window closes or
  *     the player respawns, so the server never sees the intermediate inventory states. That is what
- *     makes Vanilla-InvWalk / Silent-InvManager safe to use.</li>
+ *     makes Vanilla InvWalk safe to use.</li>
  *     <li><b>C09</b> — a held-item-swap packet is made to look like a normal hotbar shuffle by
  *     picking a second sword slot; {@link #getC09TargetSlot()}, {@link #getSwapSlot()} and
  *     {@link #getAltSlot(int)} are the hooks other modules call.</li>
@@ -79,7 +79,7 @@ public final class DisablerModule extends Module {
     @Override
     public void onEnable() {
         if (prediction() && inventory != null && inventory.isToggled()) {
-            Chat.print("§dDisabler: §7inventory packets are now predicted; Vanilla InvWalk / Silent InvManager are safe to use.");
+            Chat.print("§dDisabler: §7inventory packets are now predicted; Vanilla InvWalk is safe to use.");
         }
         c09Warned = false;
         reset();

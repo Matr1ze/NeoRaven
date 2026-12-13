@@ -2,20 +2,27 @@ package xyz.daikirai.module.render;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraft.client.gui.GuiChat;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.util.ChatAllowedCharacters;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import xyz.daikirai.client.Overlay;
+import xyz.daikirai.gui.ClickGui;
 import xyz.daikirai.gui.IslandPositionEditor;
 import xyz.daikirai.gui.IslandTextEditor;
+import xyz.daikirai.gui.onyx.OnyxClickGui;
 import xyz.daikirai.gui.onyx.hud.InfoBar;
 import xyz.daikirai.gui.onyx.hud.Island;
 import xyz.daikirai.gui.onyx.hud.NowPlaying;
+import xyz.daikirai.gui.samsara.SamsaraClickGui;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
+import xyz.daikirai.module.other.CountdownModule;
 import xyz.daikirai.module.player.ChestStealerModule;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.Setting;
@@ -48,6 +55,8 @@ public final class WatermarkModule extends Module {
     public static ButtonSetting moduleToggles;
     public static ButtonSetting showLogo;
     private static ButtonSetting editIslandText;
+    /** The island surface itself; the top-left info pill keeps working while this is off. */
+    public static ButtonSetting showIsland;
     public static ButtonSetting frostedGlass;
     public static ButtonSetting scaffoldBlocks;
     public static ButtonSetting editPosition;
@@ -100,6 +109,7 @@ public final class WatermarkModule extends Module {
         samsaraY = slider("Samsara: Position Y");
         moduleToggles = button("Module toggles");
         showLogo = button("Logo");
+        showIsland = button("Show island");
         editIslandText = button("Edit island text");
         frostedGlass = button("Frosted glass");
         scaffoldBlocks = button("Scaffold blocks");
@@ -210,15 +220,24 @@ public final class WatermarkModule extends Module {
             }
 
             @SubscribeEvent
-            public void onMusicMouse(GuiScreenEvent.MouseInputEvent.Pre event) {
-                if (!(event.gui instanceof net.minecraft.client.gui.GuiChat)
-                        || !org.lwjgl.input.Mouse.getEventButtonState()
-                        || org.lwjgl.input.Mouse.getEventButton() != 0 || !musicChatVisible()) return;
-                net.minecraft.client.gui.ScaledResolution resolution = new net.minecraft.client.gui.ScaledResolution(mc);
-                float x = org.lwjgl.input.Mouse.getEventX() * resolution.getScaledWidth() / (float) mc.displayWidth;
-                float y = resolution.getScaledHeight() - org.lwjgl.input.Mouse.getEventY()
+            public void onIslandMouse(GuiScreenEvent.MouseInputEvent.Pre event) {
+                if (event.gui != mc.currentScreen || Mouse.getEventButton() != 0 || !islandVisible()) {
+                    return;
+                }
+                if (!Mouse.getEventButtonState()) {
+                    if (ISLAND.releaseCountdownClick()) event.setCanceled(true);
+                    return;
+                }
+                boolean countdown = countdownControlsVisible();
+                boolean music = islandChatVisible() && xyz.daikirai.music.MusicIsland.hasTrack();
+                if (!countdown && !music) return;
+                ScaledResolution resolution = new ScaledResolution(mc);
+                float x = Mouse.getEventX() * resolution.getScaledWidth() / (float) mc.displayWidth;
+                float y = resolution.getScaledHeight() - Mouse.getEventY()
                         * resolution.getScaledHeight() / (float) mc.displayHeight - 1.0F;
-                if (ISLAND.musicClick(x, y)) event.setCanceled(true);
+                if ((countdown && ISLAND.countdownClick(x, y)) || (music && ISLAND.musicClick(x, y))) {
+                    event.setCanceled(true);
+                }
             }
 
             @SubscribeEvent
@@ -226,7 +245,9 @@ public final class WatermarkModule extends Module {
                 if (event.phase != TickEvent.Phase.END || instance == null) {
                     return;
                 }
-                if (!Overlay.canRender() && !musicChatVisible()) {
+                boolean overlay = Overlay.canRender();
+                boolean countdownOverScreen = countdownControlsVisible();
+                if (!overlay && !countdownOverScreen && !(islandChatVisible() && xyz.daikirai.music.MusicIsland.hasTrack())) {
                     ISLAND.hideTabList();
                     return;
                 }
@@ -234,7 +255,8 @@ public final class WatermarkModule extends Module {
                 NowPlaying.setEnabled(instance.isEnabled() && instance.nowPlaying() || NotificationsModule.needsMedia());
                 // The island draws vanilla FontRenderer text (the tab list's server header/footer),
                 // and RenderTick listeners are not inside the per-frame font scope.
-                renderHud(Overlay.canRender(), Overlay.canRender());
+                xyz.daikirai.gui.onyx.hud.HudViewMotion.render(
+                        () -> renderHud(overlay || countdownOverScreen, overlay));
             }
         };
         MinecraftForge.EVENT_BUS.register(listener);
@@ -257,7 +279,12 @@ public final class WatermarkModule extends Module {
                 INFO_BAR.render(instance);
             }
             if (island) {
-                ISLAND.render(instance, false);
+                if (islandVisible()) {
+                    ISLAND.render(instance, false);
+                } else {
+                    // Clearing the expansion state also hands the tab list back to vanilla.
+                    ISLAND.hideTabList();
+                }
             }
         } finally {
             xyz.daikirai.gui.onyx.render.GuiFont.end();
@@ -283,15 +310,32 @@ public final class WatermarkModule extends Module {
 
     @Override
     public void onDisable() {
-        ISLAND.reset();
-        INFO_BAR.reset();
         NowPlaying.setEnabled(false);
     }
 
-    private static boolean musicChatVisible() {
+    private static boolean islandChatVisible() {
         return mc.theWorld != null && mc.thePlayer != null && !mc.gameSettings.hideGUI
-                && !mc.gameSettings.showDebugInfo && mc.currentScreen instanceof net.minecraft.client.gui.GuiChat
-                && xyz.daikirai.music.MusicIsland.hasTrack();
+                && !mc.gameSettings.showDebugInfo && mc.currentScreen instanceof GuiChat;
+    }
+
+    /**
+     * The island surface is drawn at all. Independent of the info pill: turning the island off
+     * leaves the top-left readout, the tab list and the chest screen to their vanilla behaviour.
+     */
+    public static boolean islandVisible() {
+        return showIsland == null || showIsland.isToggled();
+    }
+
+    public static boolean countdownVisible() {
+        return instance != null && instance.isEnabled() && islandVisible() && CountdownModule.active() != null;
+    }
+
+    public static boolean countdownControlsVisible() {
+        if (!countdownVisible() || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo) return false;
+        if (mc.currentScreen instanceof OnyxClickGui) {
+            return ((OnyxClickGui) mc.currentScreen).countdownHudReady();
+        }
+        return mc.currentScreen instanceof ClickGui || mc.currentScreen instanceof SamsaraClickGui || islandChatVisible();
     }
 
     public static Island island() {
@@ -304,8 +348,8 @@ public final class WatermarkModule extends Module {
 
     public static boolean replacesChestScreen() {
         // The Samsara island has no chest card, so containers keep their vanilla screen.
-        return !samsaraMode() && chestStealerEnabled() && mc.theWorld != null && !mc.gameSettings.hideGUI
-                && !mc.gameSettings.showDebugInfo && mc.currentScreen instanceof GuiChest
+        return !samsaraMode() && islandVisible() && chestStealerEnabled() && mc.theWorld != null
+                && !mc.gameSettings.hideGUI && !mc.gameSettings.showDebugInfo && mc.currentScreen instanceof GuiChest
                 && ChestStealerModule.instance != null && ChestStealerModule.instance.visualSession() != null;
     }
 
@@ -475,7 +519,7 @@ public final class WatermarkModule extends Module {
     /** True when the island is the one showing the Fly speed, so the module skips its own readout. */
     public static boolean islandOwnsFlyBps() {
         WatermarkModule module = instance;
-        return module != null && module.isEnabled() && module.flyBps();
+        return module != null && module.isEnabled() && module.flyBps() && islandVisible();
     }
 
     public boolean infoPanel() {
@@ -561,7 +605,7 @@ public final class WatermarkModule extends Module {
     /** The player list replaces the vanilla one while the island owns it. */
     public static boolean replacesTablist() {
         // The Samsara island has no tab list panel, so the vanilla list must keep drawing.
-        return !samsaraMode() && instance != null && instance.isEnabled()
+        return !samsaraMode() && islandVisible() && instance != null && instance.isEnabled()
                 && tablist != null && tablist.isToggled() && Overlay.canRender();
     }
 

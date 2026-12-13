@@ -64,6 +64,9 @@ public final class GuiFont {
     }
 
     private static TtfFont font(int index) {
+        if (xyz.daikirai.client.FontPreference.current() == xyz.daikirai.client.FontPreference.Face.MISANS) {
+            return Typeface.misansFace();
+        }
         if (FONTS[index] == null) {
             String[] weights = {"regular", "medium", "semibold", "bold"};
             FONTS[index] = TtfFont.load(ROOT + weights[index] + ".ttf", 24.0F);

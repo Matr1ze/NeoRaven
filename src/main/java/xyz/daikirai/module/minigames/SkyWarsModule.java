@@ -1,5 +1,6 @@
 package xyz.daikirai.module.minigames;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.client.BotCheck;
 import xyz.daikirai.client.Chat;
 import xyz.daikirai.client.ChatCommands;
@@ -145,27 +146,22 @@ public class SkyWarsModule extends Module {
                 InfoHud.add(line);
             }
         }
-        if (countdownAt != 0L) {
-            long now = System.currentTimeMillis();
-            long elapsed = now - countdownAt;
-            long left = 3000L - elapsed;
-            if (left <= 0L) {
-                countdownAt = 0L;
-                return;
-            }
-            int alpha = elapsed < 125L ? (int) ((float) elapsed / 125.0f * 240.0f) : (left < 125L ? (int) ((float) left / 125.0f * 240.0f) : 240);
-            if (alpha <= 0) {
-                return;
-            }
-            String s = Strings.round((double) left / 1000.0, 1) + "s";
-            float half = (float) mc.fontRendererObj.getStringWidth(s) / 2.0f - 0.5f;
+    }
+
+    private static final HudTransition TIMER_TRANSITION = new HudTransition();
+    private static String timerText = "";
+
+    public static void renderTimer() {
+        long left = 3000L - (System.currentTimeMillis() - countdownAt);
+        boolean show = ModuleManager.enabled("Sky Wars") != null && inGame && countdownAt != 0L && left > 0;
+        if (show) timerText = Strings.round((double) left / 1000.0, 1) + "s";
+        else if (left <= 0) countdownAt = 0L;
+        TIMER_TRANSITION.render(show, () -> {
+            float half = (float) mc().fontRendererObj.getStringWidth(timerText) / 2.0f - 0.5f;
             float x = (float) RenderUtils.scaledWidth / 2.0f - half;
             float y = (float) RenderUtils.scaledHeight / 2.0f - 11.0f;
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-            mc.fontRendererObj.drawString(s, x, y, RenderUtils.withAlpha(13082111, RenderUtils.clampAlpha(alpha)), true);
-            GlStateManager.disableBlend();
-        }
+            mc().fontRendererObj.drawString(timerText, x, y, 0xFF000000 | 13082111, true);
+        });
     }
 
     @Override

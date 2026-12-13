@@ -98,7 +98,7 @@ public class SliderComponent extends Component {
                 Color.getHSBColor((float) (System.currentTimeMillis() % 11000L) / 11000.0f, 0.75f, 0.9f).getRGB());
         GL11.glPushMatrix();
         GL11.glScaled(0.5, 0.5, 0.5);
-        mc.fontRendererObj.drawStringWithShadow(this.sliderSetting.getName() + ": " + this.sliderSetting.getDisplay(true),
+        mc.fontRendererObj.drawStringWithShadow(xyz.daikirai.client.UiLanguage.text(this.sliderSetting.getName()) + ": " + xyz.daikirai.client.UiLanguage.text(this.sliderSetting.getDisplay(true)),
                 (float) ((int) ((c.getX() + 4.0f) * 2.0f)), (float) ((int) ((c.getY() + this.o + 3.0f) * 2.0f)), -1);
         GL11.glPopMatrix();
     }

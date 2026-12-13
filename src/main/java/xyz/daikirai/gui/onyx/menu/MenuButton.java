@@ -25,7 +25,7 @@ final class MenuButton {
         } else if (style == 1) ui.rounded(x,y,w,h,20,s.primary);
         if (hover.value() > 0.001F) ui.rounded(x,y,w,h,style == 0 ? 12 : 20,Material.withAlpha(foreground,hover.value()*0.08F));
         if (icon != null) ui.icon(icon,label.isEmpty() ? x+w/2 : x+17,y+h/2,18,foreground);
-        if (!label.isEmpty()) ui.text(Typeface.BODY_MEDIUM,label,icon == null ? x+w/2 : x+34,y+h/2,foreground,icon == null ? UI.ALIGN_CENTER : UI.ALIGN_LEFT);
+        if (!label.isEmpty()) ui.text(Typeface.BODY_MEDIUM,xyz.daikirai.client.UiLanguage.text(label),icon == null ? x+w/2 : x+34,y+h/2,foreground,icon == null ? UI.ALIGN_CENTER : UI.ALIGN_LEFT);
         if (!enabled) ui.alphaPop();
     }
 }

@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import static xyz.daikirai.client.UiLanguage.text;
+
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.multiplayer.GuiConnecting;
@@ -92,9 +94,9 @@ public final class AndroidDirectConnectScreen extends GuiScreen {
 
         ui.shadow(cardX, cardY, cardWidth, CARD_HEIGHT, 28.0F, 4);
         ui.rounded(cardX, cardY, cardWidth, CARD_HEIGHT, 28.0F, AndroidWallpaper.sheet());
-        ui.textBaseline(Typeface.BODY_MEDIUM, "Direct connect", cardX + 24.0F, cardY + 40.0F,
+        ui.textBaseline(Typeface.BODY_MEDIUM, text("Direct connect"), cardX + 24.0F, cardY + 40.0F,
                 AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-        ui.textBaseline(Typeface.CAPTION, "Server address, host or host:port", cardX + 24.0F, cardY + 62.0F,
+        ui.textBaseline(Typeface.CAPTION, text("Server address, host or host:port"), cardX + 24.0F, cardY + 62.0F,
                 AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
         drawField();
 
@@ -105,10 +107,10 @@ public final class AndroidDirectConnectScreen extends GuiScreen {
         ui.rounded(bx, by, bw, 30.0F, 15.0F, connectHovered
                 ? Material.mix(AndroidWallpaper.primary(), AndroidWallpaper.card(), 0.12F)
                 : AndroidWallpaper.primary());
-        ui.text(Typeface.LABEL, "Connect", bx + bw / 2.0F, by + 15.0F, AndroidWallpaper.onPrimary(),
+        ui.text(Typeface.LABEL, text("Connect"), bx + bw / 2.0F, by + 15.0F, AndroidWallpaper.onPrimary(),
                 UI.ALIGN_CENTER);
         ui.rounded(bx - 8.0F - bw, by, bw, 30.0F, 15.0F, AndroidWallpaper.surfaceHigh());
-        ui.text(Typeface.LABEL, "Cancel", bx - 8.0F - bw / 2.0F, by + 15.0F, AndroidWallpaper.ink(),
+        ui.text(Typeface.LABEL, text("Cancel"), bx - 8.0F - bw / 2.0F, by + 15.0F, AndroidWallpaper.ink(),
                 UI.ALIGN_CENTER);
         ui.alphaPop();
         ui.pop();
@@ -133,7 +135,7 @@ public final class AndroidDirectConnectScreen extends GuiScreen {
         }
         ui.scissorPop();
         if (!error.isEmpty()) {
-            ui.textBaseline(Typeface.CAPTION, error, cardX + 24.0F, cardY + 148.0F,
+            ui.textBaseline(Typeface.CAPTION, text(error), cardX + 24.0F, cardY + 148.0F,
                     AndroidWallpaper.errorInk(), UI.ALIGN_LEFT);
         }
     }

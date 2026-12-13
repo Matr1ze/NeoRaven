@@ -14,13 +14,13 @@ import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
 
+import java.util.ArrayList;
+
 /**
  * Material 3 Expressive keybind list, ported from OpenOnyx's {@code KeybindsModule}.
  *
- * <p>Onyx listed every enabled module that owned a keybind. This port keeps the bind filter (no
- * key, no row) but keeps disabled binds visible with a dimmed off state, so the card doubles as
- * a reference sheet. The row morphs colour, the keycap pops and the state chip cross-fades when
- * the module toggles — that is the feedback Onyx drew as a static two-tone row.</p>
+ * <p>Modern offers an all-bind reference with toggle feedback. Retro shows enabled binds in
+ * game and previews all available binds in the position editor.</p>
  */
 public final class KeybindsModule extends Module {
 
@@ -86,7 +86,7 @@ public final class KeybindsModule extends Module {
                     return;
                 }
                 ClickGuiModule.sync();
-                HUD.render(instance, false);
+                xyz.daikirai.gui.onyx.hud.HudViewMotion.render(() -> HUD.render(instance, false));
             }
         };
         MinecraftForge.EVENT_BUS.register(listener);
@@ -125,7 +125,21 @@ public final class KeybindsModule extends Module {
         return frostedGlass != null && frostedGlass.isToggled();
     }
 
-    /** {@code Show} mode: 0 = every bound module, 1 = only the ones that are switched on. */
+    @Override
+    public ArrayList<Setting> getSettings() {
+        if (!retro()) return super.getSettings();
+        ArrayList<Setting> retroSettings = new ArrayList<>(super.getSettings());
+        retroSettings.remove(show);
+        retroSettings.remove(showCount);
+        return retroSettings;
+    }
+
+    @Override
+    public ArrayList<Setting> persistedSettings() {
+        return super.getSettings();
+    }
+
+    /** Modern's {@code Show} mode: 0 = every bound module, 1 = only the ones that are switched on. */
     public boolean enabledOnly() {
         return show != null && Math.round(show.getInput()) == 1L;
     }

@@ -1,0 +1,1 @@
+{"variants":{"snowy=false":[{"model":"boop:modern/grass_block"},{"model":"boop:modern/grass_block","y":90},{"model":"boop:modern/grass_block","y":180},{"model":"boop:modern/grass_block","y":270}],"snowy=true":{"model":"boop:modern/grass_block_snow"}}}

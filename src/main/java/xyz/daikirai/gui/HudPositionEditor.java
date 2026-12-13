@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.module.HudModule;
 import xyz.daikirai.module.SettingsModule;
 import xyz.daikirai.util.RenderUtils;
@@ -59,9 +60,9 @@ public class HudPositionEditor extends HudEditor {
     @Override
     public void initGui() {
         super.initGui();
-        this.resetButton = new GuiButtonExt(1, this.width - 90, this.height - 25, 85, 20, "Reset position");
+        this.resetButton = new GuiButtonExt(1, this.width - 90, this.height - 25, 85, 20, UiLanguage.text("Reset position"));
         this.buttonList.add(this.resetButton);
-        this.alignButton = new GuiButtonExt(2, this.width - 90, this.height - 47, 85, 20, "Align: " + (HudModule.alignRight.isToggled() ? "Right" : "Left"));
+        this.alignButton = new GuiButtonExt(2, this.width - 90, this.height - 47, 85, 20, UiLanguage.format("Align: %s", UiLanguage.text(HudModule.alignRight.isToggled() ? "Right" : "Left")));
         this.buttonList.add(this.alignButton);
         this.x = HudModule.posX;
         this.y = HudModule.posY;
@@ -78,7 +79,7 @@ public class HudPositionEditor extends HudEditor {
         HudModule.posY = this.top;
         int tx = RenderUtils.scaledWidth / 2 - 84;
         int ty = RenderUtils.scaledHeight / 2 - 20;
-        InfoHudEditor.rainbowText(HELP, '-', tx, ty, 2L, 0L, true, this.mc.fontRendererObj);
+        InfoHudEditor.rainbowText(UiLanguage.text(HELP), '-', tx, ty, 2L, 0L, true, this.mc.fontRendererObj);
     }
 
     @Override
@@ -94,7 +95,7 @@ public class HudPositionEditor extends HudEditor {
             this.y = 70;
         } else if (b == this.alignButton) {
             HudModule.alignRight.toggle();
-            this.alignButton.displayString = "Align: " + (HudModule.alignRight.isToggled() ? "Right" : "Left");
+            this.alignButton.displayString = UiLanguage.format("Align: %s", UiLanguage.text(HudModule.alignRight.isToggled() ? "Right" : "Left"));
         }
     }
 
@@ -104,6 +105,7 @@ public class HudPositionEditor extends HudEditor {
     }
 
     private void drawExample(String[] lines) {
+        lines = java.util.Arrays.stream(lines).map(UiLanguage::text).toArray(String[]::new);
         FontRenderer fr = this.mc.fontRendererObj;
         float sc = (float) HudModule.scale.getInput();
         int lh = Math.round((float) (fr.FONT_HEIGHT + 2) * sc);

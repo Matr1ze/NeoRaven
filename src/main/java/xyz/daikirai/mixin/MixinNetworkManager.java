@@ -8,7 +8,6 @@ import xyz.daikirai.via.ViaCompatibility;
 import net.minecraft.network.INetHandler;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
-import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,9 +45,6 @@ public class MixinNetworkManager {
     @Redirect(method = "channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/Packet;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Packet;processPacket(Lnet/minecraft/network/INetHandler;)V"))
     @SuppressWarnings("rawtypes")
     private void clickgui$receive(Packet packet, INetHandler handler) {
-        if (direction == EnumPacketDirection.CLIENTBOUND && packet instanceof S08PacketPlayerPosLook) {
-            packet = ViaCompatibility.restorePositionCorrection(channel, (S08PacketPlayerPosLook) packet);
-        }
         Hooks.onReceive(packet, handler);
     }
 

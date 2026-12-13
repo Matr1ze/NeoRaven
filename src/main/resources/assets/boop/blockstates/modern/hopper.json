@@ -1,0 +1,1 @@
+{"variants":{"facing=down":{"model":"boop:modern/hopper_down"},"facing=north":{"model":"boop:modern/hopper_side"},"facing=south":{"model":"boop:modern/hopper_side","y":180},"facing=west":{"model":"boop:modern/hopper_side","y":270},"facing=east":{"model":"boop:modern/hopper_side","y":90}}}

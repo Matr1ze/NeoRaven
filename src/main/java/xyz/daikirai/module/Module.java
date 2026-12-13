@@ -1,5 +1,6 @@
 package xyz.daikirai.module;
 
+import xyz.daikirai.gui.onyx.hud.KeybindsHidden;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.Setting;
 import net.minecraft.client.Minecraft;
@@ -90,6 +91,10 @@ public class Module {
         return this.enabled;
     }
 
+    public boolean persistsEnabledState() {
+        return true;
+    }
+
     public boolean canBeEnabled() {
         return true;
     }
@@ -136,7 +141,9 @@ public class Module {
         } else {
             xyz.daikirai.script.ScriptManager.onEnable(this.script);
         }
-        xyz.daikirai.client.Sounds.toggle(true);
+        if (!KeybindsHidden.isHidden(this)) {
+            xyz.daikirai.client.Sounds.toggle(true);
+        }
     }
 
     public void disable() {
@@ -172,7 +179,9 @@ public class Module {
         } else {
             xyz.daikirai.script.ScriptManager.onDisable(this.script);
         }
-        xyz.daikirai.client.Sounds.toggle(false);
+        if (!KeybindsHidden.isHidden(this)) {
+            xyz.daikirai.client.Sounds.toggle(false);
+        }
     }
 
     public void link() {
@@ -210,8 +219,10 @@ public class Module {
 
     public boolean isHoldBind() { return holdBind; }
 
+    public boolean supportsHoldBind() { return !isProfile() && !noToggle; }
+
     public synchronized void setHoldBind(boolean hold) {
-        hold = hold && !isProfile() && !noToggle;
+        hold = hold && supportsHoldBind();
         if (holdBind == hold) return;
         releaseBind();
         holdBind = hold;

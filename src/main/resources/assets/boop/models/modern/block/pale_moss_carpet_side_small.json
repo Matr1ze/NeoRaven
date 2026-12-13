@@ -1,0 +1,1 @@
+{"ambientocclusion":true,"textures":{"particle":"boop:modern/blocks/pale_moss_carpet_side_small","side":"boop:modern/blocks/pale_moss_carpet_side_small"},"elements":[{"from":[0,0,0.1],"to":[16,16,0.1],"shade":true,"faces":{"north":{"uv":[16,0,0,16],"texture":"#side"},"south":{"uv":[0,0,16,16],"texture":"#side"}}}]}

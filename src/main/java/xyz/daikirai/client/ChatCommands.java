@@ -239,6 +239,10 @@ public final class ChatCommands {
                 blur(cmd, rest);
                 break;
             }
+            case "font": {
+                font(cmd, rest);
+                break;
+            }
             case "limbo": {
                 ModuleManager.get("Limbo").enable();
                 break;
@@ -728,6 +732,34 @@ public final class ChatCommands {
         reply(cmd, "&7HUD blur: " + (on ? "&aON" : "&cOFF") + "&7 (Watermark + Keybinds + Tablist).");
     }
 
+    // ------------------------------------------------------------------ //
+    // .font — the UI face picked on first launch, changeable later
+    // ------------------------------------------------------------------ //
+
+    private static void font(String cmd, String args) {
+        String arg = args == null ? "" : args.trim().toLowerCase(Locale.ROOT);
+        if (arg.isEmpty()) {
+            // Same picker the welcome screen opens, so the live preview is available later too.
+            // A chat screen is not a sensible place to return to, so that case returns to the world.
+            net.minecraft.client.gui.GuiScreen parent = mc.currentScreen
+                    instanceof net.minecraft.client.gui.GuiChat ? null : mc.currentScreen;
+            mc.displayGuiScreen(new xyz.daikirai.gui.onyx.menu.FontSelectScreen(parent));
+            return;
+        }
+        xyz.daikirai.client.FontPreference.Face face;
+        if (arg.equals("auto") || arg.equals("mixed") || arg.equals("google")) {
+            face = xyz.daikirai.client.FontPreference.Face.AUTO;
+        } else if (arg.equals("misans") || arg.equals("mi")) {
+            face = xyz.daikirai.client.FontPreference.Face.MISANS;
+        } else {
+            reply(cmd, "&7Usage: &b" + ChatCommandsModule.prefix + "font&7 opens the picker, &b"
+                    + ChatCommandsModule.prefix + "font auto&7 / &bmisans&7 switches directly.");
+            return;
+        }
+        xyz.daikirai.client.FontPreference.select(face);
+        reply(cmd, "&7UI font: &b" + face.latinTitle() + "&7 (Chinese stays MiSans).");
+    }
+
     /** On only when both Onyx HUD modules have their own frosted glass switch enabled. */
     private static boolean blurEnabled() {
         return (WatermarkModule.frostedGlass == null || WatermarkModule.frostedGlass.isToggled())
@@ -1025,6 +1057,7 @@ public final class ChatCommands {
         line(" &b.hidekey (+/-/list/clear/size) [module] &7Hide modules from the Keybinds HUD.");
         line(" &b.keysize [1.0] &7Resize the Keybinds HUD.");
         line(" &b.blur (on/off) &7Toggle the frosted glass on the Onyx HUDs.");
+        line(" &b.font (auto/misans) &7Pick the UI font (Chinese stays MiSans).");
         line(" &b.limbo &7Sends you to Hypixel limbo.");
         line(" &b.panic &7Disable all modules.");
         line(" &b.renameprofile [name] &7Rename profile.");

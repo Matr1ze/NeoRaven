@@ -1,12 +1,10 @@
 package xyz.daikirai.module.render;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
-import xyz.daikirai.client.Overlay;
 import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Theme;
@@ -43,7 +41,6 @@ public final class StrengthTimerModule extends Module {
         followTheme = (ButtonSetting) ModuleManager.setting(this, "Follow theme");
     }
     @Override public void onEnable() { reset(); }
-    @Override public void onDisable() { reset(); }
 
     private void reset() {
         indicator.close();
@@ -75,14 +72,14 @@ public final class StrengthTimerModule extends Module {
         remainingTicks = ticks; amplifier = level;
     }
 
-    @SubscribeEvent public void render(TickEvent.RenderTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !isEnabled()) return;
-        sample();
-        if (Overlay.canRender()) draw(event.renderTickTime);
-    }
+    private final HudTransition transition = new HudTransition();
 
-    public static void renderHud() {
-        if (instance != null && instance.isEnabled()) { instance.sample(); instance.draw(0); }
+    public static void renderHud(float partialTicks) {
+        if (instance == null) return;
+        boolean enabled = instance.isEnabled();
+        if (enabled) instance.sample();
+        instance.transition.render(enabled, () -> instance.draw(partialTicks));
+        if (!enabled && instance.transition.reveal() <= 0.0F && instance.world != null) instance.reset();
     }
 
     private void draw(float partialTicks) {

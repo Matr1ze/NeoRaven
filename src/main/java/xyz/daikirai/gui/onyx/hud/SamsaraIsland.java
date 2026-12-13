@@ -1,5 +1,8 @@
 package xyz.daikirai.gui.onyx.hud;
 
+import xyz.daikirai.module.other.CountdownModule;
+
+import xyz.daikirai.client.UiLanguage;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
@@ -148,6 +151,9 @@ public final class SamsaraIsland {
     private int fps;
     private float idleWidth = 60.0F;
     private boolean idleVisible = true;
+    private CountdownModule countdown;
+    private boolean countdownExpanded;
+    private final Anim countdownOpen = new Anim(0.0F);
 
     private float designWidth = 60.0F;
     private float designHeight = IDLE_HEIGHT;
@@ -201,7 +207,8 @@ public final class SamsaraIsland {
         Module scaffold = ModuleManager.get("Scaffold");
         if (scaffold != null && scaffold.isEnabled()) {
             blocks = AutoSwapModule.countBlocks();
-        } else if (Scaffold2Module.instance != null && Scaffold2Module.instance.isEnabled()) {
+        } else if (Scaffold2Module.instance != null && Scaffold2Module.instance.isEnabled()
+                && !Scaffold2Module.instance.usesStandaloneCount()) {
             blocks = Scaffold2Module.blockCount();
         }
         if (blocks < 0) {
@@ -251,9 +258,9 @@ public final class SamsaraIsland {
                 continue;
             }
             // Upstream splits camelCase names ("AutoRodNew" -> "Auto Rod New").
-            String label = Text.strip(candidate.getName()).replaceAll("(?<=[a-z])(?=[A-Z])", " ");
-            post("module:" + candidate.getName(), "Module Toggled", label + " has been ",
-                    enabled ? "Enabled" : "Disabled", Icon.TOGGLE, enabled, 0.0F, duration);
+            String label = Text.strip(UiLanguage.moduleName(candidate)).replaceAll("(?<=[a-z])(?=[A-Z])", " ");
+            post("module:" + candidate.getName(), UiLanguage.text("Module Toggled"), UiLanguage.format("%s has been ", label),
+                    UiLanguage.text(enabled ? "Enabled" : "Disabled"), Icon.TOGGLE, enabled, 0.0F, duration);
         }
     }
 
@@ -267,11 +274,11 @@ public final class SamsaraIsland {
                 it.remove();
             }
         }
-        post("scaffold", "Scaffold Toggled", detail, "", Icon.SCAFFOLD, true, progress, NOTICE_LIVE_MS);
+        post("scaffold", UiLanguage.text("Scaffold Toggled"), detail, "", Icon.SCAFFOLD, true, progress, NOTICE_LIVE_MS);
     }
 
     private void postBreaking(String blockName, float progress) {
-        String title = "Breaking " + blockName;
+        String title = UiLanguage.format("Breaking %s", blockName);
         for (Iterator<Notice> it = notices.iterator(); it.hasNext(); ) {
             Notice notice = it.next();
             // A new block retargets the same shell without carrying the old block's width.
@@ -279,7 +286,7 @@ public final class SamsaraIsland {
                 it.remove();
             }
         }
-        post("bed-aura", title, "Break Progress: " + Math.round(progress * 100.0F) + "%", "",
+        post("bed-aura", title, UiLanguage.format("Break Progress: %d%%", Math.round(progress * 100.0F)), "",
                 Icon.BREAKING, true, progress, NOTICE_LIVE_MS);
     }
 
@@ -341,7 +348,7 @@ public final class SamsaraIsland {
                     : progressPanel ? SCAFFOLD_HEIGHT : ROW_HEIGHT;
             rows.add(new Row(notice, occupied, fullHeight, notice.toggle.value(now)));
             float textWidth = notice.icon == Icon.BREAKING
-                    ? Math.max(DETAIL_FONT.width(notice.title), STATUS_FONT.width("Break Progress: 100%"))
+                    ? Math.max(DETAIL_FONT.width(notice.title), STATUS_FONT.width(UiLanguage.format("Break Progress: %d%%", 100)))
                     : Math.max(TITLE_FONT.width(notice.title), DETAIL_FONT.width(notice.detail)
                     + DETAIL_FONT.width(notice.status)
                     + (notice.status.isEmpty() ? 0.0F : DETAIL_FONT.width("!")));
@@ -354,9 +361,12 @@ public final class SamsaraIsland {
             occupied += fullHeight;
         }
 
-        idleVisible = rows.isEmpty();
-        float targetWidth = Math.min(available, idleVisible ? idleWidth : largestWidth);
-        float targetHeight = Material.clamp(occupied, IDLE_HEIGHT, MAX_NOTICES * ROW_HEIGHT);
+        idleVisible = rows.isEmpty() && countdown == null;
+        float countdownWidth = countdownExpanded ? CountdownIsland.WIDTH : CountdownIsland.COMPACT_WIDTH;
+        float countdownHeight = countdownExpanded ? CountdownIsland.HEIGHT : CountdownIsland.COMPACT_HEIGHT;
+        float targetWidth = Math.min(available, countdown != null ? countdownWidth : idleVisible ? idleWidth : largestWidth);
+        float targetHeight = countdown != null ? countdownHeight
+                : Material.clamp(occupied, IDLE_HEIGHT, MAX_NOTICES * ROW_HEIGHT);
 
         // Fixed row coordinates keep the title, status and punctuation together during every frame.
         double impulse = idleVisible != wasIdle ? (idleVisible ? 5.5D : 7.25D) : 0.0D;
@@ -371,7 +381,9 @@ public final class SamsaraIsland {
         }
         designWidth = animatedWidth;
         designHeight = animatedHeight;
-        designRadius = idleVisible ? animatedHeight / 2.0F : RADIUS;
+        designRadius = countdown != null
+                ? animatedHeight / 2.0F + (CountdownIsland.RADIUS - animatedHeight / 2.0F) * countdownOpen.value()
+                : idleVisible ? animatedHeight / 2.0F : RADIUS;
         wasIdle = idleVisible;
 
         // Interpolated width can peak between the endpoints of the morph; never let it leave the
@@ -386,7 +398,7 @@ public final class SamsaraIsland {
         float percentY = Material.clamp(module.samsaraPositionY(), 0.0F, 100.0F) / 100.0F;
         float baseY = MARGIN + maxY * percentY;
         x = MARGIN + maxX * percentX;
-        y = position.value(baseY + (scaffold ? 0.0F : SCAFFOLD_LIFT), now, impulse);
+        y = position.value(baseY + (scaffold || countdown != null ? 0.0F : SCAFFOLD_LIFT), now, impulse);
     }
 
     private void layoutIdle(float available) {
@@ -397,11 +409,11 @@ public final class SamsaraIsland {
         x = mark(x, accent);
         x = label(x, clientName, accent);
         boolean singleplayer = server == null;
-        String connection = singleplayer ? "singleplayer" : server;
+        String connection = singleplayer ? UiLanguage.text("Singleplayer") : server;
         float fixed = INSET + RIGHT_INSET + 4.0F * (ICON_SIZE + ICON_GAP)
                 + 3.0F * (2.0F + STATUS_FONT.width("  \u00b7  ")) + STATUS_FONT.width(clientName)
                 + STATUS_FONT.width(Math.max(0, fps) + " fps")
-                + (singleplayer ? 0.0F : STATUS_FONT.width(pingText() + " to "));
+                + (singleplayer ? 0.0F : STATUS_FONT.width(pingText() + UiLanguage.text(" to ")));
         float remaining = Math.max(0.0F, available - fixed);
         float userWidth = STATUS_FONT.width(username);
         float connectionWidth = STATUS_FONT.width(connection);
@@ -417,7 +429,7 @@ public final class SamsaraIsland {
         x = icon(x, LINK_ICON, singleplayer ? FOREGROUND : pingColor());
         if (!singleplayer) {
             x = numberLabel(x, pingText(), pingColor(), "ping");
-            x = label(x, " to ", FOREGROUND);
+            x = label(x, UiLanguage.text(" to "), FOREGROUND);
         }
         x = label(x, connection, FOREGROUND);
         x = separator(x);
@@ -465,30 +477,26 @@ public final class SamsaraIsland {
     // ------------------------------------------------------------------ //
 
     /** Draws (and updates) the island; {@code preview} keeps it visible for the position editor. */
-    public void render(WatermarkModule module, boolean preview) {
+    void render(WatermarkModule module, boolean preview, CountdownIsland countdownCard, boolean countdownPress) {
         if (module == null) {
             return;
         }
         float delta = tick();
-        boolean active = preview || module.isEnabled();
-        visible.to(active ? 1.0F : 0.0F, active ? 180.0F : 160.0F, Ease.STANDARD);
+        boolean hadCountdown = countdown != null;
+        if (module.isEnabled() || preview) countdown = CountdownModule.active();
+        countdownExpanded = countdown != null && countdown.isIslandExpanded();
+        if (!hadCountdown) countdownOpen.set(countdownExpanded ? 1.0F : 0.0F);
+        countdownOpen.to(countdownExpanded ? 1.0F : 0.0F, 220, Ease.EMPHASIZED_DECELERATE);
+        countdownOpen.update(delta);
+        visible.to(1.0F, 180.0F, Ease.STANDARD);
         visible.update(delta);
-        if (active) {
+        if (module.isEnabled() || preview) {
             now = System.nanoTime() / 1000000L;
             sampleStatus();
             detectToggles(module);
             sampleScaffold();
             sampleBedAura();
             layout(module);
-        } else {
-            rows.clear();
-            notices.clear();
-            pingNumber.reset(); fpsNumber.reset();
-            states.clear();
-            wasIdle = true;
-            width.clear();
-            height.clear();
-            position.clear();
         }
         float fade = preview ? 1.0F : visible.value();
         if (fade <= 0.002F) {
@@ -496,8 +504,15 @@ public final class SamsaraIsland {
         }
 
         Minecraft mc = Minecraft.getMinecraft();
-        if (!preview) {
+        if (!preview && !countdownPress) {
             handleDrag(module, mc);
+        }
+        float slide = (1.0F - fade) * 4.0F;
+        CountdownIsland.Button hover = CountdownIsland.Button.NONE;
+        if (countdownExpanded && !preview && Math.abs(designWidth - CountdownIsland.WIDTH) < 3
+                && Math.abs(designHeight - CountdownIsland.HEIGHT) < 3) {
+            countdownCard.setHitArea(x, y + slide, w, h);
+            hover = countdownCard.hovered(mc, new ScaledResolution(mc));
         }
         GlStateManager.pushMatrix();
         mc.entityRenderer.setupOverlayRendering();
@@ -506,15 +521,18 @@ public final class SamsaraIsland {
         ui.push();
         try {
             ui.alphaPush(fade);
-            ui.translate(x, y + (1.0F - fade) * 4.0F);
+            ui.translate(x, y + slide);
             ui.scale(renderScale, 0.0F, 0.0F);
             drawShadow(designWidth, designHeight, designRadius);
-            if (!ui.hudDispersion(0.0F, 0.0F, designWidth, designHeight, designRadius, BODY_FROST)
+            if (countdown != null) {
+                ui.hudBackground(0, 0, designWidth, designHeight, designRadius,
+                        Theme.scheme().surfaceContainerHigh, module.frosted(), FROST_COVERAGE);
+            } else if (!ui.hudDispersion(0.0F, 0.0F, designWidth, designHeight, designRadius, BODY_FROST)
                     && !ui.hudFrost(0.0F, 0.0F, designWidth, designHeight, designRadius, BODY_FROST, FROST_COVERAGE)) {
                 ui.rounded(0.0F, 0.0F, designWidth, designHeight, designRadius, BODY);
             }
             ui.scissorPush(2.0F, 1.0F, Math.max(0.0F, designWidth - 4.0F), designHeight - 2.0F);
-            drawContent(ui);
+            drawContent(ui, hover);
             ui.scissorPop();
             ui.alphaPop();
         } finally {
@@ -529,11 +547,27 @@ public final class SamsaraIsland {
     public void snapshot(UI target) {
         float dw = Math.max(1.0F, designWidth);
         float dh = Math.max(1.0F, designHeight);
-        target.rounded(0.0F, 0.0F, dw, dh, designRadius, BODY);
-        drawContent(target);
+        target.rounded(0.0F, 0.0F, dw, dh, designRadius,
+                countdown != null ? Theme.scheme().surfaceContainerHigh : BODY);
+        drawContent(target, CountdownIsland.Button.NONE);
     }
 
-    private void drawContent(UI surface) {
+    private void drawContent(UI surface, CountdownIsland.Button hover) {
+        if (countdown != null && countdown.islandTime() != null) {
+            float expanded = countdownOpen.value();
+            if (expanded < 0.999F) {
+                surface.alphaPush(1.0F - expanded);
+                CountdownIsland.drawCompact(surface, Theme.scheme(), designWidth, designHeight, countdown.islandTime());
+                surface.alphaPop();
+            }
+            if (expanded > 0.001F) {
+                surface.alphaPush(expanded);
+                CountdownIsland.draw(surface, Theme.scheme(), designWidth, designHeight,
+                        countdown.islandTime(), countdown.isPaused(), hover);
+                surface.alphaPop();
+            }
+            return;
+        }
         int accent = accent();
         if (idleVisible) {
             drawIdle(surface, accent);
@@ -743,6 +777,9 @@ public final class SamsaraIsland {
         idleParts.clear();
         states.clear();
         wasIdle = true;
+        countdown = null;
+        countdownExpanded = false;
+        countdownOpen.set(0.0F);
         visible.set(0.0F);
         width.clear();
         height.clear();
@@ -752,6 +789,15 @@ public final class SamsaraIsland {
         designRadius = IDLE_HEIGHT / 2.0F;
         dragging = false;
         lastFrame = 0L;
+    }
+
+    void prepareCountdownEndpoint(WatermarkModule module, CountdownModule countdown) {
+        this.countdown = countdown;
+        countdownExpanded = countdown.isIslandExpanded();
+        countdownOpen.set(countdownExpanded ? 1.0F : 0.0F);
+        now = System.nanoTime() / 1000000L;
+        layout(module);
+        visible.set(1.0F);
     }
 
     // ------------------------------------------------------------------ //

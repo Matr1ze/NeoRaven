@@ -84,7 +84,7 @@ public final class SearchField {
         float maxText = w - 28.0F - clearSpace;
 
         if (text.isEmpty() && !focused) {
-            ui.text(Typeface.BODY_MEDIUM, "Search modules", textStart, centerY,
+            ui.text(Typeface.BODY_MEDIUM, xyz.daikirai.client.UiLanguage.isChinese() ? "搜索模块" : "Search modules", textStart, centerY,
                     Material.withAlpha(scheme.onSurfaceVariant, 0.7F), UI.ALIGN_LEFT);
         } else {
             String visible = ui.truncate(Typeface.BODY_MEDIUM, text.isEmpty() ? "" : text, maxText);

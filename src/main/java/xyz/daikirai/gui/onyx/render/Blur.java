@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import xyz.daikirai.gui.onyx.material.Theme;
+import xyz.daikirai.module.render.RainGlassModule;
 
 import java.nio.ByteBuffer;
 
@@ -71,6 +72,9 @@ public final class Blur {
     private static int framebufferB = -1;
     private static int textureA = -1;
     private static int textureB = -1;
+    private static int sharpTexture = -1;
+    private static int sharpWidth;
+    private static int sharpHeight;
     private static int width;
     private static int height;
 
@@ -105,6 +109,10 @@ public final class Blur {
 
     public static int texture() {
         return textureB;
+    }
+
+    static int sharpTexture() {
+        return ready() ? sharpTexture : -1;
     }
 
     /**
@@ -172,6 +180,13 @@ public final class Blur {
             try {
                 GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
                 ensureTargets(targetWidth, targetHeight);
+                RainGlassModule rain = Theme.frost() ? RainGlassModule.active() : null;
+                if (rain != null && framebuffer.framebufferObject > 0) {
+                    captureSharp(framebuffer, screenWidth, screenHeight);
+                    rain.updateFrame(now);
+                } else {
+                    releaseSharp();
+                }
                 pass(framebuffer.framebufferTexture, framebufferA, screenWidth, screenHeight, 1.0F, 0.0F);
                 int total = Math.max(1, rounds);
                 for (int round = 0; round < total; round++) {
@@ -233,6 +248,25 @@ public final class Blur {
         return texture;
     }
 
+    private static void captureSharp(Framebuffer source, int width, int height) {
+        if (sharpTexture == -1 || sharpWidth != width || sharpHeight != height) {
+            releaseSharp();
+            sharpTexture = createTexture(width, height);
+            sharpWidth = width;
+            sharpHeight = height;
+        }
+        // Copy before the first HUD draw so later panels never refract earlier panels.
+        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, source.framebufferObject);
+        GlStateManager.bindTexture(sharpTexture);
+        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+    }
+
+    private static void releaseSharp() {
+        if (sharpTexture == -1) return;
+        TextureUtil.deleteTexture(sharpTexture);
+        sharpTexture = -1;
+    }
+
     private static int createFramebuffer(int texture) {
         int framebuffer = OpenGlHelper.glGenFramebuffers();
         if (framebuffer == -1) {
@@ -281,6 +315,7 @@ public final class Blur {
     }
 
     private static void dispose() {
+        releaseSharp();
         if (framebufferA != -1) {
             OpenGlHelper.glDeleteFramebuffers(framebufferA);
             framebufferA = -1;

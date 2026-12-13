@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.hud.AndroidClock;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.render.Ease;
@@ -41,6 +42,8 @@ public final class MenuClock {
 
     private static final String[] WEEKDAYS = {"周日", "周一", "周二", "周三", "周四", "周五", "周六"};
     private static final Calendar CALENDAR = Calendar.getInstance();
+    private static final java.text.SimpleDateFormat ENGLISH_DATE =
+            new java.text.SimpleDateFormat("MMM d, EEE", java.util.Locale.US);
 
     private static TtfFont digits;
     private static Typeface.Style display;
@@ -74,6 +77,9 @@ public final class MenuClock {
     }
 
     private static String date() {
+        if (!UiLanguage.isChinese()) {
+            return ENGLISH_DATE.format(CALENDAR.getTime());
+        }
         return (CALENDAR.get(Calendar.MONTH) + 1) + "月" + CALENDAR.get(Calendar.DAY_OF_MONTH) + "日"
                 + WEEKDAYS[CALENDAR.get(Calendar.DAY_OF_WEEK) - 1];
     }

@@ -1,7 +1,7 @@
 package xyz.daikirai.module.render;
 
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.client.BotCheck;
-import xyz.daikirai.client.Overlay;
 import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.UI;
@@ -14,19 +14,20 @@ import xyz.daikirai.util.Render3D;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.Color;
 
 public class RadarModule extends Module {
+    private static RadarModule instance;
+    private final HudTransition transition = new HudTransition();
     public static ButtonSetting showTracerLines;
     private final UI ui = new UI();
     private int scale = 2;
 
     public RadarModule(int key) {
         super("Radar", Category.render, key);
+        instance = this;
     }
 
     public void link() {
@@ -38,11 +39,11 @@ public class RadarModule extends Module {
         this.scale = new ScaledResolution(mc).getScaleFactor();
     }
 
-    @SubscribeEvent
-    public void onRenderTick(TickEvent.RenderTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !Overlay.canRender()) {
-            return;
-        }
+    public static void renderHud() {
+        if (instance != null) instance.transition.render(instance.isEnabled(), instance::draw);
+    }
+
+    private void draw() {
         ClickGuiModule.sync();
         boolean dispersion = false;
         if (Theme.hudDispersion()) {

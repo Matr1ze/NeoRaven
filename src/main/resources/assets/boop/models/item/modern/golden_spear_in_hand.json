@@ -1,0 +1,42 @@
+{
+  "parent": "builtin/generated",
+  "textures": {
+    "layer0": "boop:modern/golden_spear_in_hand"
+  },
+  "display": {
+    "firstperson": {
+      "rotation": [
+        -20,
+        90,
+        -35
+      ],
+      "translation": [
+        3.13,
+        2.0,
+        0.13
+      ],
+      "scale": [
+        1.36,
+        1.36,
+        0.68
+      ]
+    },
+    "thirdperson": {
+      "rotation": [
+        5,
+        270,
+        -40
+      ],
+      "translation": [
+        0,
+        2,
+        2
+      ],
+      "scale": [
+        1.7,
+        1.7,
+        0.85
+      ]
+    }
+  }
+}

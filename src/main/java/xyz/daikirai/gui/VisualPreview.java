@@ -106,6 +106,6 @@ public final class VisualPreview {
         scene.close();
     }
 
-    private static String label() { return "Preview"; }
-    private static String unavailable() { return "Preview unavailable"; }
+    private static String label() { return xyz.daikirai.client.UiLanguage.text("Preview"); }
+    private static String unavailable() { return xyz.daikirai.client.UiLanguage.text("Preview unavailable"); }
 }

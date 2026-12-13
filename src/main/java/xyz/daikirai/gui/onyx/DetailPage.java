@@ -2,6 +2,7 @@ package xyz.daikirai.gui.onyx;
 
 import org.lwjgl.input.Keyboard;
 import xyz.daikirai.client.Sounds;
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.render.Anim;
@@ -33,6 +34,7 @@ public final class DetailPage {
 
     private final List<Row> rows = new ArrayList<>();
     private final List<Setting> builtFrom = new ArrayList<>();
+    private UiLanguage.Language builtLanguage;
     private final List<Setting> visible = new ArrayList<>();
     private final Anim scroll = new Anim(0.0F);
 
@@ -43,7 +45,11 @@ public final class DetailPage {
     private boolean binding;
     private Row activeRow;
     private ModeRow popup;
+    private boolean popupOpen;
+    private final Anim popupTop = new Anim(0);
+    private final Anim popupBottom = new Anim(0);
     private float popupScroll;
+    private float popupExitY;
 
     public Module module() { return module; }
 
@@ -67,7 +73,30 @@ public final class DetailPage {
     public void cancelInput() {
         release();
         binding = false;
+        popupOpen = false;
         popup = null;
+    }
+
+    private void showPopup(ModeRow row) {
+        if (popup != row) {
+            popup = row;
+            popupTop.set(0);
+            popupBottom.set(0);
+            popupScroll = Material.clamp((int) row.slider.getInput() * 32 - row.menuHeight() / 2,
+                    0, row.menuMaxScroll());
+        }
+        popupOpen = true;
+        popupTop.to(0, 180, Ease.STANDARD);
+        popupBottom.to(1, 220, Ease.EMPHASIZED_DECELERATE);
+    }
+
+    private void hidePopup() {
+        if (!popupOpen) return;
+        popupExitY = popup.menuY();
+        popupOpen = false;
+        // Freeze the opening edge so dismissing mid-entrance cannot uncover more options.
+        popupBottom.set(popupBottom.value());
+        popupTop.to(popupBottom.value(), 180, Ease.STANDARD);
     }
 
     private List<Setting> visibleSettings() {
@@ -80,10 +109,13 @@ public final class DetailPage {
 
     private void rebuild(List<Setting> settings) {
         release();
-        popup = null;
+        hidePopup();
         builtFrom.clear();
         builtFrom.addAll(settings);
+        builtLanguage = UiLanguage.current();
         rows.clear();
+        String help = xyz.daikirai.client.UiLanguage.moduleHelp(module);
+        if (!help.isEmpty()) rows.add(new DescriptionRow(new DescriptionSetting(help)));
         if (module.canBeBound()) rows.add(new BindRow());
 
         String group = null;
@@ -141,7 +173,7 @@ public final class DetailPage {
         if (module == null) return;
         if (interactive) {
             List<Setting> settings = visibleSettings();
-            if (!builtFrom.equals(settings)) rebuild(settings);
+            if (!builtFrom.equals(settings) || builtLanguage != UiLanguage.current()) rebuild(settings);
         }
         float columnWidth = Math.min(COLUMN_WIDTH, w - 12);
         float columnX = x + (w - columnWidth) / 2;
@@ -162,9 +194,12 @@ public final class DetailPage {
         boolean pointer = interactive && inside(x, y, w, h, mouseX, mouseY);
         for (Row row : rows) {
             row.y += previousScroll - scroll.value();
-            row.update(delta, pointer && popup == null && row.contains(mouseX, mouseY));
+            row.update(delta, pointer && !popupOpen && row.contains(mouseX, mouseY));
         }
-        if (popup != null && (popup.y + popup.height <= y || popup.y >= y + h)) popup = null;
+        if (popupOpen && (popup.y + popup.height <= y || popup.y >= y + h)) hidePopup();
+        popupTop.update(delta);
+        popupBottom.update(delta);
+        if (!popupOpen && popupTop.isDone()) popup = null;
     }
 
     public void draw(UI ui, Scheme scheme, float mouseX, float mouseY) {
@@ -185,7 +220,7 @@ public final class DetailPage {
                 }
             }
             if (builtFrom.isEmpty()) {
-                ui.text(Typeface.BODY, "This module has no settings",
+                ui.text(Typeface.BODY, xyz.daikirai.client.UiLanguage.text("This module has no settings"),
                         x + w / 2, y + h / 2, scheme.onSurfaceVariant, UI.ALIGN_CENTER);
             }
 
@@ -208,10 +243,18 @@ public final class DetailPage {
             binding = false;
             return true;
         }
-        if (popup != null) {
+        if (popupOpen) {
+            if (button == 0 && popup.insideMenu(mouseX, mouseY) && !popup.insideReveal(mouseX, mouseY)) {
+                return true;
+            }
             int index = popup.menuIndexAt(mouseX, mouseY);
+            hidePopup();
             if (button == 0 && index >= 0) popup.select(index);
-            popup = null;
+            return true;
+        }
+        if (popup != null && popup.insideReveal(mouseX, mouseY)) {
+            // Long menus can overlap their trigger; still let it reverse the closing animation.
+            if (button == 0 && rows.contains(popup) && popup.overTrigger(mouseX, mouseY)) showPopup(popup);
             return true;
         }
         if (button != 0 || !inside(x, y, w, h, mouseX, mouseY)) return false;
@@ -237,12 +280,12 @@ public final class DetailPage {
 
     public boolean wheel(float mouseX, float mouseY, double amount) {
         if (!inside(x, y, w, h, mouseX, mouseY)) return false;
-        if (popup != null && popup.insideMenu(mouseX, mouseY)) {
+        if (popupOpen && popup.insideReveal(mouseX, mouseY)) {
             popupScroll = Material.clamp(popupScroll - (float) amount * 32, 0, popup.menuMaxScroll());
             return true;
         }
         if (maxScroll() <= 0) return false;
-        popup = null;
+        hidePopup();
         scrollTarget = Material.clamp(scrollTarget - (float) amount * 32, 0, maxScroll());
         return true;
     }
@@ -255,8 +298,8 @@ public final class DetailPage {
             }
             return true;
         }
-        if (popup != null && key == Keyboard.KEY_ESCAPE) {
-            popup = null;
+        if (popupOpen && key == Keyboard.KEY_ESCAPE) {
+            hidePopup();
             return true;
         }
         return false;
@@ -295,7 +338,7 @@ public final class DetailPage {
         private List<String> lines = Collections.emptyList();
 
         float measure(String description, float maxWidth) {
-            String visible = Text.strip(description);
+            String visible = Text.strip(xyz.daikirai.client.UiLanguage.text(description));
             if (!visible.equals(text) || width != maxWidth) {
                 text = visible;
                 width = maxWidth;
@@ -316,10 +359,15 @@ public final class DetailPage {
             List<String> lines = new ArrayList<>();
             for (String paragraph : text.split("\\R")) {
                 String current = "";
-                for (String word : paragraph.trim().split("\\s+")) {
-                    String next = current.isEmpty() ? word : current + " " + word;
-                    if (!current.isEmpty() && HELP.width(next) > width) {
-                        lines.add(current);
+                java.text.BreakIterator breaks = java.text.BreakIterator.getLineInstance(Locale.CHINA);
+                breaks.setText(paragraph);
+                int start = breaks.first();
+                for (int end = breaks.next(); end != java.text.BreakIterator.DONE;
+                     start = end, end = breaks.next()) {
+                    String word = paragraph.substring(start, end);
+                    String next = current + word;
+                    if (!current.isEmpty() && HELP.width(next.trim()) > width) {
+                        lines.add(current.trim());
                         current = word;
                     } else {
                         current = next;
@@ -344,7 +392,7 @@ public final class DetailPage {
 
         void label(UI ui, Scheme scheme, float centerY, float inset, float reserve) {
             Typeface.Style style = section ? Typeface.BODY_MEDIUM : LABEL;
-            ui.text(style, ui.truncate(style, setting.onyxLabel(), w - inset - reserve), x + inset, centerY,
+            ui.text(style, ui.truncate(style, xyz.daikirai.client.UiLanguage.text(setting.onyxLabel()), w - inset - reserve), x + inset, centerY,
                     scheme.onSurface, UI.ALIGN_LEFT);
             help.draw(ui, scheme, x + inset, centerY + 13);
         }
@@ -363,11 +411,11 @@ public final class DetailPage {
 
         private float keyX() { return x + w - KEY_WIDTH; }
         private float modeX() { return keyX() - 8 - SEGMENT_WIDTH * modes.length; }
-        private boolean hasModes() { return !module.isProfile(); }
+        private boolean hasModes() { return module.supportsHoldBind(); }
 
         @Override
         void draw(UI ui, Scheme scheme, float mx, float my) {
-            ui.text(LABEL, "Bind", x, y + 18, scheme.onSurface, UI.ALIGN_LEFT);
+            ui.text(LABEL, xyz.daikirai.client.UiLanguage.text("Bind"), x, y + 18, scheme.onSurface, UI.ALIGN_LEFT);
             if (hasModes()) {
                 segments(ui, scheme, modeX(), y + 7, SEGMENT_WIDTH * modes.length,
                         modes, module.isHoldBind() ? 1 : 0, mx, my);
@@ -378,7 +426,7 @@ public final class DetailPage {
                 ui.rounded(keyX(), y + 7, KEY_WIDTH, 22, 8, scheme.surfaceContainerHigh);
             }
             ui.outline(keyX(), y + 7, KEY_WIDTH, 22, 8, 1, outline);
-            ui.text(VALUE, binding ? "Press a key" : keyName(module.getKeycode()),
+            ui.text(VALUE, binding ? xyz.daikirai.client.UiLanguage.text("Press a key...") : module.getKeycode() == 0 ? xyz.daikirai.client.UiLanguage.text("Unbound") : keyName(module.getKeycode()),
                     keyX() + KEY_WIDTH / 2, y + 18, binding ? scheme.primary : scheme.onSurface, UI.ALIGN_CENTER);
         }
 
@@ -399,7 +447,7 @@ public final class DetailPage {
             if (key == 0 || key == -1) return "None";
             if (key < 0) return "Mouse " + (key + 101);
             String name = Keyboard.getKeyName(key);
-            return name == null ? "None" : name;
+            return name == null ? xyz.daikirai.client.UiLanguage.text("None") : name;
         }
     }
 
@@ -437,7 +485,7 @@ public final class DetailPage {
 
         @Override
         void draw(UI ui, Scheme scheme, float mx, float my) {
-            String value = slider.getDisplay(false);
+            String value = xyz.daikirai.client.UiLanguage.text(slider.getDisplay(false));
             label(ui, scheme, y + 13, 0, VALUE.width(value) + 14);
             ui.text(VALUE, value, x + w, y + 13, scheme.onSurfaceVariant, UI.ALIGN_RIGHT);
             float thumbX = x + 3 + (w - 6) * Material.clamp(visual.value(), 0, 1);
@@ -499,10 +547,10 @@ public final class DetailPage {
                 segments(ui, scheme, x, optionsY(), w, slider.options, selected, mx, my);
             } else {
                 float buttonX = x + w - 144;
-                int border = popup == this ? scheme.primary : scheme.outlineVariant;
+                int border = popupOpen && popup == this ? scheme.primary : scheme.outlineVariant;
                 ui.rounded(buttonX, y + 4, 144, 22, 7, scheme.surfaceContainerHigh);
                 ui.outline(buttonX, y + 4, 144, 22, 7, 1, border);
-                String display = selected >= 0 && selected < slider.options.length ? slider.options[selected] : "";
+                String display = selected >= 0 && selected < slider.options.length ? xyz.daikirai.client.UiLanguage.text(slider.options[selected]) : "";
                 ui.text(VALUE, ui.truncate(VALUE, display, 113), buttonX + 9, y + 15,
                         scheme.onSurface, UI.ALIGN_LEFT);
                 ui.icon(Icons.EXPAND_MORE, x + w - 12, y + 15, 14, scheme.onSurfaceVariant);
@@ -516,8 +564,7 @@ public final class DetailPage {
                 if (!inside(x, optionsY(), w, 22, mx, my)) return false;
                 select((int) ((mx - x) * slider.options.length / w));
             } else {
-                popup = this;
-                popupScroll = Material.clamp((int) slider.getInput() * 32 - menuHeight() / 2, 0, menuMaxScroll());
+                showPopup(this);
             }
             return true;
         }
@@ -527,6 +574,10 @@ public final class DetailPage {
             boolean changed = (int) Math.round(slider.getInput()) != index;
             slider.setValue(index);
             if (changed && slider == ClickGuiModule.soundStyle) Sounds.preview();
+        }
+
+        private boolean overTrigger(float mx, float my) {
+            return inside(x + w - 144, y + 4, 144, 22, mx, my);
         }
 
         private float menuWidth() { return 198; }
@@ -552,14 +603,21 @@ public final class DetailPage {
             return inside(menuX(), menuY(), menuWidth(), menuHeight(), mx, my);
         }
 
+        private boolean insideReveal(float mx, float my) {
+            float height = menuHeight();
+            float top = (popupOpen ? menuY() : popupExitY) + height * popupTop.value();
+            return inside(menuX(), top, menuWidth(), height * (popupBottom.value() - popupTop.value()), mx, my);
+        }
+
         private int menuIndexAt(float mx, float my) {
-            return insideMenu(mx, my)
+            return insideReveal(mx, my)
                     ? Widgets.menuOptionAt(my - menuY() + popupScroll, slider.options.length) : -1;
         }
 
         private void drawMenu(UI ui, Scheme scheme, float mx, float my) {
-            Widgets.menu(ui, scheme, menuX(), menuY(), menuWidth(), slider.options,
-                    (int) slider.getInput(), menuIndexAt(mx, my), 1, menuHeight(), popupScroll);
+            Widgets.menu(ui, scheme, menuX(), popupOpen ? menuY() : popupExitY, menuWidth(), slider.options,
+                    (int) slider.getInput(), popupOpen ? menuIndexAt(mx, my) : -1, 1, menuHeight(), popupScroll,
+                    popupTop.value(), popupBottom.value());
         }
     }
 
@@ -644,7 +702,7 @@ public final class DetailPage {
             float cursor = 0;
             float line = 7;
             for (int i = 0; i < buttons.size(); i++) {
-                float width = Math.min(w, Math.max(48, VALUE.width(buttons.get(i).getName()) + 34));
+                float width = Math.min(w, Math.max(48, VALUE.width(xyz.daikirai.client.UiLanguage.text(buttons.get(i).getName())) + 34));
                 if (cursor > 0 && cursor + width > w) {
                     cursor = 0;
                     line += CHIP_HEIGHT + GAP;
@@ -673,7 +731,7 @@ public final class DetailPage {
                 int color = selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
                 if (selected) ui.icon(Icons.CHECK, chipX + 11, chipY + CHIP_HEIGHT / 2, 12, scheme.primary);
                 float textX = selected ? chipX + 21 : chipX + 10;
-                ui.text(VALUE, ui.truncate(VALUE, button.getName(), chipX + width - textX - 6),
+                ui.text(VALUE, ui.truncate(VALUE, xyz.daikirai.client.UiLanguage.text(button.getName()), chipX + width - textX - 6),
                         textX, chipY + CHIP_HEIGHT / 2, color, UI.ALIGN_LEFT);
             }
         }
@@ -743,7 +801,7 @@ public final class DetailPage {
         @Override
         void draw(UI ui, Scheme scheme, float mx, float my) {
             sectionBackground(ui, scheme, this, 0);
-            ui.text(Typeface.BODY_MEDIUM, title, x + 9, y + height / 2,
+            ui.text(Typeface.BODY_MEDIUM, xyz.daikirai.client.UiLanguage.text(title), x + 9, y + height / 2,
                     scheme.onSurface, UI.ALIGN_LEFT);
         }
     }
@@ -785,7 +843,7 @@ public final class DetailPage {
             if (i > 0 && !active && i - 1 != selected) {
                 ui.rect(start, y + 5, 0.5F, 12, scheme.outlineVariant);
             }
-            ui.text(VALUE, ui.truncate(VALUE, options[i], cell - 12), start + cell / 2, y + 11,
+            ui.text(VALUE, ui.truncate(VALUE, xyz.daikirai.client.UiLanguage.text(options[i]), cell - 12), start + cell / 2, y + 11,
                     active ? scheme.onSecondaryContainer : scheme.onSurfaceVariant, UI.ALIGN_CENTER);
         }
     }

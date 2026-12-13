@@ -2,6 +2,8 @@ package xyz.daikirai.module.player;
 
 import xyz.daikirai.client.Chat;
 import xyz.daikirai.client.Overlay;
+import xyz.daikirai.gui.onyx.hud.ScaffoldBlockHud;
+import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.setting.ButtonSetting;
@@ -31,6 +33,9 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Port of OpenSSNG's {@code Scaffold} (ScaffoldAndClutch) to NeoRaven.
@@ -61,6 +66,8 @@ public final class Scaffold2Module extends Module {
 
     private static final int STYLE_RETRO = 0;
     private static final int STYLE_OLD = 1;
+    private static final int HUD_CLASSIC = 1;
+    private static final int HUD_SOFT_BURST = 2;
 
     public static Scaffold2Module instance;
 
@@ -90,6 +97,18 @@ public final class Scaffold2Module extends Module {
     private final ButtonSetting blockCount = flag("Block count", true);
     private final SliderSetting blockCountStyle = mode("Block count style", STYLE_RETRO, "Retro", "Old");
     private final SliderSetting blockCountOffset = slider("Block count Y offset", 0, 0, 200, 1, "");
+
+    private final ButtonSetting showBlockCount = new ButtonSetting("Show block count", true);
+    private final SliderSetting blockHudStyle = new SliderSetting("Block HUD style", "", "", 0, 0, 2, 1,
+            new String[]{"Client default", "Classic", "SoftBurst"}, null);
+    private final SliderSetting blockHudScale = new SliderSetting("Block HUD scale", "", "x", 1, 0.5, 2, 0.05, null, null);
+    private final ColorSetting blockHudColor = new ColorSetting("Block HUD color", 0xFFFFFFFF);
+    private final SliderSetting blockHudX = new SliderSetting("Position X", "", "%", 50, 0, 100, 0.1, null, null);
+    private final SliderSetting blockHudY = new SliderSetting("Position Y", "", "%", -1, -1, 100, 0.1, null,
+            new java.util.HashMap<>(Collections.singletonMap(-1.0D, "Auto")));
+    private final List<Setting> blockHudSettings = Arrays.asList(showBlockCount, blockHudStyle, blockHudScale,
+            blockHudColor, blockHudX, blockHudY);
+    private final ScaffoldBlockHud blockHud = new ScaffoldBlockHud();
 
     private int blockSlot = -1;
     private int oldSlot = -1;
@@ -133,6 +152,11 @@ public final class Scaffold2Module extends Module {
         instance = this;
         moon = new Scaffold2Moonlight(this);
         rise = new Scaffold2Rise(this);
+        blockHudStyle.nestInOnyx(showBlockCount, "Style");
+        blockHudScale.nestInOnyx(showBlockCount, "HUD scale");
+        blockHudColor.nestInOnyx(showBlockCount, "Color");
+        blockHudX.nestInOnyx(showBlockCount, "Position X");
+        blockHudY.nestInOnyx(showBlockCount, "Position Y");
         rebuildSettings();
         activeClient = CLIENT_RISE;
     }
@@ -150,6 +174,7 @@ public final class Scaffold2Module extends Module {
     private void rebuildSettings() {
         settings.clear();
         settings.add(clientSetting);
+        settings.addAll(blockHudSettings);
         if (clientIndex() == CLIENT_RISE) {
             settings.addAll(rise.settings());
         } else if (clientIndex() == CLIENT_MOONLIGHT) {
@@ -247,6 +272,7 @@ public final class Scaffold2Module extends Module {
     @Override
     public void onEnable() {
         syncClient();
+        blockHud.start(mc.thePlayer, countHotbarBlocks());
         if (clientIndex() == CLIENT_MOONLIGHT) {
             moon.onEnable();
             return;
@@ -987,19 +1013,52 @@ public final class Scaffold2Module extends Module {
         return watermark != null && watermark.isEnabled() && watermark.scaffoldGauge();
     }
 
+    public boolean usesStandaloneCount() {
+        return showBlockCount.isToggled() && blockHudStyle.getInput() > 0;
+    }
+
+    public void resetBlockHudSettings() {
+        showBlockCount.set(true);
+        blockHudStyle.setValue(blockHudStyle.defaultValue);
+        blockHudScale.setValue(blockHudScale.defaultValue);
+        blockHudX.setValue(blockHudX.defaultValue);
+        blockHudY.setValue(blockHudY.defaultValue);
+        blockHudColor.setAppearance(0xFFFFFFFF, true);
+    }
+
+    private final HudTransition countTransition = new HudTransition();
+
     public static void renderCount() {
         Scaffold2Module m = instance;
-        if (m == null || islandOwnsCount()) {
-            return;
+        if (m == null || mc.thePlayer == null) return;
+        int style = (int) m.blockHudStyle.getInput();
+        boolean supported = m.clientIndex() == CLIENT_MOONLIGHT ? m.moon.countVisible()
+                : m.clientIndex() != CLIENT_RISE && m.blockCount.isToggled() && m.countText != null;
+        boolean show = m.isEnabled() && m.showBlockCount.isToggled()
+                && (style != 0 || supported && !islandOwnsCount());
+        m.countTransition.render(show, () -> m.drawCount(style, show));
+    }
+
+    private void drawCount(int style, boolean visible) {
+        if (style == HUD_SOFT_BURST) {
+            blockHud.render(mc, countHotbarBlocks(), (float) blockHudScale.getInput(), countTransition.reveal(),
+                    blockHudColor, blockHudX, blockHudY, visible);
+        } else if (style == HUD_CLASSIC) {
+            ScaffoldBlockHud.drawClassic(mc, ScaffoldBlockHud.classicLabel(countHotbarBlocks()), 240);
+        } else {
+            drawClientCount(this);
         }
+    }
+
+    private static void drawClientCount(Scaffold2Module m) {
         if (m.clientIndex() == CLIENT_MOONLIGHT) {
-            m.moon.renderCount();
+            m.moon.renderCount(true);
             return;
         }
         if (m.clientIndex() == CLIENT_RISE) {
             return;
         }
-        if (!m.blockCount.isToggled() || m.countText == null) {
+        if (m.countText == null) {
             return;
         }
         float centerX = RenderUtils.scaledWidth / 2.0f;

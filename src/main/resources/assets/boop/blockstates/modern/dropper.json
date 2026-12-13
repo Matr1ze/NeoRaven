@@ -1,0 +1,1 @@
+{"variants":{"facing=down":{"model":"boop:modern/dropper_vertical","x":180},"facing=up":{"model":"boop:modern/dropper_vertical"},"facing=north":{"model":"boop:modern/dropper"},"facing=south":{"model":"boop:modern/dropper","y":180},"facing=west":{"model":"boop:modern/dropper","y":270},"facing=east":{"model":"boop:modern/dropper","y":90}}}

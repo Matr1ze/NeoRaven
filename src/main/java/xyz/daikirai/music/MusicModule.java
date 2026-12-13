@@ -37,7 +37,7 @@ public final class MusicModule extends Module {
 
     @Override
     public void onEnable() {
-        if (mc.currentScreen instanceof MusicScreen) {
+        if (mc.currentScreen instanceof MusicScreen || mc.currentScreen instanceof FullscreenLyricsScreen) {
             disable();
             return;
         }
