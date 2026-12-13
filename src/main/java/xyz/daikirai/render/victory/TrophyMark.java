@@ -17,44 +17,69 @@ final class TrophyMark {
     };
 
     static void draw(double opacity, double pulse) {
+        draw(opacity, pulse, false);
+    }
+
+    static void draw(double opacity, double pulse, boolean glass) {
         for (int pass = 0; pass < 3; pass++) {
             if (pass == 0) {
-                GL11.glDepthMask(true);
+                GL11.glDepthMask(!glass);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                color(0x261b0d, opacity * .91);
+                if (glass) color(0xffda72, opacity * .095);
+                else color(0x261b0d, opacity * .91);
             } else {
                 GL11.glDepthMask(false);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
                 GL11.glLineWidth(pass == 1 ? 3.5f : 1.35f);
                 color(pass == 1 ? 0xffad32 : 0xffeda7, opacity * (pass == 1 ? .16 + .17 * pulse : 1));
             }
-            for (int side = 0; side < 4; side++) {
-                GL11.glPushMatrix();
-                GL11.glRotated(90 * side, 0, 0, 1);
-                GL11.glTranslated(0, .26, 0);
-                if (side == 0) {
-                    prism(CROWN, pass);
-                    prism(GEM, pass);
-                } else prism(CHEVRON, pass);
-                GL11.glPopMatrix();
-            }
+            shape(pass, .09);
         }
     }
 
-    private static void prism(double[][] points, int pass) {
-        double depth = .09;
-        for (int face = -1; face <= 1; face += 2) {
-            double z = face * depth;
-            if (pass == 0 && points == CHEVRON) {
-                GL11.glBegin(GL11.GL_TRIANGLE_FAN);
-                vertex(points[6], z);
-                for (int i = 0; i < 6; i++) vertex(points[i], z);
+    static void flat(double opacity, boolean burst) {
+        for (int pass = 0; pass < 3; pass++) {
+            if (pass == 0) {
+                GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                color(burst ? 0xffb308 : 0xa3540f, opacity * (burst ? 1 : .66));
             } else {
-                GL11.glBegin(pass == 0 ? GL11.GL_QUADS : GL11.GL_LINE_LOOP);
-                for (double[] point : points) vertex(point, z);
+                GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                GL11.glLineWidth(pass == 1 ? 5 : 1.6f);
+                color(pass == 1 ? 0xff7206 : 0xffca44, opacity * (pass == 1 ? .32 : .9));
             }
-            GL11.glEnd();
+            shape(pass, 0);
         }
+    }
+
+    private static void shape(int pass, double depth) {
+        for (int side = 0; side < 4; side++) {
+            GL11.glPushMatrix();
+            GL11.glRotated(90 * side, 0, 0, 1);
+            GL11.glTranslated(0, .26, 0);
+            if (side == 0) {
+                prism(CROWN, pass, depth);
+                prism(GEM, pass, depth);
+            } else prism(CHEVRON, pass, depth);
+            GL11.glPopMatrix();
+        }
+    }
+
+    private static void face(double[][] points, int pass, double z) {
+        if (pass == 0 && points == CHEVRON) {
+            GL11.glBegin(GL11.GL_TRIANGLE_FAN);
+            vertex(points[6], z);
+            for (int i = 0; i < 6; i++) vertex(points[i], z);
+        } else {
+            GL11.glBegin(pass == 0 ? GL11.GL_QUADS : GL11.GL_LINE_LOOP);
+            for (double[] point : points) vertex(point, z);
+        }
+        GL11.glEnd();
+    }
+
+    private static void prism(double[][] points, int pass, double depth) {
+        face(points, pass, -depth);
+        if (depth == 0) return;
+        face(points, pass, depth);
         GL11.glBegin(pass == 0 ? GL11.GL_QUADS : GL11.GL_LINES);
         for (int i = 0; i < points.length; i++) {
             vertex(points[i], -depth);

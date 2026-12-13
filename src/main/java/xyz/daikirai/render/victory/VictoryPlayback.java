@@ -115,7 +115,7 @@ public final class VictoryPlayback {
     }
 
     /** Non-positional score with a moving gain, driven by Minecraft's sound tick. */
-    private static final class Track extends MovingSound {
+    static final class Track extends MovingSound {
         private static final double CROSSFADE = .65;
         private static final double END_FADE = 1.1;
         private final long started;

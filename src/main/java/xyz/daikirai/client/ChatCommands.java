@@ -9,6 +9,7 @@ import xyz.daikirai.module.ChatCommandsModule;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.render.KeybindsModule;
+import xyz.daikirai.module.render.VictoryEffectModule;
 import xyz.daikirai.module.render.WatermarkModule;
 import xyz.daikirai.module.setting.ButtonSetting;
 import xyz.daikirai.module.setting.SliderSetting;
@@ -114,14 +115,22 @@ public final class ChatCommands {
             }
             case "fakeplayer": {
                 String mode = rest.trim();
+                if (mode.equalsIgnoreCase("clear")) {
+                    mc.addScheduledTask(() -> {
+                        int removed = FakePlayer.clear();
+                        reply(cmd, "&7Fake players removed: &b" + removed);
+                    });
+                    break;
+                }
                 if (!mode.isEmpty() && !mode.equalsIgnoreCase("health")) {
-                    reply(cmd, "&7Usage: " + prefix + "fakeplayer [health]");
+                    reply(cmd, "&7Usage: " + prefix + "fakeplayer [health|clear]");
                     break;
                 }
                 mc.addScheduledTask(() -> {
                     boolean damageable = !mode.isEmpty();
                     if (FakePlayer.spawn(damageable)) {
-                        reply(cmd, damageable ? "&7Spawned a fake player with &b20 HP&7."
+                        reply(cmd, damageable || VictoryEffectModule.debugInstance() != null
+                                ? "&7Spawned a fake player with &b20 HP&7."
                                 : "&7Spawned an invulnerable fake player.");
                     }
                 });
@@ -1054,7 +1063,8 @@ public final class ChatCommands {
         line(" &b.ign/name &7Copy your username.");
         line(" &b.enemy/e (name/-) &7Manage enemies.");
         line(" &b.fakechat (text) &7Print fake messages.");
-        line(" &b.fakeplayer [health] &7Spawn a local practice player. Use health for 20 HP.");
+        line(" &b.fakeplayer [health] &7Spawn a practice player. Health or Victory Effect Debug enables damage.");
+        line(" &b.fakeplayer clear &7Remove all local practice players.");
         line(" &b.fps &7Check your framerate.");
         line(" &b.friend/f (name/-) &7Manage friends.");
         line(" &b.ping &7Estimate your ping.");

@@ -32,7 +32,7 @@ public final class VictoryScene {
 
     private Vec3 origin;
     private final ResourceLocation skin;
-    private final KneelingPlayer player;
+    private final VictoryPlayer player;
     private final long start;
     private Vec3 startingPosition;
     private Vec3 entry;
@@ -46,7 +46,7 @@ public final class VictoryScene {
         this.skin = skin;
         this.start = start;
         startingPosition = MC.thePlayer.getPositionVector();
-        player = new KneelingPlayer(slim, toDegrees(atan2(MC.thePlayer.posX - origin.xCoord,
+        player = new VictoryPlayer(slim, toDegrees(atan2(MC.thePlayer.posX - origin.xCoord,
                 MC.thePlayer.posZ - origin.zCoord)) - 130);
     }
 

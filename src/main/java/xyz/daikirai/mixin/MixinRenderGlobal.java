@@ -9,6 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xyz.daikirai.module.Module;
+import xyz.daikirai.module.ModuleManager;
+import xyz.daikirai.module.render.VictoryEffectModule;
 import xyz.daikirai.render.SkyboxRenderer;
 import xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule;
 
@@ -23,6 +26,14 @@ import xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule;
  */
 @Mixin(RenderGlobal.class)
 public class MixinRenderGlobal {
+
+    @Inject(method = "renderClouds(FI)V", at = @At("HEAD"), cancellable = true)
+    private void clickgui$championsClouds(float partialTicks, int pass, CallbackInfo ci) {
+        Module victory = ModuleManager.get("Victory Effect");
+        if (victory instanceof VictoryEffectModule && ((VictoryEffectModule) victory).replacesClouds()) {
+            ci.cancel();
+        }
+    }
 
     @Redirect(method = "renderSky(FI)V", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/client/multiplayer/WorldClient;getSkyColor(Lnet/minecraft/entity/Entity;F)Lnet/minecraft/util/Vec3;"),

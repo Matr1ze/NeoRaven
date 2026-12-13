@@ -23,6 +23,7 @@ import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Ease;
+import xyz.daikirai.gui.onyx.render.HudBlur;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.NametagsModule;
@@ -105,7 +106,8 @@ public final class Nametags {
         try {
             GlStateManager.pushMatrix();
             mc.entityRenderer.setupOverlayRendering();
-            if (Theme.frost() && module.background() && module.frosted() && fade > 0.01F) {
+            if (Theme.frost() && module.background() && module.frosted() && module.backgroundOpacity() > 0
+                    && HudBlur.texture() <= 0 && fade > 0.01F) {
                 Blur.prepare();
             }
             ui.alphaPush(fade);
@@ -178,7 +180,7 @@ public final class Nametags {
         }
         float plateWidth = textWidth + PAD * 2.0F;
         float opacity = Material.clamp(module.backgroundOpacity() / 100.0F, 0.0F, 1.0F);
-        boolean background = module.background() && opacity > 0.01F;
+        boolean background = module.background() && opacity > 0;
         int backgroundTint = Material.withAlpha(module.backgroundColor().color(), 1.0F);
         int backgroundFill = Material.withAlpha(module.backgroundColor().color(), opacity);
 
@@ -193,14 +195,22 @@ public final class Nametags {
         ui.scale(scale, 0.0F, 0.0F);
 
         float left = -plateWidth / 2.0F;
-        if (!ui.softHudBackdrop(left, -PLATE_H, plateWidth, PLATE_H, RADIUS, backgroundTint) && background) {
-            boolean frosted = Theme.frost() && module.frosted();
+        if (background) {
+            // hudDispersion also draws the shared HUD blur when available.
+            boolean frosted = module.frosted() && (Theme.frost() || HudBlur.texture() > 0);
             if (!(frosted && ui.hudDispersion(left, -PLATE_H, plateWidth, PLATE_H, RADIUS, backgroundFill))) {
                 if (frosted) {
                     // Keep the plate tint separate so the original blur is not attenuated twice.
                     ui.hudFrost(left, -PLATE_H, plateWidth, PLATE_H, RADIUS, backgroundTint, 0.0F);
                 }
                 ui.rounded(left, -PLATE_H, plateWidth, PLATE_H, RADIUS, backgroundFill);
+            }
+            // Finish all halos before drawing text or item icons above them.
+            for (int i = 0; i < equipment.size(); i++) {
+                float tileX = -strip / 2.0F + i * (TILE + TILE_GAP);
+                if (!frosted || !ui.softHudBackdrop(tileX, tileTop, TILE, TILE, 5.0F, backgroundFill)) {
+                    ui.rounded(tileX, tileTop, TILE, TILE, 5.0F, backgroundFill);
+                }
             }
         }
 
@@ -214,9 +224,6 @@ public final class Nametags {
         if (!equipment.isEmpty()) {
             float tileCursor = -strip / 2.0F;
             for (ItemStack stack : equipment) {
-                if (!ui.softHudBackdrop(tileCursor, tileTop, TILE, TILE, 5.0F, backgroundTint) && background) {
-                    ui.rounded(tileCursor, tileTop, TILE, TILE, 5.0F, backgroundFill);
-                }
                 // RenderUtils.drawItem binds the item atlas but never enables texturing, which the
                 // UI leaves off after every shape; without this the item renders as a white quad.
                 GlStateManager.enableTexture2D();

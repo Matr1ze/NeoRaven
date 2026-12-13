@@ -1,5 +1,6 @@
 package xyz.daikirai.module.render;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -18,8 +19,13 @@ import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import xyz.daikirai.client.FakePlayer;
 import xyz.daikirai.client.Hypixel;
+import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.Setting;
+import xyz.daikirai.module.setting.SliderSetting;
+import xyz.daikirai.render.victory.ChampionsScene;
 import xyz.daikirai.render.victory.VictoryPlayback;
 import xyz.daikirai.render.victory.VictoryScene;
 
@@ -38,6 +44,7 @@ public final class VictoryEffectModule extends VisualModule {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern TAGS = Pattern.compile("\\[[^\\]]{1,32}\\]\\s*");
     private final Map<String, Target> recent = new HashMap<>();
+    private final SliderSetting mode = mode("Mode", 0, "Champions 2021", "Champions 2023");
     private final ButtonSetting waitForMusic = toggle("Wait for victory music", false);
     private final ButtonSetting debug = toggle("Debug", false);
     private final ButtonSetting showGiant = toggle("Show giant player", false);
@@ -45,6 +52,7 @@ public final class VictoryEffectModule extends VisualModule {
     private WorldClient world;
     private Target finisher;
     private VictoryScene scene;
+    private ChampionsScene champions;
     private long killedAt;
     private long wonAt;
 
@@ -52,8 +60,34 @@ public final class VictoryEffectModule extends VisualModule {
         super("Victory Effect", key);
     }
 
+    public static VictoryEffectModule debugInstance() {
+        VictoryEffectModule module = (VictoryEffectModule) ModuleManager.get("Victory Effect");
+        return module != null && module.isEnabled() && module.debug.isToggled() ? module : null;
+    }
+
+    public void onPracticeKill(FakePlayer victim) {
+        if (victim.worldObj != mc.theWorld || mc.thePlayer == null) return;
+        long now = System.nanoTime();
+        Target target = new Target();
+        target.update(victim, now);
+        startDebug(target, now);
+    }
+
     public void resetProfileSettings() {
+        mode.setValue(mode.defaultValue);
         showGiant.set(false);
+    }
+
+    @Override public ArrayList<Setting> getSettings() {
+        if (mode.getInput() == 0) return super.getSettings();
+        ArrayList<Setting> rows = new ArrayList<>(super.getSettings());
+        rows.remove(waitForMusic);
+        rows.remove(showGiant);
+        return rows;
+    }
+
+    @Override public ArrayList<Setting> persistedSettings() {
+        return super.getSettings();
     }
 
     @Override public void onDisable() {
@@ -69,6 +103,8 @@ public final class VictoryEffectModule extends VisualModule {
     }
 
     private void finish() {
+        if (champions != null) champions.dispose();
+        champions = null;
         if (scene != null) scene.dispose();
         scene = null;
         VictoryPlayback previous = playback;
@@ -84,11 +120,13 @@ public final class VictoryEffectModule extends VisualModule {
             world = mc.theWorld;
         }
         long now = System.nanoTime();
+        if (champions != null && champions.finished(now)) finish();
         if (scene != null && playback.shouldFinish(waitForMusic.isToggled(), scene.finished(now), now)) {
             finish();
             return;
         }
         if (world == null || mc.thePlayer == null) return;
+        if (champions != null) champions.updateEntry(now, mc.thePlayer.getPositionVector());
         if (scene != null) {
             scene.resumeAfterTransfer();
             if (scene.checkEntry(now)) playback.enterEclipse(now);
@@ -98,7 +136,8 @@ public final class VictoryEffectModule extends VisualModule {
         recent.values().removeIf(target -> now - target.lastSeen > 6_000_000_000L);
         // The server can remove a player before broadcasting the kill, including for bow and void kills.
         for (EntityPlayer player : world.playerEntities) {
-            if (!(player instanceof AbstractClientPlayer) || player == mc.thePlayer || player.isSpectator()
+            if (!(player instanceof AbstractClientPlayer) || player instanceof FakePlayer
+                    || player == mc.thePlayer || player.isSpectator()
                     || player.isDead || player.getHealth() <= 0) continue;
             if (mc.thePlayer.isOnSameTeam(player) || Hypixel.sameTeam(player)) {
                 recent.remove(player.getName());
@@ -121,7 +160,7 @@ public final class VictoryEffectModule extends VisualModule {
             String line = EnumChatFormatting.getTextWithoutFormattingCodes(component.getUnformattedText()).trim();
             mc.addScheduledTask(() -> {
                 if (isEnabled() && world != null && world == mc.theWorld && mc.thePlayer != null
-                        && handler == mc.getNetHandler() && (scene == null || debug.isToggled())) message(line, title);
+                        && handler == mc.getNetHandler() && (!playing() || debug.isToggled())) message(line, title);
             });
         }
         return true;
@@ -152,12 +191,7 @@ public final class VictoryEffectModule extends VisualModule {
             finisher = ownKill ? recent.get(victim) : null;
             killedAt = now;
             if (debug.isToggled() && finisher != null) {
-                if (scene != null && (!playback.canRestart() || now - finisher.lastTrigger <= 1_000_000_000L)) {
-                    finisher = null;
-                    return;
-                }
-                finish();
-                start(now);
+                startDebug(finisher, now);
                 return;
             }
         }
@@ -166,18 +200,40 @@ public final class VictoryEffectModule extends VisualModule {
         }
     }
 
+    private void startDebug(Target target, long now) {
+        finisher = null;
+        if (playback != null && !playback.canRestart()) return;
+        if (playing() && now - target.lastTrigger <= 1_000_000_000L) return;
+        finish();
+        world = mc.theWorld;
+        finisher = target;
+        start(now);
+    }
+
+    private boolean playing() {
+        return scene != null || champions != null;
+    }
+
+    public boolean replacesClouds() {
+        return champions != null && world == mc.theWorld && champions.replacesClouds(System.nanoTime());
+    }
+
     private void start(long now) {
-        scene = new VictoryScene(finisher.position, finisher.skin, finisher.slim, now);
-        playback = new VictoryPlayback(scene, waitForMusic.isToggled(), now);
+        if (mode.getInput() == 1) {
+            champions = new ChampionsScene(finisher.position, finisher.skin, finisher.slim, now);
+        } else {
+            scene = new VictoryScene(finisher.position, finisher.skin, finisher.slim, now);
+            playback = new VictoryPlayback(scene, waitForMusic.isToggled(), now);
+        }
         finisher.lastTrigger = now;
         finisher = null;
         wonAt = 0;
     }
 
     @SubscribeEvent public void render(RenderWorldLastEvent event) {
-        if (scene != null && world == mc.theWorld && mc.getRenderViewEntity() != null) {
-            scene.render(System.nanoTime(), showGiant.isToggled());
-        }
+        if (world != mc.theWorld || mc.getRenderViewEntity() == null) return;
+        if (champions != null) champions.render(System.nanoTime());
+        if (scene != null) scene.render(System.nanoTime(), showGiant.isToggled());
     }
 
     private static final class Target {

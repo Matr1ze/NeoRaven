@@ -1,4 +1,22 @@
 {
+  "champions_intro": {
+    "category": "master",
+    "sounds": [
+      { "name": "champions_intro", "volume": 0.65, "stream": false }
+    ]
+  },
+  "champions_center": {
+    "category": "master",
+    "sounds": [
+      { "name": "champions_center", "volume": 0.65, "stream": false }
+    ]
+  },
+  "champions_burst": {
+    "category": "master",
+    "sounds": [
+      { "name": "champions_burst", "volume": 0.9, "stream": false }
+    ]
+  },
   "victory_eclipse": {
     "category": "master",
     "sounds": [

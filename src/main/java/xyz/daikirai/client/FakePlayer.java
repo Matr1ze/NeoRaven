@@ -5,11 +5,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
+import xyz.daikirai.module.render.VictoryEffectModule;
 
 import java.lang.ref.WeakReference;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /** A client-side practice target using the local player's skin. */
@@ -28,16 +32,31 @@ public final class FakePlayer extends EntityOtherPlayerMP {
         setHealth(20.0F);
     }
 
+    public static int clear() {
+        WorldClient world = Minecraft.getMinecraft().theWorld;
+        if (world == null) return 0;
+        int removed = 0;
+        Set<EntityPlayer> targets = new HashSet<>(world.playerEntities);
+        // A target in an unloaded chunk can still be registered by ID.
+        FakePlayer previous = active.get();
+        if (previous != null && previous.worldObj == world) targets.add(previous);
+        for (EntityPlayer player : targets) {
+            if (player instanceof FakePlayer && world.getEntityByID(player.getEntityId()) == player) {
+                world.removeEntityFromWorld(player.getEntityId());
+                removed++;
+            }
+        }
+        active.clear();
+        return removed;
+    }
+
     public static boolean spawn(boolean damageable) {
         Minecraft mc = Minecraft.getMinecraft();
         WorldClient world = mc.theWorld;
         EntityPlayerSP player = mc.thePlayer;
         if (world == null || player == null) return false;
 
-        FakePlayer previous = active.get();
-        if (previous != null && world.getEntityByID(previous.getEntityId()) == previous) {
-            world.removeEntityFromWorld(previous.getEntityId());
-        }
+        clear();
 
         FakePlayer target = new FakePlayer(world, player, damageable);
         float yaw = player.rotationYaw + 180.0F;
@@ -75,7 +94,11 @@ public final class FakePlayer extends EntityOtherPlayerMP {
                 || hurtResistantTime > maxHurtResistantTime / 2) return false;
         hurtResistantTime = maxHurtResistantTime;
         hurtTime = maxHurtTime = 10;
-        if (damageable) setHealth(getHealth() - amount);
+        VictoryEffectModule debug = VictoryEffectModule.debugInstance();
+        if (damageable || debug != null) {
+            setHealth(getHealth() - amount);
+            if (getHealth() <= 0 && debug != null) debug.onPracticeKill(this);
+        }
         return true;
     }
 
