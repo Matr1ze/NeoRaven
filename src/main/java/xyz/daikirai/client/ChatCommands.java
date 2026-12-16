@@ -289,6 +289,11 @@ public final class ChatCommands {
                 }
                 break;
             }
+            case "config":
+            case "cfg": {
+                config(cmd, args);
+                break;
+            }
             case "resetgui": {
                 resetGui();
                 reply(cmd, "&7Reset GUI positions.");
@@ -1056,6 +1061,119 @@ public final class ChatCommands {
         }
     }
 
+    private static void config(String cmd, String[] args) {
+        Runnable action = () -> {
+            String sub = args.length < 2 ? "" : args[1].toLowerCase();
+            String name = args.length > 2 ? args[2] : null;
+            if (sub.equals("save")) {
+                saveConfig(cmd, name);
+            } else if (sub.equals("load")) {
+                if (name == null) {
+                    reply(cmd, "&cUsage: .config load <name>");
+                } else {
+                    loadConfig(cmd, name);
+                }
+            } else if (sub.equals("list")) {
+                listConfig(cmd);
+            } else if (sub.equals("default")) {
+                defaultConfig(cmd, name);
+            } else {
+                reply(cmd, "&cUsage: .config <save|load|list|default> [name]");
+            }
+        };
+        if (mc.isCallingFromMinecraftThread()) {
+            action.run();
+        } else {
+            mc.addScheduledTask(action);
+        }
+    }
+
+    private static Profile profileNamed(String name) {
+        for (Profile p : Profiles.profiles.keySet()) {
+            if (p.name.equalsIgnoreCase(name)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static void saveConfig(String cmd, String name) {
+        Profile target;
+        if (name == null) {
+            target = Profiles.current;
+        } else {
+            target = profileNamed(name);
+            if (target == null) {
+                if (!Profiles.validName(name)) {
+                    reply(cmd, "&cInvalid profile name.");
+                    return;
+                }
+                if (!Profiles.create(name)) {
+                    reply(cmd, "&cCould not create profile &b" + name + "&c.");
+                    return;
+                }
+                target = Profiles.current;
+            } else if (target != Profiles.current) {
+                // Never overwrite a profile with settings from another one.
+                reply(cmd, "&cLoad &b" + target.name + " &cfirst, then save.");
+                return;
+            }
+        }
+        if (target == null) {
+            String free = Profiles.freeName();
+            if (free.isEmpty() || !Profiles.create(free)) {
+                reply(cmd, "&cCould not create a profile.");
+                return;
+            }
+            target = Profiles.current;
+        }
+        if (target.save()) {
+            reply(cmd, "&7Saved profile &b" + target.name + "&7.");
+        } else {
+            reply(cmd, "&cCould not save profile &b" + target.name + "&c.");
+        }
+    }
+
+    private static void loadConfig(String cmd, String name) {
+        Profile p = profileNamed(name);
+        if (p == null) {
+            reply(cmd, "&cNo profile named &b" + name + "&c.");
+        } else if (p.load()) {
+            reply(cmd, "&7Loaded profile &b" + p.name + "&7.");
+        } else {
+            reply(cmd, "&cCould not load profile &b" + p.name + "&c.");
+        }
+    }
+
+    private static void listConfig(String cmd) {
+        reply(cmd, "&7Profiles - &d" + Profiles.profiles.size());
+        for (Profile p : Profiles.profiles.keySet()) {
+            line(" " + (p == Profiles.current ? "&a* " : "&7- ") + "&b" + p.name);
+        }
+    }
+
+    private static void defaultConfig(String cmd, String name) {
+        if (name == null) {
+            reply(cmd, "&7Default profile: &b"
+                    + (ClientConfig.defaultProfile == null ? "none" : ClientConfig.defaultProfile));
+            return;
+        }
+        if (name.equals("-") || name.equalsIgnoreCase("none")) {
+            ClientConfig.defaultProfile = null;
+            ClientConfig.save();
+            reply(cmd, "&7Default profile cleared.");
+            return;
+        }
+        Profile p = profileNamed(name);
+        if (p == null) {
+            reply(cmd, "&cNo profile named &b" + name + "&c.");
+            return;
+        }
+        ClientConfig.defaultProfile = p.name;
+        ClientConfig.save();
+        reply(cmd, "&7Default profile set to &b" + p.name + "&7.");
+    }
+
     private static void help(String cmd) {
         reply(cmd, "&7Commands - &dGeneral");
         line(" &b.ask [msg] &7Talk to Raven AI.");
@@ -1086,6 +1204,7 @@ public final class ChatCommands {
         line(" &b.font (auto/misans) &7Pick the UI font (Chinese stays MiSans).");
         line(" &b.limbo &7Sends you to Hypixel limbo.");
         line(" &b.panic &7Disable all modules.");
+        line(" &b.config/cfg (save/load/list/default) [name] &7Save or load profiles.");
         line(" &b.renameprofile [name] &7Rename profile.");
         line(" &b.resetgui &7Reset GUI positions.");
         line(" &b.sb (theme) &7View speed builder stats.");

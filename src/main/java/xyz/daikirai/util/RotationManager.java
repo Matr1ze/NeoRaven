@@ -51,6 +51,7 @@ public final class RotationManager {
             new Provider("AimAssist", true, RotationSource.AIMASSIST),
             new Provider("NoSlow", false, RotationSource.NOSLOW),
             new Provider("BedAura", true, RotationSource.BEDAURA),
+            new Provider("BedAura2", true, RotationSource.BEDAURA2),
             new Provider("KillAura", false, RotationSource.KILLAURA),
             new Provider("KillAura2", false, RotationSource.KILLAURA2),
             new Provider("AutoRod", true, RotationSource.AUTOROD),

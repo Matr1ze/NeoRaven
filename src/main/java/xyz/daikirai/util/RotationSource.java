@@ -10,6 +10,8 @@ public enum RotationSource {
     FREECAM(false),
     SCRIPT(true),
     BEDAURA(true),
+    /** BedAura2 (Moon BedBreaker port): rotation to the bed half being mined. */
+    BEDAURA2(true),
     KILLAURA(true),
     KILLAURA2(true),
     AUTOLADDER(true),

@@ -18,8 +18,8 @@ import java.util.Map;
  *
  * <p>Same 50px rows, 46x26 selection pill sliding under a 300ms emphasized-decelerate curve,
  * 16px Material icon and 11px label at a fixed 36px baseline. The rail scrolls when a client has
- * more than six categories, and the pinned "Interfaces" item at the bottom opens the ClickGUI's own
- * Material settings.</p>
+ * more than six categories, and the two pinned items at the bottom open the profile save page and
+ * the ClickGUI's own Material settings.</p>
  */
 public final class Sidebar {
 
@@ -28,6 +28,8 @@ public final class Sidebar {
     private static final float PILL_WIDTH = 46.0F;
     private static final float PILL_HEIGHT = 26.0F;
     private static final float BOTTOM_ITEM_HEIGHT = 50.0F;
+    /** Two pinned rows at the bottom: the profile save page and the ClickGUI's own settings. */
+    private static final float PINNED_ITEMS_HEIGHT = BOTTOM_ITEM_HEIGHT * 2.0F;
 
     private final List<Category> categories = new ArrayList<Category>();
     private final Map<Category, Item> items = new HashMap<Category, Item>();
@@ -42,7 +44,9 @@ public final class Sidebar {
     private int selectedIndex;
     private Category selected;
     private boolean themeSelected;
+    private boolean profilesSelected;
     private final Item themeHover = new Item();
+    private final Item profilesHover = new Item();
 
     public Sidebar(List<Category> categories, Category selected) {
         this.categories.addAll(categories);
@@ -76,6 +80,7 @@ public final class Sidebar {
 
     public void select(Category category) {
         themeSelected = false;
+        profilesSelected = false;
         if (category == null || !categories.contains(category) || category == selected) {
             return;
         }
@@ -88,6 +93,16 @@ public final class Sidebar {
 
     public void selectTheme() {
         themeSelected = true;
+        profilesSelected = false;
+    }
+
+    public void selectProfiles() {
+        profilesSelected = true;
+        themeSelected = false;
+    }
+
+    public boolean profilesSelected() {
+        return profilesSelected;
     }
 
     private float indexY(int index) {
@@ -95,7 +110,7 @@ public final class Sidebar {
     }
 
     private float railHeight() {
-        return h - BOTTOM_ITEM_HEIGHT;
+        return h - PINNED_ITEMS_HEIGHT;
     }
 
     /** Only whole items are visible; a sliver of the next row would collide with the Theme item. */
@@ -134,6 +149,12 @@ public final class Sidebar {
             item.update(delta, hovered);
         }
         themeHover.update(delta, interactive && isOverTheme(mouseX, mouseY));
+        profilesHover.update(delta, interactive && isOverProfiles(mouseX, mouseY));
+    }
+
+    private boolean isOverProfiles(float mouseX, float mouseY) {
+        float itemY = y + h - PINNED_ITEMS_HEIGHT;
+        return mouseX >= x && mouseX < x + w && mouseY >= itemY && mouseY < itemY + BOTTOM_ITEM_HEIGHT;
     }
 
     private boolean isOverTheme(float mouseX, float mouseY) {
@@ -145,7 +166,7 @@ public final class Sidebar {
         ui.scissorPush(x - 10.0F, y, w + 20.0F, clipHeight());
         float pill = pillY.value() - scroll.value() + 2.0F;
         ui.rounded(x + (w - PILL_WIDTH) / 2.0F, y + pill, PILL_WIDTH, PILL_HEIGHT, PILL_HEIGHT / 2.0F,
-                themeSelected ? Material.withAlpha(scheme.secondaryContainer, 0.0F) : scheme.secondaryContainer);
+                themeSelected || profilesSelected ? Material.withAlpha(scheme.secondaryContainer, 0.0F) : scheme.secondaryContainer);
 
         for (int i = 0; i < categories.size(); i++) {
             Category category = categories.get(i);
@@ -171,6 +192,21 @@ public final class Sidebar {
         }
         ui.scissorPop();
 
+        float centerX = x + w / 2.0F;
+        float profilesY = y + h - PINNED_ITEMS_HEIGHT;
+        boolean profilesActive = profilesSelected;
+        if (profilesActive) {
+            ui.rounded(x + (w - PILL_WIDTH) / 2.0F, profilesY + 2.0F, PILL_WIDTH, PILL_HEIGHT, PILL_HEIGHT / 2.0F,
+                    scheme.secondaryContainer);
+        } else if (profilesHover.hover.value() > 0.001F) {
+            ui.rounded(x + (w - PILL_WIDTH) / 2.0F, profilesY + 2.0F, PILL_WIDTH, PILL_HEIGHT, PILL_HEIGHT / 2.0F,
+                    Material.withAlpha(scheme.onSurface, 0.08F * profilesHover.hover.value()));
+        }
+        ui.icon(Icons.SAVE, centerX, profilesY + 2.0F + PILL_HEIGHT / 2.0F, 16.0F,
+                profilesActive ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
+        ui.text(Typeface.LABEL, xyz.daikirai.client.UiLanguage.text("Profiles"), centerX, profilesY + 36.0F,
+                profilesActive ? scheme.onSurface : Material.withAlpha(scheme.onSurfaceVariant, 0.9F), UI.ALIGN_CENTER);
+
         float themeY = y + h - BOTTOM_ITEM_HEIGHT;
         boolean active = themeSelected;
         if (active) {
@@ -180,7 +216,6 @@ public final class Sidebar {
             ui.rounded(x + (w - PILL_WIDTH) / 2.0F, themeY + 2.0F, PILL_WIDTH, PILL_HEIGHT, PILL_HEIGHT / 2.0F,
                     Material.withAlpha(scheme.onSurface, 0.08F * themeHover.hover.value()));
         }
-        float centerX = x + w / 2.0F;
         interfacesIcon(ui, centerX, themeY + 2.0F + PILL_HEIGHT / 2.0F, 16.0F,
                 active ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
         ui.text(Typeface.LABEL, xyz.daikirai.client.UiLanguage.text("Interfaces"), centerX, themeY + 36.0F,
@@ -199,9 +234,13 @@ public final class Sidebar {
         if (button != 0 || mouseX < x || mouseX >= x + w) {
             return false;
         }
-        float themeY = y + h - BOTTOM_ITEM_HEIGHT;
-        if (mouseY >= themeY && mouseY < themeY + BOTTOM_ITEM_HEIGHT) {
-            selectTheme();
+        float pinnedY = y + h - PINNED_ITEMS_HEIGHT;
+        if (mouseY >= pinnedY && mouseY < pinnedY + PINNED_ITEMS_HEIGHT) {
+            if (mouseY < pinnedY + BOTTOM_ITEM_HEIGHT) {
+                selectProfiles();
+            } else {
+                selectTheme();
+            }
             return true;
         }
         if (mouseY < y || mouseY >= y + clipHeight()) {

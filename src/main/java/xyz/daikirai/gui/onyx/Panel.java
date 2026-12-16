@@ -39,6 +39,7 @@ public final class Panel {
     private final ModuleList list = new ModuleList();
     private final SearchField search = new SearchField();
     private final DetailPage detail = new DetailPage();
+    private final ProfilesPage profiles = new ProfilesPage();
     private final Toasts toasts = new Toasts();
     private final Anim page = new Anim(0.0F);
     private final Anim backHover = new Anim(0.0F);
@@ -54,6 +55,7 @@ public final class Panel {
     private String lastQuery = "";
     private Module current;
     private boolean themeOpen;
+    private boolean profilesOpen;
     private float lastMouseX;
     private float lastMouseY;
     private static Category lastCategory;
@@ -132,6 +134,8 @@ public final class Panel {
         if (VisualPreview.supports(detail.module())) detailWidth -= PREVIEW_WIDTH + PREVIEW_GAP;
         detail.bounds(x + PADDING, y + BODY_TOP, detailWidth, BODY_HEIGHT);
         detail.update(delta, mouseX, mouseY, !listPage);
+        float profilesWidth = Math.min(420.0F, WIDTH - PADDING * 2);
+        profiles.bounds(x + (WIDTH - profilesWidth) / 2.0F, y + BODY_TOP + 8.0F, profilesWidth, BODY_HEIGHT - 16.0F);
         toasts.update(delta);
 
         String query = search.text();
@@ -170,6 +174,9 @@ public final class Panel {
     }
 
     private String currentCategoryLabel() {
+        if (profilesOpen) {
+            return "";
+        }
         if (themeOpen) {
             return xyz.daikirai.client.UiLanguage.text(ClickGuiModule.NAME);
         }
@@ -214,7 +221,11 @@ public final class Panel {
             ui.alphaPush(fade);
             ui.push();
             ui.translate(36.0F * (1.0F - fade), 0.0F);
-            detail.draw(ui, scheme, lastMouseX, lastMouseY);
+            if (profilesOpen) {
+                profiles.draw(ui, scheme, lastMouseX, lastMouseY);
+            } else {
+                detail.draw(ui, scheme, lastMouseX, lastMouseY);
+            }
             ui.pop();
             ui.alphaPop();
         }
@@ -224,7 +235,7 @@ public final class Panel {
     }
 
     void drawPreview(UI ui, Scheme scheme, VisualPreview preview, float delta) {
-        Module module = detailOpen() ? detail.module() : null;
+        Module module = detailOpen() && !profilesOpen ? detail.module() : null;
         if (!VisualPreview.supports(module)) {
             preview.close();
             return;
@@ -259,14 +270,22 @@ public final class Panel {
             ui.rounded(chipX, chipY, 26, 26, 8, Material.mix(scheme.surfaceContainerHigh,
                     scheme.secondaryContainer, backHover.value()));
             ui.icon(Icons.ARROW_BACK, chipX + 13, y + HEADER / 2, 15, scheme.onSurface);
-            String title = themeOpen || current == null ? xyz.daikirai.client.UiLanguage.text("Interfaces") : Text.strip(xyz.daikirai.client.UiLanguage.moduleName(current));
+            String title;
+            if (profilesOpen) {
+                title = xyz.daikirai.client.UiLanguage.text("Profiles");
+            } else if (themeOpen || current == null) {
+                title = xyz.daikirai.client.UiLanguage.text("Interfaces");
+            } else {
+                title = Text.strip(xyz.daikirai.client.UiLanguage.moduleName(current));
+            }
             ui.text(Typeface.HEADLINE, ui.truncate(Typeface.HEADLINE, title, 340.0F),
                     chipX + 26.0F + 8.0F, y + HEADER / 2.0F, scheme.onSurface, UI.ALIGN_LEFT);
             String label = currentCategoryLabel();
             float right = x + WIDTH - PADDING;
             float badgeWidth = Typeface.LABEL.width(label) + 32;
             ui.rounded(right - badgeWidth, y + (HEADER - 22) / 2, badgeWidth, 22, 8, scheme.surfaceContainerHigh);
-            if (themeOpen || current == null) Sidebar.interfacesIcon(ui, right - badgeWidth + 13, y + HEADER / 2, 13, scheme.primary);
+            if (profilesOpen) ui.icon(Icons.SAVE, right - badgeWidth + 13, y + HEADER / 2, 13, scheme.primary);
+            else if (themeOpen || current == null) Sidebar.interfacesIcon(ui, right - badgeWidth + 13, y + HEADER / 2, 13, scheme.primary);
             else ui.icon(Icons.forCategory(current.moduleCategory()), right - badgeWidth + 13, y + HEADER / 2, 13, scheme.primary);
             ui.text(Typeface.LABEL, label, right - 9, y + HEADER / 2, scheme.onSurfaceVariant, UI.ALIGN_RIGHT);
         }
@@ -297,6 +316,8 @@ public final class Panel {
             if (sidebar.click(mouseX, mouseY, button)) {
                 if (sidebar.themeSelected()) {
                     openTheme();
+                } else if (sidebar.profilesSelected()) {
+                    openProfiles();
                 } else {
                     themeOpen = false;
                     category = sidebar.selected();
@@ -311,7 +332,7 @@ public final class Panel {
             if (list.click(mouseX, mouseY, button, this::openDetail)) {
                 return true;
             }
-        } else if (detail.click(mouseX, mouseY, button)) {
+        } else if (profilesOpen ? profiles.click(mouseX, mouseY, button) : detail.click(mouseX, mouseY, button)) {
             return true;
         }
 
@@ -349,7 +370,8 @@ public final class Panel {
 
     public boolean wheel(float mouseX, float mouseY, double amount) {
         if (drawingDetail()) {
-            return detail.wheel(mouseX, mouseY, amount);
+            return profilesOpen ? profiles.wheel(mouseX, mouseY, amount)
+                    : detail.wheel(mouseX, mouseY, amount);
         }
         if (sidebar.wheel(mouseX, mouseY, amount)) {
             return true;
@@ -358,8 +380,10 @@ public final class Panel {
     }
 
     public boolean key(char typed, int key) {
-        if (drawingDetail() && detail.key(typed, key)) {
-            return true;
+        if (drawingDetail()) {
+            if (profilesOpen ? profiles.key(typed, key) : detail.key(typed, key)) {
+                return true;
+            }
         }
         if (search.focused() && search.key(typed, key)) {
             return true;
@@ -405,6 +429,7 @@ public final class Panel {
         }
         this.current = module;
         this.themeOpen = false;
+        this.profilesOpen = false;
         this.search.focus(false);
         this.detail.open(module);
         this.page.to(1.0F, 300.0F, Ease.EMPHASIZED_DECELERATE);
@@ -416,15 +441,26 @@ public final class Panel {
             return;
         }
         this.themeOpen = true;
+        this.profilesOpen = false;
         this.search.focus(false);
         this.detail.open(ClickGuiModule.instance);
         this.page.to(1.0F, 300.0F, Ease.EMPHASIZED_DECELERATE);
     }
 
+    public void openProfiles() {
+        this.current = null;
+        this.themeOpen = false;
+        this.profilesOpen = true;
+        this.search.focus(false);
+        this.page.to(1.0F, 300.0F, Ease.EMPHASIZED_DECELERATE);
+    }
+
     public void back() {
         this.detail.cancelInput();
+        this.profiles.onClose();
         this.page.to(0.0F, 300.0F, Ease.EMPHASIZED_DECELERATE);
         this.themeOpen = false;
+        this.profilesOpen = false;
         this.list.focus(true);
     }
 

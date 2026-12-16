@@ -239,7 +239,7 @@ public final class Hooks {
         if ((m = on("BedAura")) != null) m.onPreMotion(e);
         if ((m = any("Tower")) != null) m.onPreMotionAlways(e);
         String[] order = {"AntiVoid", "KillAura2", "Scaffold", "NoSlow", "InvMove", "Bhop", "Long Jump", "Speed", "AutoPlace", "Freecam", "NoFall",
-                "Speed Builders", "Bed Wars", "AntiCheat", "Duels Stats", "AutoGapple"};
+                "Speed Builders", "Bed Wars", "BedAura2", "AntiCheat", "Duels Stats", "AutoGapple"};
         for (String name : order) {
             if ((m = on(name)) != null) m.onPreMotion(e);
         }
@@ -278,7 +278,7 @@ public final class Hooks {
         Module m;
         if ((m = any("Scaffold")) != null) m.onPostPlayerInputAlways();
         if ((m = any("Tower")) != null) m.onPostPlayerInputAlways();
-        String[] order = {"AntiVoid", "Freecam", "KillAura", "KillAura2", "Bhop", "NoSlow", "SafeWalk", "Long Jump", "Dolphin", "AntiAFK", "InvMove",
+        String[] order = {"AntiVoid", "Freecam", "KillAura", "KillAura2", "Bhop", "NoSlow", "SafeWalk", "Eagle", "Long Jump", "Dolphin", "AntiAFK", "InvMove",
                 "TargetStrafe", "Stasis", "AutoGapple", "Scaffold2", "Velocity2", "Bridge Assist"};
         for (String name : order) {
             if ((m = on(name)) != null) m.onPostPlayerInput();

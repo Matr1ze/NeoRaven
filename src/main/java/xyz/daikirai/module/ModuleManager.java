@@ -203,6 +203,7 @@ public final class ModuleManager {
             case "Reach": return new xyz.daikirai.module.combat.ReachModule(key);
             case "Hitbox": return new xyz.daikirai.module.combat.HitboxModule(key);
             case "SafeWalk": return new xyz.daikirai.module.player.SafeWalkModule(key);
+            case "Eagle": return new xyz.daikirai.module.player.EagleModule(key);
             case "AntiVoid": return new xyz.daikirai.module.player.AntiVoidModule(key);
             case "Teleport": return new xyz.daikirai.module.movement.TeleportModule(key);
             case "45 Jump": return new xyz.daikirai.module.movement.Jump45Module(key);
@@ -257,6 +258,7 @@ public final class ModuleManager {
             case "AutoBlockin": return new xyz.daikirai.module.player.AutoBlockinModule(key);
             case "AutoPlace": return new xyz.daikirai.module.player.AutoPlaceModule(key);
             case "BedAura": return new xyz.daikirai.module.player.BedAuraModule(key);
+            case "BedAura2": return new xyz.daikirai.module.player.BedAura2Module(key);
             case "Freecam": return new xyz.daikirai.module.player.FreecamModule(key);
             case "InvManager": return new xyz.daikirai.module.player.InvManagerModule(key);
             case "InvManager2": return new xyz.daikirai.module.player.InvManager2Module(key);

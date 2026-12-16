@@ -3645,6 +3645,81 @@
     ]
   },
   {
+    "cls": "R0",
+    "name": "BedAura2",
+    "category": "player",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": [
+      {
+        "t": "slider",
+        "name": "Search radius",
+        "prefix": "",
+        "suffix": "",
+        "value": 4.0,
+        "min": 1.0,
+        "max": 6.0,
+        "step": 1.0,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "toggle",
+        "name": "Packet break",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Break surrounding (Hypixel)",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Maintain ground speed",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Auto tool",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Only rotate on action",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Show swing",
+        "value": false
+      },
+      {
+        "t": "toggle",
+        "name": "Mark breaking block",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Color by progress",
+        "value": true
+      },
+      {
+        "t": "color",
+        "name": "Progress color",
+        "value": -1
+      },
+      {
+        "t": "toggle",
+        "name": "Show progress bar",
+        "value": true
+      }
+    ]
+  },
+  {
     "cls": "R322",
     "name": "Delay Remover",
     "category": "player",
@@ -4524,6 +4599,111 @@
       {
         "t": "toggle",
         "name": "Only while sneaking",
+        "value": false
+      }
+    ]
+  },
+  {
+    "cls": "R0",
+    "name": "Eagle",
+    "category": "player",
+    "enabled": false,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": [
+      {
+        "t": "mode",
+        "name": "Mode",
+        "prefix": "",
+        "suffix": "",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 1.0,
+        "options": [
+          "Below",
+          "Predictive"
+        ],
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Check depth",
+        "prefix": "",
+        "suffix": "",
+        "value": 4.0,
+        "min": 0.0,
+        "max": 4.0,
+        "step": 1.0,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Edge tolerance",
+        "prefix": "",
+        "suffix": "",
+        "value": 0.0,
+        "min": 0.0,
+        "max": 0.5,
+        "step": 0.01,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Prediction",
+        "prefix": "",
+        "suffix": " ticks",
+        "value": 1.0,
+        "min": 1.0,
+        "max": 3.0,
+        "step": 1.0,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Unsneak delay",
+        "prefix": "",
+        "suffix": " ms",
+        "value": 50.0,
+        "min": 0.0,
+        "max": 500.0,
+        "step": 10.0,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Minimum pitch",
+        "prefix": "",
+        "suffix": "",
+        "value": 0.0,
+        "min": 0.0,
+        "max": 90.0,
+        "step": 1.0,
+        "options": null,
+        "labels": {
+          "0.0": "§cDisabled"
+        }
+      },
+      {
+        "t": "toggle",
+        "name": "Only while bridging",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Only while right clicking",
+        "value": false
+      },
+      {
+        "t": "toggle",
+        "name": "Disable on forward",
         "value": false
       }
     ]
