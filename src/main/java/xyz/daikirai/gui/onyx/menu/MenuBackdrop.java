@@ -15,6 +15,10 @@ public final class MenuBackdrop {
     private MenuBackdrop() { }
 
     public static void draw(UI ui, int width, int height) {
+        draw(ui, width, height, 0.0F);
+    }
+
+    static void draw(UI ui, float width, float height, float radius) {
         if (clouds == null) clouds = Shader.load("onyx_clouds");
         if (seed != Theme.accent()) {
             seed = Theme.accent();
@@ -25,8 +29,9 @@ public final class MenuBackdrop {
             accent = Material.TonalPalette.of(hct.hue + 60,chroma).tone(41);
             glow = Material.TonalPalette.of(hct.hue - 45,chroma).tone(57);
         }
-        if (!clouds.valid()) { ui.gradient4(0,0,width,height,0,mid,deep,deep,accent); return; }
+        if (!clouds.valid()) { ui.gradient4(0,0,width,height,radius,mid,deep,deep,accent); return; }
         GlStateManager.disableTexture2D(); clouds.use();
+        clouds.uniform4f("uTile", width, height, radius, ui.alpha());
         clouds.uniform1f("uAspect",width / (float)Math.max(height,1));
         clouds.uniform1f("uTime",(System.nanoTime()-START)/1.0E9F);
         clouds.uniform1f("uOpacity", ui.alpha());

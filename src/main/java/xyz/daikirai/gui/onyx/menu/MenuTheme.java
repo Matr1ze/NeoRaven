@@ -25,6 +25,9 @@ public final class MenuTheme {
     public static final int CLOCK_DIGITAL = 0;
     public static final int CLOCK_ANALOG = 1;
 
+    static final String[] BLUR_OPTIONS = {"Off", "Mica", "Frosted glass"};
+    static final String[] CLOCK_OPTIONS = {"Digital", "Analog"};
+
     private static boolean loaded;
     /** First-launch defaults: dark Android menus, wallpaper blur in its Frosted glass mode. */
     private static boolean dark = true;

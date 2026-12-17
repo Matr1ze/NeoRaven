@@ -108,12 +108,17 @@ public final class MenuBackground {
 
     /** Chooses a backdrop and remembers it for the next launch. */
     public static void select(Style style) {
+        selectPreview(style);
+        releasePreviews();
+    }
+
+    // Keep all visible tiles resident until the picker finishes closing.
+    static void selectPreview(Style style) {
         if (style == null || style == current) {
             return;
         }
         current = style;
         write(style);
-        releaseExcept(style);
     }
 
     /** Whether the selected wallpaper's atlas is uploaded (used to prove the upload is live). */
@@ -135,9 +140,9 @@ public final class MenuBackground {
         return xyz.daikirai.gui.onyx.material.Theme.accent();
     }
 
-    /** Drops every atlas except the one the given style needs. */
-    private static void releaseExcept(Style keep) {
-        String wanted = keep.wallpaper() ? keep.still.resource : null;
+    /** Drops every atlas except the one the current style needs. */
+    static void releasePreviews() {
+        String wanted = current.wallpaper() ? current.still.resource : null;
         for (Map.Entry<String, Integer> entry : new HashMap<String, Integer>(textures).entrySet()) {
             if (entry.getKey().equals(wanted)) {
                 continue;
@@ -209,6 +214,26 @@ public final class MenuBackground {
         } finally {
             ui.pop();
         }
+    }
+
+    /** Unblurred, centre-cropped previews share the full-screen wallpaper textures and shaders. */
+    static void thumbnail(UI ui, Style style, float x, float y, float w, float h, float radius) {
+        if (style.wallpaper()) {
+            int id = texture(style.still);
+            float aspect = (w / h) / (16.0F / 9.0F);
+            float u = 0.5F * (1.0F - Math.min(1.0F, aspect));
+            float v = 0.5F * (1.0F - Math.min(1.0F, 1.0F / aspect));
+            ui.imageRounded(id, x, y, w, h, radius, u, v, 1.0F - u, 1.0F - v, 0xFFFFFFFF);
+            return;
+        }
+        ui.push();
+        ui.translate(x, y);
+        if (style == Style.GRADIENT) {
+            AndroidWallpaper.draw(ui, w, h, radius);
+        } else {
+            MenuBackdrop.draw(ui, w, h, radius);
+        }
+        ui.pop();
     }
 
     /** Uploads an atlas once; returns -1 when the resource is missing. */

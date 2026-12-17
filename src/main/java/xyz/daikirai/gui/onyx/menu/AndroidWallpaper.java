@@ -310,13 +310,18 @@ public final class AndroidWallpaper {
 
     /** Fills the whole screen with the wallpaper. */
     public static void draw(UI ui, int width, int height) {
+        draw(ui, width, height, 0.0F);
+    }
+
+    static void draw(UI ui, float width, float height, float radius) {
         ensure();
         if (!ready()) {
-            ui.gradient4(0.0F, 0.0F, width, height, 0.0F, base, warm, cool, base);
+            ui.gradient4(0.0F, 0.0F, width, height, radius, base, warm, cool, base);
             return;
         }
         GlStateManager.disableTexture2D();
         shader.use();
+        shader.uniform4f("uTile", width, height, radius, ui.alpha());
         shader.uniform1f("uAspect", width / (float) Math.max(height, 1));
         shader.uniform1f("uTime", (System.nanoTime() - START) / 1.0E9F);
         shader.uniformColor("uBase", base);

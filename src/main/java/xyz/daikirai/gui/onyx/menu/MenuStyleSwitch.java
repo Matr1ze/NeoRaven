@@ -106,7 +106,7 @@ public final class MenuStyleSwitch {
                 popup[2] - POPUP_PADDING * 2.0F * u, ROW_HEIGHT * u};
     }
 
-    private static boolean inside(float[] rect, float x, float y) {
+    static boolean inside(float[] rect, float x, float y) {
         return x >= rect[0] && y >= rect[1] && x < rect[0] + rect[2] && y < rect[1] + rect[3];
     }
 

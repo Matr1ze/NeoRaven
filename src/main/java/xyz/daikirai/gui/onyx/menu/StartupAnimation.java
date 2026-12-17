@@ -44,6 +44,8 @@ public final class StartupAnimation {
     private static final WaitingParticles PARTICLES = new WaitingParticles();
     private static float particleFrame = -1;
     private static boolean finished, completing;
+    private static MenuStyle startupStyle;
+    private static SplashOverlay overlay;
 
     // Fourier series of the outline, sorted by amplitude: frequency and complex coefficient.
     private static int[] freq = new int[0];
@@ -56,11 +58,43 @@ public final class StartupAnimation {
 
     /** Run after Minecraft creates the display, before Forge starts its splash worker. */
     public static void prepare() {
-        if (raven == 0 && Display.isCreated()) initialize();
+        if (finished || !Display.isCreated()) return;
+        // MenuStyle.current() only reads the preference. Creating the config directory here
+        // would hide the welcome screen on first launch.
+        if (startupStyle == null) startupStyle = MenuStyle.current();
+        if (startupStyle == MenuStyle.ONYX && raven == 0) initialize();
     }
 
     public static void draw() {
+        if (finished || !Display.isCreated()) return;
+        if (startupStyle == null) prepare();
+        if (startupStyle != MenuStyle.ONYX) {
+            try {
+                if (overlay == null) overlay = new SplashOverlay(startupStyle);
+                overlay.draw();
+                return;
+            } catch (Exception | LinkageError failure) {
+                System.err.println("[NeoRaven] " + startupStyle + " splash failed, using Onyx: " + failure);
+                releaseOverlay();
+                startupStyle = MenuStyle.ONYX;
+            }
+        }
         drawFrame(-1, Float.NaN, Float.NaN);
+    }
+
+    public static boolean allowExit() {
+        return overlay == null || overlay.allowExit();
+    }
+
+    private static void releaseOverlay() {
+        if (overlay == null) return;
+        try {
+            overlay.close();
+        } catch (RuntimeException | LinkageError failure) {
+            System.err.println("[NeoRaven] Splash cleanup failed: " + failure);
+        } finally {
+            overlay = null;
+        }
     }
 
     /** Deterministic preview input; never moves the operating system's cursor. */
@@ -747,6 +781,7 @@ public final class StartupAnimation {
     public static void finish() {
         // Forge has joined its worker and restored the main GL context here. Present the
         // completed bar once before handing the window to the title screen.
+        releaseOverlay();
         if (!finished && started != 0 && Display.isCreated()) {
             completing = true;
             try { draw(); Display.update(); }

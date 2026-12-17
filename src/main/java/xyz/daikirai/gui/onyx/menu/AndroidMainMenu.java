@@ -40,10 +40,11 @@ public final class AndroidMainMenu extends GuiMainMenu {
     private static final String[] DOCK_ICONS = {ICON_PLAY, ICON_GROUP, ICON_ACCOUNT, ICON_SETTINGS};
     private static final String[] DOCK_LABELS = {"Singleplayer", "Multiplayer", "Alt Manager", "Settings"};
 
-    private static final String[] SHEET_LABELS = {"Options", "Mods", "Proxy", "Background", "Quit Game"};
+    private static final String[] SHEET_LABELS = {"Options", "Mods", "Proxy", "Quit Game"};
     private static final String[] SHEET_HINTS = {"Video, controls and language", "Forge mod list",
-            "SOCKS5 and HTTP tunnel", "Pick the menu wallpaper", "Close the client"};
+            "SOCKS5 and HTTP tunnel", "Close the client"};
 
+    private final AndroidWallpaperPicker picker = new AndroidWallpaperPicker();
     private final UI ui = new UI();
     private final Spring[] dockHover = new Spring[DOCK_ICONS.length];
     private final Spring[] rowHover = new Spring[SHEET_LABELS.length];
@@ -90,6 +91,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
     public void initGui() {
         ClickGuiModule.sync();
         MenuStyleSwitch.reset();
+        picker.init();
         sheetOpen = false;
         sheet.set(0.0F);
         lastFrame = 0L;
@@ -137,17 +139,24 @@ public final class AndroidMainMenu extends GuiMainMenu {
 
         ui.begin();
         MenuBackground.mouse(mouseX, mouseY, width, height);
-        MenuBackground.draw(ui, width, height, true);
-        ui.push();
-        ui.scale(scale, 0.0F, 0.0F);
-        ui.translate(ox, oy);
-        drawClock();
-        drawDock();
-        ui.pop();
+        // The light backdrop forces both shaders to the gradient. Respect an explicit cloud choice.
+        MenuBackground.draw(ui, width, height, MenuBackground.current() != MenuBackground.Style.CLOUDS);
+        picker.update(dt);
+        if (picker.progress() < 1.0F) {
+            ui.push();
+            ui.scale(scale, 0.0F, 0.0F);
+            ui.translate(ox, oy);
+            ui.alphaPush(1.0F - picker.progress());
+            drawClock();
+            drawDock();
+            ui.alphaPop();
+            ui.pop();
+        }
         drawSheet();
-        if (!sheetOpen) {
+        if (!sheetOpen && !picker.isOpen()) {
             MenuStyleSwitch.draw(ui, true, width, height, mouseX, mouseY, dt);
         }
+        picker.draw(ui, width, height, mouseX, mouseY);
         ui.end();
     }
 
@@ -175,7 +184,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
             float step = Ease.EMPHASIZED.get(Material.clamp((age - i * 55.0F) / 420.0F, 0.0F, 1.0F));
             float cx = dockX + dockCell * (i + 0.5F);
             float cy = dockY + dockHeight / 2.0F;
-            boolean hovered = dockHit(i, mx, my) && !sheetOpen;
+            boolean hovered = dockHit(i, mx, my) && !sheetOpen && !picker.isOpen();
             dockHover[i].target(hovered ? 1.0F : 0.0F);
             dockHover[i].update(dt);
             if (dockHover[i].value() > strongest) {
@@ -190,7 +199,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
         }
         ui.alphaPop();
 
-        if (hoveredIndex >= 0 && !sheetOpen) {
+        if (hoveredIndex >= 0 && !sheetOpen && !picker.isOpen()) {
             String label = xyz.daikirai.client.UiLanguage.text(DOCK_LABELS[hoveredIndex]);
             float w = Typeface.LABEL.width(label) + 24.0F;
             float h = 24.0F;
@@ -268,10 +277,6 @@ public final class AndroidMainMenu extends GuiMainMenu {
     // Interaction
     // ------------------------------------------------------------------ //
 
-    /**
-     * The dark-mode switch and the clock face moved into the Background settings screen
-     * ({@link BackgroundScreen}), so the title screen keeps only the wallpaper style switcher.
-     */
     private boolean dockHit(int index, float x, float y) {
         float left = dockX + dockCell * index;
         return x >= left && x < left + dockCell && y >= dockY && y < dockY + dockHeight;
@@ -292,11 +297,24 @@ public final class AndroidMainMenu extends GuiMainMenu {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
-        if (button != 0) {
+        if (picker.isOpen()) {
+            if (picker.click(this, mouseX, mouseY, button)) {
+                click();
+            }
             return;
         }
         float x = mouseX / scale - ox;
         float y = mouseY / scale - oy;
+        if (button == 1 && !sheetOpen && !MenuStyleSwitch.isOpen()
+                && !MenuStyleSwitch.inside(MenuStyleSwitch.buttonBounds(width, height), mouseX, mouseY)) {
+            for (int i = 0; i < DOCK_ICONS.length; i++) {
+                if (dockHit(i, x, y)) return;
+            }
+            picker.open(width, height);
+            click();
+            return;
+        }
+        if (button != 0) return;
 
         if (sheetOpen) {
             for (int i = 0; i < SHEET_LABELS.length; i++) {
@@ -355,10 +373,6 @@ public final class AndroidMainMenu extends GuiMainMenu {
                 MenuScreen.enterFrom(mouseX, mouseY, true);
                 mc.displayGuiScreen(new ProxyScreen(this));
                 break;
-            case 3:
-                MenuScreen.enterFrom(mouseX, mouseY, true);
-                mc.displayGuiScreen(new BackgroundScreen(this));
-                break;
             default:
                 mc.shutdown();
                 break;
@@ -371,6 +385,10 @@ public final class AndroidMainMenu extends GuiMainMenu {
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) {
+        if (picker.isOpen()) {
+            picker.keyTyped(keyCode);
+            return;
+        }
         if (sheetOpen && keyCode == Keyboard.KEY_ESCAPE) {
             sheetOpen = false;
             return;
@@ -391,6 +409,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
     @Override
     public void onGuiClosed() {
         sheetOpen = false;
+        picker.reset();
         MenuStyleSwitch.close();
     }
 }

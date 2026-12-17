@@ -1,6 +1,7 @@
 package xyz.daikirai.mixin;
 
 import net.minecraftforge.fml.client.SplashProgress;
+import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,6 +25,16 @@ public final class MixinSplashProgress {
             cir.setReturnValue("textures/gui/title/mojang.png");
         } else if ("forgeTexture".equals(key)) {
             cir.setReturnValue("fml:textures/gui/forge.gif");
+        }
+    }
+
+    // Forge 1.8.9-2318 reads its volatile done flag through this synthetic getter.
+    // If another Forge build renumbers it, skip the outro and exit normally.
+    @Dynamic("Synthetic getter for SplashProgress.done in Forge 2318")
+    @Inject(method = "access$400()Z", at = @At("RETURN"), cancellable = true, require = 0, remap = false)
+    private static void neoraven$finishFade(CallbackInfoReturnable<Boolean> result) {
+        if (result.getReturnValueZ() && !StartupAnimation.allowExit()) {
+            result.setReturnValue(Boolean.FALSE);
         }
     }
 

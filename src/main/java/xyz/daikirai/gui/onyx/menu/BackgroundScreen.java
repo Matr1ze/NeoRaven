@@ -38,19 +38,16 @@ final class BackgroundScreen extends MenuScreen {
     private static final float DOCK_Y = rowY(1);
     private static final float DARK_Y = rowY(2);
 
-    private static final String[] BLUR_OPTIONS = {"Off", "Mica", "Frosted glass"};
-    private static final String[] CLOCK_OPTIONS = {"Digital", "Analog"};
-
     private final ColorSetting dockColor = new ColorSetting("Dock colour", 0xFFFFFFFF);
     private final List<MenuBackground.Style> backgrounds = Arrays.asList(MenuBackground.styles());
 
     private final Dropdown wallpaper = new Dropdown("Background image", rowY(0), backgrounds.size(),
             index -> MenuBackground.label(backgrounds.get(index)),
             () -> backgrounds.indexOf(MenuBackground.current()), index -> MenuBackground.select(backgrounds.get(index)));
-    private final Dropdown blur = new Dropdown("Background blur", rowY(3), BLUR_OPTIONS.length,
-            index -> BLUR_OPTIONS[index], MenuTheme::blurMode, MenuTheme::setBlurMode);
-    private final Dropdown clock = new Dropdown("Clock face", rowY(4), CLOCK_OPTIONS.length,
-            index -> CLOCK_OPTIONS[index], MenuTheme::clockStyle, MenuTheme::setClockStyle);
+    private final Dropdown blur = new Dropdown("Background blur", rowY(3), MenuTheme.BLUR_OPTIONS.length,
+            index -> MenuTheme.BLUR_OPTIONS[index], MenuTheme::blurMode, MenuTheme::setBlurMode);
+    private final Dropdown clock = new Dropdown("Clock face", rowY(4), MenuTheme.CLOCK_OPTIONS.length,
+            index -> MenuTheme.CLOCK_OPTIONS[index], MenuTheme::clockStyle, MenuTheme::setClockStyle);
     private final Dropdown[] dropdowns = {wallpaper, blur, clock};
     private Dropdown openDropdown;
 

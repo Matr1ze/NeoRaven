@@ -1,6 +1,7 @@
 #version 120
 varying vec2 uv;
 uniform float uAspect;
+uniform vec4 uTile; // width, height, corner radius, opacity
 uniform float uTime;
 uniform float uOpacity;
 uniform vec3 uGlow;
@@ -49,5 +50,12 @@ void main() {
     vec2 centered = uv - 0.5;
     color *= 1.0 - dot(centered, centered) * 0.4;
     color *= 0.95 + 0.05 * sin(t * 1.2 + f4 * 3.14);
-    gl_FragColor = vec4(color, uOpacity);
+    float alpha = uOpacity;
+    if (uTile.z > 0.0) {
+        vec2 q = (abs(uv - 0.5) - 0.5) * uTile.xy + uTile.z;
+        float d = length(max(q, 0.0)) - uTile.z;
+        float aa = max(fwidth(d), 0.001);
+        alpha = uTile.w * (1.0 - smoothstep(-0.5 * aa, 0.5 * aa, d));
+    }
+    gl_FragColor = vec4(color, alpha);
 }
