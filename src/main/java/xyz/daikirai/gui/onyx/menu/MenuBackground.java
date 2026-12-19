@@ -16,6 +16,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * The backdrop the rewritten title screens draw behind their cards.
@@ -31,7 +32,7 @@ import java.util.Map;
  */
 public final class MenuBackground {
 
-    /** One wallpaper: a 1920x1080 still shipped inside the jar. */
+    /** One 16:9 wallpaper shipped inside the jar. */
     private static final class Still {
         final String resource;
 
@@ -45,6 +46,7 @@ public final class MenuBackground {
         GRADIENT("Android gradient", "Flat wallpaper in the accent colour", null),
         CYRENE("Cyrene", "Wallpaper Engine scene, 1920x1080 still",
                 new Still("/assets/clickgui/textures/menu/cyrene.png")),
+        TEAL("Tablet", "Teal gradient", new Still("/assets/clickgui/textures/menu/tablet.png")),
         RAINY("Rainy Day", "Wallpaper Engine scene, 1920x1080 still",
                 new Still("/assets/clickgui/textures/menu/rainy.png"));
 
@@ -73,7 +75,9 @@ public final class MenuBackground {
     /** Smoothing time constant of the cursor follow, in milliseconds. */
     private static final float FOLLOW_MS = 90.0F;
 
-    private static Style current = read();
+    private static final File TABLET_FILE = new File(ClientConfig.DIR, "tablet_background.txt");
+    private static Style shared = read(FILE, Style.RAINY);
+    private static Style tablet = read(TABLET_FILE, Style.TEAL);
     /** Normalised cursor target (-1..1) and the smoothed value actually drawn. */
     private static float targetX;
     private static float targetY;
@@ -95,6 +99,7 @@ public final class MenuBackground {
     public static Style[] styles() {
         java.util.List<Style> list = new java.util.ArrayList<Style>();
         for (Style style : Style.values()) {
+            if (style == Style.TEAL && MenuStyle.current() != MenuStyle.TABLET) continue;
             if (!style.wallpaper() || MenuBackground.class.getResource(style.still.resource) != null) {
                 list.add(style);
             }
@@ -103,7 +108,7 @@ public final class MenuBackground {
     }
 
     public static Style current() {
-        return current;
+        return MenuStyle.current() == MenuStyle.TABLET ? tablet : shared;
     }
 
     /** Chooses a backdrop and remembers it for the next launch. */
@@ -114,16 +119,21 @@ public final class MenuBackground {
 
     // Keep all visible tiles resident until the picker finishes closing.
     static void selectPreview(Style style) {
-        if (style == null || style == current) {
+        if (style == null || style == current()) {
             return;
         }
-        current = style;
-        write(style);
+        if (MenuStyle.current() == MenuStyle.TABLET) {
+            tablet = style;
+            write(TABLET_FILE, style);
+        } else {
+            shared = style;
+            write(FILE, style);
+        }
     }
 
     /** Whether the selected wallpaper's atlas is uploaded (used to prove the upload is live). */
     public static boolean stillUploaded() {
-        return current.wallpaper() && textures.containsKey(current.still.resource);
+        return current().wallpaper() && textures.containsKey(current().still.resource);
     }
 
     /**
@@ -131,8 +141,8 @@ public final class MenuBackground {
      * cutting a white hole in it. Shader backdrops fall back to the theme accent.
      */
     public static int averageColor() {
-        if (current.wallpaper()) {
-            Integer average = averages.get(current.still.resource);
+        if (current().wallpaper()) {
+            Integer average = averages.get(current().still.resource);
             if (average != null) {
                 return average;
             }
@@ -142,7 +152,8 @@ public final class MenuBackground {
 
     /** Drops every atlas except the one the current style needs. */
     static void releasePreviews() {
-        String wanted = current.wallpaper() ? current.still.resource : null;
+        pending.clear();
+        String wanted = current().wallpaper() ? current().still.resource : null;
         for (Map.Entry<String, Integer> entry : new HashMap<String, Integer>(textures).entrySet()) {
             if (entry.getKey().equals(wanted)) {
                 continue;
@@ -183,8 +194,8 @@ public final class MenuBackground {
      */
     public static void draw(UI ui, int width, int height, boolean light) {
         follow();
-        drawInto(ui, current, 0.0F, 0.0F, width, height, light, System.currentTimeMillis(), true);
-        if (current.wallpaper() && !light) {
+        drawInto(ui, current(), 0.0F, 0.0F, width, height, light, System.currentTimeMillis(), true);
+        if (current().wallpaper() && !light) {
             // The stills are bright; the dark menus draw near-white text over them.
             ui.rect(0.0F, 0.0F, width, height, 0x40000000);
         }
@@ -236,18 +247,37 @@ public final class MenuBackground {
         ui.pop();
     }
 
+    // Only the render thread touches the maps and GL. Decode the other PNGs before the
+    // first context menu frame, then reuse the uploaded textures until leaving Tablet.
+    private static final Map<String, CompletableFuture<BufferedImage>> pending = new HashMap<>();
+
+    static void prepareTabletPreviews() {
+        for (Style style : styles()) {
+            if (!style.wallpaper() || style == current()) continue;
+            String path = style.still.resource;
+            if (!textures.containsKey(path) && !pending.containsKey(path)) {
+                pending.put(path, CompletableFuture.supplyAsync(() -> decode(path)));
+            }
+        }
+    }
+
+    private static BufferedImage decode(String path) {
+        try (InputStream in = MenuBackground.class.getResourceAsStream(path)) {
+            return in == null ? null : ImageIO.read(in);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     /** Uploads an atlas once; returns -1 when the resource is missing. */
     private static int texture(Still still) {
         Integer id = textures.get(still.resource);
         if (id != null) {
             return id;
         }
-        InputStream in = MenuBackground.class.getResourceAsStream(still.resource);
-        if (in == null) {
-            return -1;
-        }
         try {
-            BufferedImage image = ImageIO.read(in);
+            CompletableFuture<BufferedImage> ready = pending.remove(still.resource);
+            BufferedImage image = ready == null ? decode(still.resource) : ready.join();
             if (image == null) {
                 return -1;
             }
@@ -260,11 +290,6 @@ public final class MenuBackground {
             return uploaded;
         } catch (Exception e) {
             return -1;
-        } finally {
-            try {
-                in.close();
-            } catch (Exception ignored) {
-            }
         }
     }
 
@@ -342,7 +367,7 @@ public final class MenuBackground {
             u0 = (1.0F - visible) * 0.5F;
             u1 = u0 + visible;
         }
-        if (parallax) {
+        if (parallax && style != Style.TEAL) {
             // Zoom in by the overscan and slide the visible window towards the cursor, using the
             // margin the zoom created so the artwork never runs out of pixels at the edges.
             float cx = (u0 + u1) * 0.5F;
@@ -458,10 +483,10 @@ public final class MenuBackground {
         return style.hint;
     }
 
-    private static Style read() {
+    private static Style read(File file, Style fallback) {
         try {
-            if (FILE.isFile()) {
-                BufferedReader reader = new BufferedReader(new FileReader(FILE));
+            if (file.isFile()) {
+                BufferedReader reader = new BufferedReader(new FileReader(file));
                 try {
                     String line = reader.readLine();
                     if (line != null) {
@@ -478,17 +503,16 @@ public final class MenuBackground {
             }
         } catch (Exception ignored) {
         }
-        // First launch (no menu_background.txt): start on the Rainy Day still.
-        return Style.RAINY;
+        return fallback;
     }
 
-    private static void write(Style style) {
+    private static void write(File file, Style style) {
         try {
-            File parent = FILE.getParentFile();
+            File parent = file.getParentFile();
             if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
                 return;
             }
-            FileWriter writer = new FileWriter(FILE, false);
+            FileWriter writer = new FileWriter(file, false);
             try {
                 writer.write(style.name() + "\n");
             } finally {

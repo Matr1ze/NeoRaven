@@ -36,17 +36,9 @@ import java.util.List;
  */
 public final class AndroidSettingsScreen extends GuiScreen {
 
-    private static final float DESIGN_WIDTH = 640.0F;
-    private static final float DESIGN_HEIGHT = 360.0F;
-    private static final float PAD = 14.0F;
-    private static final float RAIL_WIDTH = 196.0F;
-    private static final float CARD_RADIUS = 24.0F;
-    private static final float ROW = 52.0F;
-    private static final float SLIDER_ROW = 66.0F;
-    /** One rail entry; entries are flush, so this is also the group's pitch. */
-    private static final float ITEM_HEIGHT = 52.0F;
-    /** Top of the rail's contained list, just under the "Options" title. */
-    private static final float RAIL_Y = 50.0F;
+    private final M3Page page = new M3Page();
+    private static final float ROW = 50, SLIDER_ROW = 62;
+    private static final int[] CATEGORY_COLORS = {0, 2, 1, 3, 0};
 
     private static final int SWITCH = 0;
     private static final int CYCLE = 1;
@@ -64,48 +56,36 @@ public final class AndroidSettingsScreen extends GuiScreen {
 
     private final GuiScreen parent;
     private final UI ui = new UI();
+    private final MenuMotion motion;
     private final Spring opening = new Spring(0.0F);
     private final Spring scrollSpring = new Spring(0.0F);
+    private final Spring[] selection = new Spring[CATEGORY_LABELS.length];
     private final Spring[] railHover = new Spring[CATEGORY_LABELS.length];
-    private final Spring[] rowHover = new Spring[24];
+
     private final Anim paneAnim = new Anim(0.0F);
 
     private float scale = 1.0F;
-    private float ox;
-    private float oy;
     private float mx;
     private float my;
     private float dt;
     private long lastFrame;
 
-    private float railX;
-    private float railY;
-    private float cardX;
-    private float cardY;
-    private float cardWidth;
-    private float cardHeight;
-    private float doneX;
-    private float doneY;
-    private float doneWidth;
-    private float doneHeight;
-    private float modsY;
-    private float modsHeight;
+    private float cardX, cardY, cardWidth, cardHeight;
+    private float modsY, styleY;
+    private float contentHeight;
 
     private int category;
     private float scrollTarget;
     private Row dragging;
-    private float dragMin;
-    private float dragMax;
-
     private final List<Row> rows = new ArrayList<Row>();
 
     public AndroidSettingsScreen(GuiScreen parent) {
         this.parent = parent;
+        motion = parent instanceof TabletMainMenu || parent instanceof AndroidMainMenu
+                ? new MenuMotion(parent, MenuMotion.App.SETTINGS) : null;
         for (int i = 0; i < railHover.length; i++) {
             railHover[i] = new Spring(0.0F);
-        }
-        for (int i = 0; i < rowHover.length; i++) {
-            rowHover[i] = new Spring(0.0F);
+            selection[i] = new Spring(i == category ? 1 : 0);
         }
     }
 
@@ -119,42 +99,33 @@ public final class AndroidSettingsScreen extends GuiScreen {
 
     @Override
     public void initGui() {
-        float fit = Math.max(0.05F, Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT));
-        scale = Math.min(Theme.screenScale(fit), 2.6F);
-        ox = (width / scale - DESIGN_WIDTH) / 2.0F;
-        oy = (height / scale - DESIGN_HEIGHT) / 2.0F;
+        page.layout(width, height);
+        scale = page.scale;
+        cardX = page.content;
+        cardY = 58;
+        cardWidth = page.span;
+        cardHeight = page.height - cardY - 8;
+        modsY = categoryY(CATEGORY_LABELS.length - 1) + M3Page.PITCH + 12;
+        styleY = modsY + M3Page.PITCH;
+        Keyboard.enableRepeatEvents(true);
+        rebuild(false);
+        lastFrame = 0;
+        opening.set(motion != null ? 1 : 0);
+        opening.target(1);
+        paneAnim.set(1);
+    }
 
-        railX = PAD;
-        railY = PAD;
-        cardX = railX + RAIL_WIDTH + 12.0F;
-        cardY = 46.0F;
-        cardWidth = DESIGN_WIDTH - PAD - cardX;
-        // The style button floats over the card's bottom-right padding, never over a row.
-        cardHeight = DESIGN_HEIGHT - cardY - PAD;
-        doneWidth = 68.0F;
-        doneHeight = 30.0F;
-        doneX = DESIGN_WIDTH - PAD - doneWidth;
-        doneY = 6.0F;
-        modsY = DESIGN_HEIGHT - PAD - 26.0F;
-        modsHeight = 26.0F;
-
-        buildRows(category);
-        lastFrame = 0L;
-        opening.set(0.0F);
-        opening.target(1.0F);
-        scrollSpring.set(scrollTarget);
-        paneAnim.set(1.0F);
+    private float categoryY(int index) {
+        return M3Page.TOP + index * M3Page.PITCH + (index >= 2 ? 10 : 0);
     }
 
     private void selectCategory(int index) {
-        if (index == category) {
-            return;
-        }
+        if (index == category && page.query().isEmpty()) return;
+        page.clear();
         category = index;
-        buildRows(index);
-        scrollTarget = 0.0F;
-        paneAnim.set(0.0F);
-        paneAnim.to(1.0F, 220.0F, Ease.STANDARD);
+        rebuild(true);
+        paneAnim.set(0);
+        paneAnim.to(1, 240, Ease.STANDARD);
     }
 
     // ------------------------------------------------------------------ //
@@ -162,7 +133,11 @@ public final class AndroidSettingsScreen extends GuiScreen {
     // ------------------------------------------------------------------ //
 
     private static final class Row {
+        final Spring hover = new Spring(0);
+        String section;
+        float offset;
         final int kind;
+        float height() { return kind == SLIDER ? SLIDER_ROW : ROW; }
         final GameSettings.Options option;
         final SoundCategory sound;
         final String label;
@@ -200,13 +175,58 @@ public final class AndroidSettingsScreen extends GuiScreen {
         return new Row(LINK, null, null, label, hint, action);
     }
 
-    private Row action(String label, String hint, Runnable action) {
-        return new Row(ACTION, null, null, label, hint, action);
+    private Row action(String label, Runnable action) {
+        return new Row(ACTION, null, null, label, null, action);
+    }
+
+    // Layout, clicks and keyboard probes all use the same offsets, including section labels.
+    private void rebuild(boolean reset) {
+        dragging = null;
+        rows.clear();
+        String query = page.query();
+        for (int i = 0; i < CATEGORY_LABELS.length; i++) {
+            if (query.isEmpty() && i != category) continue;
+            int start = rows.size();
+            buildRows(i);
+            for (int j = rows.size() - 1; j >= start; j--) {
+                Row row = rows.get(j);
+                String group = section(i, j - start);
+                row.section = query.isEmpty() ? group : CATEGORY_LABELS[i];
+                if (!query.isEmpty() && !matches(row.label, query) && !matches(row.hint, query)
+                        && !matches(group, query) && !matches(row.section, query)) rows.remove(j);
+            }
+        }
+        contentHeight = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            if (starts(i)) contentHeight += i == 0 ? 30 : 39;
+            Row row = rows.get(i);
+            row.offset = contentHeight;
+            contentHeight += row.height() + M3Page.GAP;
+        }
+        scrollTarget = reset ? 0 : Math.min(scrollTarget, maxScroll());
+        scrollSpring.set(scrollTarget);
+    }
+
+    private static boolean matches(String label, String query) {
+        return label != null && (label.toLowerCase(java.util.Locale.ROOT).contains(query)
+                || UiLanguage.text(label).toLowerCase(java.util.Locale.ROOT).contains(query));
+    }
+
+    private boolean starts(int i) {
+        return i == 0 || !rows.get(i).section.equals(rows.get(i - 1).section);
+    }
+
+    private static String section(int category, int i) {
+        switch (category) {
+            case 0: return i < 2 ? "View" : i < 4 ? "Performance" : i < 8 ? "Graphics" : "Camera and display";
+            case 1: return i < 3 ? "Volume" : i < 7 ? "Game sounds" : "Environment";
+            case 2: return i < 3 ? "Mouse and touch" : "Keyboard";
+            case 3: return i < 2 ? "Visibility" : i < 6 ? "Chat layout" : "Messages";
+            default: return i < 3 ? "Personalization" : "Language and rendering";
+        }
     }
 
     private void buildRows(int category) {
-        rows.clear();
-        GameSettings settings = gs();
         switch (category) {
             case 0:
                 rows.add(slider(GameSettings.Options.FOV));
@@ -219,7 +239,7 @@ public final class AndroidSettingsScreen extends GuiScreen {
                 rows.add(cycle(GameSettings.Options.PARTICLES));
                 rows.add(toggle(GameSettings.Options.VIEW_BOBBING));
                 rows.add(toggle(GameSettings.Options.ENTITY_SHADOWS));
-                rows.add(action("Fullscreen", settings.fullScreen ? "On" : "Off", mc::toggleFullscreen));
+                rows.add(action("Fullscreen", mc::toggleFullscreen));
                 break;
             case 1:
                 rows.add(volume(SoundCategory.MASTER));
@@ -271,12 +291,6 @@ public final class AndroidSettingsScreen extends GuiScreen {
     }
 
     private String value(Row row) {
-        if (row.kind == ACTION) {
-            return UiLanguage.text(row.hint);
-        }
-        if (row.kind == LINK) {
-            return UiLanguage.text(row.hint);
-        }
         if (row.sound != null) {
             return Math.round(gs().getSoundLevel(row.sound) * 100.0F) + "%";
         }
@@ -288,7 +302,8 @@ public final class AndroidSettingsScreen extends GuiScreen {
         }
         float value = gs().getOptionFloatValue(row.option);
         if (row.option == GameSettings.Options.FRAMERATE_LIMIT) {
-            return value >= 260.0F ? I18n.format("options.framerateLimit.max") : Math.round(value) + " fps";
+            if (value <= 0 && gs().enableVsync) return UiLanguage.text("VSync");
+            return value >= 260.0F ? UiLanguage.text("Unlimited") : Math.round(value) + " fps";
         }
         if (row.option == GameSettings.Options.RENDER_DISTANCE) {
             return UiLanguage.format("%d chunks", Math.round(value));
@@ -349,103 +364,73 @@ public final class AndroidSettingsScreen extends GuiScreen {
         paneAnim.update(dt);
         scrollSpring.target(scrollTarget);
         scrollSpring.update(dt);
-        mx = mouseX / scale - ox;
+        mx = mouseX / scale;
         my = canvasY(mouseY);
-        updateDrag();
+        if (moving()) mx = my = -1;
+        else updateDrag();
 
         float enter = Material.clamp(opening.value(), 0.0F, 1.0F);
-        ui.begin();
-        MenuBackground.mouse(mouseX, mouseY, width, height);
-        MenuBackground.draw(ui, width, height, true);
-        ui.rect(0.0F, 0.0F, width, height, Material.withAlpha(AndroidWallpaper.page(), 0.94F));
+        boolean wallpaper = mc.theWorld == null && (MenuStyle.current() == MenuStyle.TABLET
+                || MenuStyle.current() == MenuStyle.ANDROID);
+        if (motion != null) motion.begin(ui, this, mouseX, mouseY, dt);
+        else {
+            ui.begin();
+            if (wallpaper) M3Page.wallpaper(ui, mouseX, mouseY, width, height);
+        }
         ui.push();
-        ui.scale(scale, 0.0F, 0.0F);
-        ui.translate(ox, oy);
-        ui.translate(0.0F, openingOffset());
-        ui.alphaPush(Material.clamp(enter * 1.4F, 0.0F, 1.0F));
+        ui.scale(scale, 0, 0);
+        page.background(ui, wallpaper, motion == null ? 0 : motion.cornerRadius());
+        ui.translate(0, openingOffset());
+        ui.alphaPush(Material.clamp(enter * 1.4F, 0, 1));
         drawRail();
         drawPane();
         ui.alphaPop();
         ui.pop();
-        SettingsStyle.drawFab(ui, true, width, height, mouseX, mouseY, dt);
-        ui.end();
+        if (motion != null) motion.end(ui, this);
+        else ui.end();
     }
 
-    /**
-     * Left rail as one contained list (Material 3 "contained list"): the five categories sit flush
-     * in a single surface, so only the group's outer corners are rounded. The selected row morphs
-     * into its own rounded shape on top of the group - the Android 16 settings pattern.
-     */
+    private boolean moving() {
+        return motion != null && motion.moving();
+    }
+
     private void drawRail() {
-        ui.textBaseline(Typeface.HEADLINE_LARGE, UiLanguage.text("Options"), railX + 4.0F, 26.0F,
-                AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-        float groupHeight = ITEM_HEIGHT * CATEGORY_LABELS.length;
-        ui.shadow(railX, RAIL_Y, RAIL_WIDTH, groupHeight, 24.0F, 1);
-        ui.rounded(railX, RAIL_Y, RAIL_WIDTH, groupHeight, 24.0F, AndroidWallpaper.card());
-
+        page.search(ui, "Search settings");
+        boolean searching = !page.query().isEmpty();
         for (int i = 0; i < CATEGORY_LABELS.length; i++) {
-            float y = RAIL_Y + i * ITEM_HEIGHT;
-            boolean selected = i == category;
-            boolean hovered = railHit(i, mx, my);
-            railHover[i].target(hovered ? 1.0F : 0.0F);
-            railHover[i].update(dt);
-            if (selected) {
-                ui.rounded(railX, y, RAIL_WIDTH, ITEM_HEIGHT, 20.0F, AndroidWallpaper.primaryContainer());
-            } else if (railHover[i].value() > 0.01F) {
-                ui.rounded(railX, y, RAIL_WIDTH, ITEM_HEIGHT, 20.0F,
-                        Material.withAlpha(AndroidWallpaper.ink(), 0.05F * railHover[i].value()));
-            }
-            int glyph = selected ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.onSurfaceVariant();
-            ui.circle(railX + 30.0F, y + ITEM_HEIGHT / 2.0F, 16.0F,
-                    selected ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.12F)
-                            : AndroidWallpaper.surfaceHigh());
-            ui.icon(CATEGORY_ICONS[i], railX + 30.0F, y + ITEM_HEIGHT / 2.0F, 17.0F, glyph);
-            ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(CATEGORY_LABELS[i]), railX + 54.0F, y + 20.0F,
-                    selected ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-            ui.text(Typeface.CAPTION, UiLanguage.text(CATEGORY_HINTS[i]), railX + 54.0F, y + 35.0F,
-                    selected ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.7F)
-                            : AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
+            float y = categoryY(i);
+            railHover[i].target(page.navHit(y, mx, my) ? 1 : 0).update(dt);
+            selection[i].target(!searching && i == category ? 1 : 0).update(dt);
+            page.nav(ui, y, i == 0 || i == 2, i == 1 || i == 4, selection[i].value(),
+                    railHover[i].value(), CATEGORY_ICONS[i], CATEGORY_COLORS[i], CATEGORY_LABELS[i], CATEGORY_HINTS[i], true);
         }
-
-        boolean modsHovered = point(mx, my, railX, modsY, RAIL_WIDTH, modsHeight);
-        ui.rounded(railX, modsY, RAIL_WIDTH, modsHeight, 14.0F,
-                Material.withAlpha(AndroidWallpaper.ink(), modsHovered ? 0.08F : 0.04F));
-        ui.icon(ICON_EXTENSION, railX + 22.0F, modsY + modsHeight / 2.0F, 16.0F, AndroidWallpaper.onSurfaceVariant());
-        ui.text(Typeface.LABEL, UiLanguage.text("Mods"), railX + 40.0F, modsY + modsHeight / 2.0F,
-                AndroidWallpaper.onSurfaceVariant(), UI.ALIGN_LEFT);
+        page.nav(ui, modsY, true, false, 0, page.navHit(modsY, mx, my) ? 1 : 0,
+                ICON_EXTENSION, 1, "Mods", "Installed Forge mods", true);
+        page.nav(ui, styleY, false, true, 0, page.navHit(styleY, mx, my) ? 1 : 0,
+                "\ue40a", 5, "Settings style", "Switch to Minecraft", true);
     }
 
     private void drawPane() {
-        float fade = Material.clamp(paneAnim.value(), 0.0F, 1.0F);
-        ui.textBaseline(Typeface.HEADLINE_LARGE, UiLanguage.text(CATEGORY_LABELS[category]), cardX + 4.0F, 26.0F,
-                AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-        boolean doneHovered = point(mx, my, doneX, doneY, doneWidth, doneHeight);
-        ui.rounded(doneX, doneY, doneWidth, doneHeight, 15.0F,
-                doneHovered ? AndroidWallpaper.primaryContainer()
-                        : Material.mix(AndroidWallpaper.card(), AndroidWallpaper.primaryContainer(), 0.55F));
-        ui.text(Typeface.LABEL, UiLanguage.text("Done"), doneX + doneWidth / 2.0F, doneY + doneHeight / 2.0F,
-                AndroidWallpaper.onPrimaryContainer(), UI.ALIGN_CENTER);
-
-        ui.shadow(cardX, cardY, cardWidth, cardHeight, CARD_RADIUS, 2);
-        ui.rounded(cardX, cardY, cardWidth, cardHeight, CARD_RADIUS, AndroidWallpaper.card());
-        ui.scissorPush(cardX, cardY, cardWidth, viewport());
+        page.heading(ui, page.query().isEmpty() ? CATEGORY_LABELS[category] : "Search results", "Done", page.done(mx, my));
+        float fade = paneAnim.value();
+        ui.scissorPush(cardX, cardY, cardWidth, cardHeight);
         ui.push();
-        ui.translate((1.0F - fade) * 14.0F, 0.0F);
+        ui.translate((1 - fade) * 12, 0);
         ui.alphaPush(fade);
-
-        float y = cardY + 6.0F - scrollSpring.value();
+        if (rows.isEmpty()) {
+            ui.text(Typeface.BODY, UiLanguage.text("No matches"), cardX + 10, cardY + 20,
+                    AndroidWallpaper.softInk(), UI.ALIGN_LEFT);
+        }
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            float height = row.kind == SLIDER ? SLIDER_ROW : ROW;
-            if (fullyVisible(y, height)) {
-                drawRow(row, i, y, height);
-                float divider = y + height;
-                if (i < rows.size() - 1 && divider < cardY + viewport()) {
-                    ui.rect(cardX + 20.0F, divider, cardWidth - 40.0F, 1.0F,
-                            Material.withAlpha(AndroidWallpaper.ink(), 0.07F));
-                }
+            float y = rowY(row);
+            if (y + row.height() <= cardY) continue;
+            if (y > cardY + cardHeight + 32) break;
+            if (starts(i)) {
+                ui.text(Typeface.LABEL, UiLanguage.text(row.section), cardX + 9, y - 16,
+                        AndroidWallpaper.primary(), UI.ALIGN_LEFT);
             }
-            y += height;
+            drawRow(row, i, y, row.height());
         }
         ui.alphaPop();
         ui.pop();
@@ -453,46 +438,45 @@ public final class AndroidSettingsScreen extends GuiScreen {
         drawScrollbar();
     }
 
+    private float rowY(Row row) { return cardY + row.offset - scrollSpring.value(); }
+
     private void drawRow(Row row, int index, float y, float height) {
-        boolean hovered = rowHit(y, height, mx, my);
-        Spring hover = rowHover[index % rowHover.length];
-        hover.target(hovered ? 1.0F : 0.0F);
-        hover.update(dt);
-        int ink = AndroidWallpaper.ink();
-        if (hover.value() > 0.01F && row.kind != SLIDER) {
-            ui.rounded(cardX + 8.0F, y + 4.0F, cardWidth - 16.0F, height - 8.0F, 14.0F,
-                    Material.withAlpha(ink, 0.04F * hover.value()));
-        }
-        float left = cardX + 20.0F;
+        Spring hover = row.hover;
+        hover.target(rowHit(row, mx, my) ? 1 : 0).update(dt);
+        M3Page.cell(ui, cardX, y, cardWidth, height, starts(index), index == rows.size() - 1 || starts(index + 1),
+                0, hover.value());
+        float left = sliderX(), right = cardX + cardWidth - 16;
+        float cy = y + height / 2;
+        String label = UiLanguage.text(row.label);
         if (row.kind == SLIDER) {
-            ui.textBaseline(Typeface.BODY_MEDIUM, UiLanguage.text(row.label), left, y + 26.0F, ink, UI.ALIGN_LEFT);
-            ui.textBaseline(Typeface.LABEL, value(row), cardX + cardWidth - 20.0F, y + 26.0F,
-                    AndroidWallpaper.softInk(), UI.ALIGN_RIGHT);
-            drawSlider(left, y + 48.0F, cardWidth - 40.0F, fraction(row), hover.value() > 0.5F || row == dragging);
+            String detail = value(row);
+            ui.text(Typeface.BODY_MEDIUM, ui.truncate(Typeface.BODY_MEDIUM, label, sliderWidth() - ui.width(Typeface.LABEL, detail) - 12),
+                    left, y + 18, AndroidWallpaper.ink(), UI.ALIGN_LEFT);
+            ui.text(Typeface.LABEL, detail, right, y + 18, AndroidWallpaper.softInk(), UI.ALIGN_RIGHT);
+            drawSlider(left, y + 42, sliderWidth(), fraction(row), hover.value() > 0.5F || row == dragging);
             return;
         }
-        ui.textBaseline(Typeface.BODY_MEDIUM, UiLanguage.text(row.label), left, y + 26.0F, ink, UI.ALIGN_LEFT);
-        if (row.hint != null && row.kind != ACTION) {
-            ui.textBaseline(Typeface.CAPTION, UiLanguage.text(row.hint), left, y + 42.0F, AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
-        }
-        if (row.kind == SWITCH) {
-            drawSwitch(cardX + cardWidth - 62.0F, y + height / 2.0F - 13.0F, enabled(row));
+        float space = cardWidth - (row.kind == CYCLE ? chipWidth(row) + 52 : 105);
+        ui.text(Typeface.BODY_MEDIUM, ui.truncate(Typeface.BODY_MEDIUM, label, space), left,
+                cy - (row.kind == LINK ? 7 : 0), AndroidWallpaper.ink(), UI.ALIGN_LEFT);
+        if (row.kind == LINK) {
+            ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, UiLanguage.text(row.hint), space),
+                    left, cy + 9, AndroidWallpaper.softInk(), UI.ALIGN_LEFT);
+            ui.icon(ICON_CHEVRON, right - 8, cy, 18, AndroidWallpaper.softInk());
+        } else if (row.kind == SWITCH) {
+            drawSwitch(right - 44, cy - 13, enabled(row));
         } else if (row.kind == CYCLE) {
-            ui.rounded(cardX + cardWidth - 20.0F - chipWidth(row), y + height / 2.0F - 13.0F, chipWidth(row), 26.0F,
-                    13.0F, AndroidWallpaper.surfaceHigh());
-            ui.text(Typeface.LABEL, value(row), cardX + cardWidth - 20.0F - chipWidth(row) / 2.0F,
-                    y + height / 2.0F, AndroidWallpaper.ink(), UI.ALIGN_CENTER);
-        } else if (row.kind == LINK) {
-            ui.icon(ICON_CHEVRON, cardX + cardWidth - 30.0F, y + height / 2.0F, 16.0F,
-                    AndroidWallpaper.outlineVariant());
-        } else if (row.kind == ACTION) {
-            ui.text(Typeface.LABEL, value(row), cardX + cardWidth - 20.0F, y + height / 2.0F,
-                    AndroidWallpaper.primary(), UI.ALIGN_RIGHT);
+            float w = chipWidth(row);
+            ui.rounded(right - w, cy - 14, w, 28, 14, AndroidWallpaper.primaryContainer());
+            ui.text(Typeface.LABEL, ui.truncate(Typeface.LABEL, value(row), w - 20), right - w / 2, cy,
+                    AndroidWallpaper.onPrimaryContainer(), UI.ALIGN_CENTER);
+        } else {
+            drawSwitch(right - 44, cy - 13, gs().fullScreen);
         }
     }
 
     private float chipWidth(Row row) {
-        return Math.max(52.0F, Typeface.LABEL.width(value(row)) + 28.0F);
+        return Math.min(cardWidth * 0.45F, Math.max(58, Typeface.LABEL.width(value(row)) + 28));
     }
 
     private void drawSwitch(float x, float y, boolean on) {
@@ -514,132 +498,84 @@ public final class AndroidSettingsScreen extends GuiScreen {
     }
 
     private void drawSlider(float x, float y, float width, float fraction, boolean active) {
-        float track = active ? 5.0F : 4.0F;
-        ui.rounded(x, y - track / 2.0F, width, track, track / 2.0F, trackColor());
-        float filled = Math.max(track, width * fraction);
-        ui.rounded(x, y - track / 2.0F, filled, track, track / 2.0F, AndroidWallpaper.primary());
-        if (active) {
-            ui.circle(x + width * fraction, y, 12.0F,
-                    Material.withAlpha(AndroidWallpaper.primary(), 0.16F));
+        float center = x + width * fraction;
+        float r = active ? 7 : 6;
+        if (center - x > 6) {
+            ui.roundedCorners(x, y - r, center - x - 5, r * 2, r, 2, 2, r, AndroidWallpaper.primary());
         }
-        ui.circle(x + width * fraction, y, active ? 9.0F : 8.0F, AndroidWallpaper.primary());
+        if (x + width - center > 6) {
+            ui.roundedCorners(center + 5, y - r, x + width - center - 5, r * 2, 2, r, r, 2,
+                    AndroidWallpaper.primaryContainer());
+            if (x + width - center > 15) ui.circle(x + width - 6, y, 2, AndroidWallpaper.primary());
+        }
+        ui.rounded(center - 2, y - 12, 4, 24, 2, AndroidWallpaper.primary());
     }
 
     private void drawScrollbar() {
-        float content = 12.0F;
-        for (Row row : rows) {
-            content += row.kind == SLIDER ? SLIDER_ROW : ROW;
-        }
-        if (content <= viewport()) {
-            return;
-        }
-        float trackHeight = viewport() - 24.0F;
-        float thumb = Math.max(24.0F, trackHeight * viewport() / content);
-        float progress = Material.clamp(scrollSpring.value() / (content - viewport()), 0.0F, 1.0F);
-        ui.rounded(cardX + cardWidth - 6.0F, cardY + 12.0F + (trackHeight - thumb) * progress, 3.0F, thumb, 1.5F,
-                Material.withAlpha(AndroidWallpaper.ink(), 0.18F));
+        if (contentHeight <= cardHeight) return;
+        float thumb = Math.max(24, cardHeight * cardHeight / contentHeight);
+        float t = Material.clamp(scrollSpring.value() / maxScroll(), 0, 1);
+        ui.rounded(cardX + cardWidth + 4, cardY + (cardHeight - thumb) * t, 3, thumb, 1.5F,
+                Material.withAlpha(AndroidWallpaper.ink(), 0.32F));
     }
 
-    // ------------------------------------------------------------------ //
-    // Hit testing
-    // ------------------------------------------------------------------ //
-
-    private static boolean point(float x, float y, float rx, float ry, float rw, float rh) {
-        return x >= rx && y >= ry && x < rx + rw && y < ry + rh;
+    private boolean rowHit(Row row, float x, float y) {
+        return x >= cardX && x < cardX + cardWidth && y >= cardY && y < cardY + cardHeight
+                && y >= rowY(row) && y < rowY(row) + row.height();
     }
 
-    private boolean railHit(int index, float x, float y) {
-        float top = RAIL_Y + index * ITEM_HEIGHT;
-        return point(x, y, railX, top, RAIL_WIDTH, ITEM_HEIGHT);
-    }
-
-    /** Rows are only drawn and hit-tested when they fit completely, so no half row is ever cut. */
-    /** Height of the card that rows may occupy; the rest is the floating button's padding. */
-    private float viewport() {
-        return cardHeight - 46.0F;
-    }
-
-    private boolean fullyVisible(float y, float height) {
-        // Rows are clipped at the viewport, so a partial row may hang into the bottom padding - the
-        // standard scrollable-list affordance. It just has to be visible at all.
-        return y < cardY + viewport() && y + height > cardY;
-    }
-
-    private boolean rowHit(float rowY, float height, float x, float y) {
-        return fullyVisible(rowY, height) && point(x, y, cardX, rowY, cardWidth, height);
-    }
-
-    /** Row under the pointer, or {@code null}. */
-    private Row rowAt(float x, float y) {
-        if (!point(x, y, cardX, cardY, cardWidth, cardHeight)) {
-            return null;
-        }
-        float rowY = cardY + 6.0F - scrollSpring.value();
-        for (Row row : rows) {
-            float height = row.kind == SLIDER ? SLIDER_ROW : ROW;
-            if (rowHit(rowY, height, x, y)) {
-                return row;
-            }
-            rowY += height;
-        }
-        return null;
-    }
-
-    private float sliderX() {
-        return cardX + 20.0F;
-    }
-
-    private float sliderWidth() {
-        return cardWidth - 40.0F;
-    }
+    private float sliderX() { return cardX + 16; }
+    private float sliderWidth() { return cardWidth - 32; }
 
     private float openingOffset() {
         return (1.0F - Material.clamp(opening.value(), 0.0F, 1.0F)) * 26.0F;
     }
 
     private float canvasY(int mouseY) {
-        return mouseY / scale - oy - openingOffset();
+        return mouseY / scale - openingOffset();
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
-        if (button != 0) {
+        if (button != 0 || moving()) {
             return;
         }
-        if (SettingsStyle.clickFab(mouseX, mouseY, width, height)) {
-            return;
-        }
-        float x = mouseX / scale - ox;
+        float x = mouseX / scale;
         float y = canvasY(mouseY);
-        if (point(x, y, doneX, doneY, doneWidth, doneHeight)) {
+        String old = page.query();
+        if (page.click(x, y)) {
+            if (!old.equals(page.query())) rebuild(true);
+            return;
+        }
+        if (page.done(x, y)) {
             close();
             return;
         }
-        if (point(x, y, railX, modsY, RAIL_WIDTH, modsHeight)) {
-            mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.create(
-                    new net.minecraft.util.ResourceLocation("gui.button.press"), 1.0F));
+        if (page.navHit(styleY, x, y)) {
+            SettingsStyle.toggle();
+            return;
+        }
+        if (page.navHit(modsY, x, y)) {
             mc.displayGuiScreen(new GuiModList(this));
             return;
         }
         for (int i = 0; i < CATEGORY_LABELS.length; i++) {
-            if (railHit(i, x, y)) {
+            if (page.navHit(categoryY(i), x, y)) {
                 mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.create(
-                        new net.minecraft.util.ResourceLocation("gui.button.press"), 1.0F));
+                        new net.minecraft.util.ResourceLocation("gui.button.press"), 1));
                 selectCategory(i);
                 return;
             }
         }
-        Row row = rowAt(x, y);
-        if (row == null) {
+        x -= (1 - paneAnim.value()) * 12;
+        for (Row row : rows) {
+            if (!rowHit(row, x, y)) continue;
+            if (row.kind == SLIDER) {
+                dragging = row;
+                setFraction(row, (x - sliderX()) / sliderWidth());
+            } else clickRow(row);
             return;
         }
-        if (row.kind == SLIDER) {
-            dragging = row;
-            float fraction = (x - sliderX()) / sliderWidth();
-            setFraction(row, fraction);
-            return;
-        }
-        clickRow(row);
     }
 
     private void updateDrag() {
@@ -658,25 +594,24 @@ public final class AndroidSettingsScreen extends GuiScreen {
         // The wheel value has to be read before the click loop consumes the event buffer.
         int wheel = Mouse.getEventDWheel();
         super.handleMouseInput();
-        if (wheel != 0) {
+        if (wheel != 0 && !moving()) {
             scrollTarget = Math.max(0.0F, Math.min(maxScroll(), scrollTarget - wheel * 0.55F));
         }
     }
 
-    private float contentHeight() {
-        float content = 12.0F;
-        for (Row row : rows) {
-            content += row.kind == SLIDER ? SLIDER_ROW : ROW;
-        }
-        return content;
-    }
-
-    private float maxScroll() {
-        return Math.max(0.0F, contentHeight() - viewport());
-    }
+    private float maxScroll() { return Math.max(0, contentHeight - cardHeight); }
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) {
+        if (moving()) {
+            if (keyCode == Keyboard.KEY_ESCAPE) close();
+            return;
+        }
+        String old = page.query();
+        if (page.key(typedChar, keyCode)) {
+            if (!old.equals(page.query())) rebuild(true);
+            return;
+        }
         if (keyCode == Keyboard.KEY_ESCAPE) {
             close();
             return;
@@ -698,6 +633,12 @@ public final class AndroidSettingsScreen extends GuiScreen {
     }
 
     private void close() {
+        dragging = null;
+        if (motion != null) motion.close(this::returnToParent);
+        else returnToParent();
+    }
+
+    private void returnToParent() {
         // Never drop to "no screen" (that leaves a world-less pause menu one keystroke away) and
         // never return to a parent that needs the world once it is gone. In a world the safe
         // fallback is the pause menu: the title screen would strand the client mid-game.
@@ -741,35 +682,16 @@ public final class AndroidSettingsScreen extends GuiScreen {
     }
 
     public float[] categoryCenter(int index) {
-        return new float[]{railX + 40.0F, RAIL_Y + index * ITEM_HEIGHT + ITEM_HEIGHT / 2.0F};
+        return new float[]{M3Page.SIDE + 40, categoryY(index) + 26};
     }
 
-    /** Centre of the row at {@code index}, in design space. */
     public float[] rowCenter(int index) {
-        float y = cardY + 6.0F - scrollSpring.value();
-        for (int i = 0; i < rows.size(); i++) {
-            Row row = rows.get(i);
-            float height = row.kind == SLIDER ? SLIDER_ROW : ROW;
-            if (i == index) {
-                return new float[]{cardX + 40.0F, y + height / 2.0F};
-            }
-            y += height;
-        }
-        return new float[]{cardX + 40.0F, cardY + 28.0F};
+        Row row = rows.get(index);
+        return new float[]{cardX + 40, rowY(row) + row.height() / 2};
     }
 
-    /** A point on the slider track of {@code index} at the given fraction, in design space. */
     public float[] sliderPoint(int index, float fraction) {
-        float y = cardY + 6.0F - scrollSpring.value();
-        for (int i = 0; i < rows.size(); i++) {
-            Row row = rows.get(i);
-            float height = row.kind == SLIDER ? SLIDER_ROW : ROW;
-            if (i == index) {
-                return new float[]{sliderX() + sliderWidth() * fraction, y + 48.0F};
-            }
-            y += height;
-        }
-        return new float[]{sliderX(), cardY + 48.0F};
+        return new float[]{sliderX() + sliderWidth() * fraction, rowY(rows.get(index)) + 42};
     }
 
     public float scroll() {

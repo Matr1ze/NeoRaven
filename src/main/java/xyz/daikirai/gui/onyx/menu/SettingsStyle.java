@@ -96,7 +96,7 @@ public enum SettingsStyle {
     }
 
     /** Switches style and reopens the options screen in the other look. */
-    private static void toggle() {
+    static void toggle() {
         Minecraft mc = Minecraft.getMinecraft();
         GuiScreen parent = returnTo;
         if (parent == null && mc.currentScreen != null && mc.currentScreen.getClass() != GuiOptions.class

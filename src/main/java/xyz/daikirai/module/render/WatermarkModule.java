@@ -71,6 +71,7 @@ public final class WatermarkModule extends Module {
     public static ButtonSetting debugAttack;
     public static ButtonSetting debugHurt;
     public static ButtonSetting infoPanel;
+    public static SliderSetting infoStyle;
     public static ButtonSetting infoFps;
     public static ButtonSetting infoPing;
     public static ButtonSetting infoServer;
@@ -125,6 +126,7 @@ public final class WatermarkModule extends Module {
         debugAttack = button("Debug: Attack");
         debugHurt = button("Debug: Hurt");
         infoPanel = button("Info panel");
+        infoStyle = slider("Info: style");
         infoFps = button("Info: fps");
         infoPing = button("Info: ping");
         infoServer = button("Info: server");
@@ -152,6 +154,7 @@ public final class WatermarkModule extends Module {
         debugHurt.nestInOnyx(debug, "Hurt");
 
         infoPanel.describeInOnyx(infoPanel.getName(), null, Setting.OnyxControl.DEFAULT);
+        infoStyle.nestInOnyx(infoPanel, "Style");
         infoFps.nestInOnyx(infoPanel, "FPS");
         infoPing.nestInOnyx(infoPanel, "Ping");
         infoServer.nestInOnyx(infoPanel, "Server");
@@ -540,6 +543,10 @@ public final class WatermarkModule extends Module {
     public boolean infoPanel() {
         // The top-left pill is a NeoRaven island option; its row is hidden in the Samsara style.
         return !samsaraMode() && (infoPanel == null || infoPanel.isToggled());
+    }
+
+    public boolean clientInfoStyle() {
+        return infoStyle != null && Math.round(infoStyle.getInput()) == 1;
     }
 
     public boolean infoFps() {

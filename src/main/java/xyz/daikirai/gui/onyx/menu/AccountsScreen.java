@@ -21,7 +21,7 @@ public final class AccountsScreen extends MenuScreen {
     private float contextX,contextY;
     private final List<String> menuLabels=new ArrayList<String>();
     private final List<Runnable> menuActions=new ArrayList<Runnable>();
-    public AccountsScreen(GuiScreen parent) { super(parent,560,400); }
+    public AccountsScreen(GuiScreen parent) { super(parent,560,400,MenuMotion.App.ACCOUNTS); }
     @Override void createFields() { search=new MenuField("Search accounts",20,76,408,false,64); }
     @Override public void initGui() {
         super.initGui(); if(manager.loadError()!=null) message(manager.loadError(),true);
@@ -63,7 +63,6 @@ public final class AccountsScreen extends MenuScreen {
             try { manager.restoreLauncher(); message("Restored launcher account",false); } catch(IOException e) { message(e.getMessage(),true); }
         });
         button(434,310,106,28,"Proxy settings",null,2,()->{
-            MenuScreen.enterFrom((mx+ox)*scale,(my+oy)*scale,lightBackdrop);
             mc.displayGuiScreen(new ProxyScreen(this));
         });
         ui.text(Typeface.CAPTION,format("%d saved",manager.accounts().size()),20,353,s.onSurfaceVariant,UI.ALIGN_LEFT);
@@ -109,6 +108,7 @@ public final class AccountsScreen extends MenuScreen {
         Widgets.menu(ui,s,contextX,contextY,218,menuLabels.toArray(new String[0]),-1,hovered,1);
     }
     @Override protected void mouseClicked(int x,int y,int button) throws IOException {
+        if(moving()) return;
         float px=x/scale-ox, py=y/scale-oy;
         if(context!=null) {
             int row=(int)((py-contextY-4)/32);

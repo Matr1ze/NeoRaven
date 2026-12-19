@@ -75,6 +75,8 @@ public class MixinEntityRenderer {
     @Inject(method = "updateCameraAndRender", at = @At("RETURN"))
     private void onyx$fontScopeEnd(float partialTicks, long nanoTime, CallbackInfo ci) {
         xyz.daikirai.gui.onyx.render.GuiOpenAnimation.drawClosing();
+        xyz.daikirai.gui.onyx.menu.ConnectionDialog.drawClosing();
+        xyz.daikirai.gui.onyx.WorldTransferScreen.drawBriefStatus();
         xyz.daikirai.gui.onyx.render.GuiFont.end();
     }
 

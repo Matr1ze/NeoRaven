@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.samsara;
 
+import xyz.daikirai.gui.onyx.menu.TabletDesktop;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import org.lwjgl.input.Keyboard;
@@ -184,6 +185,7 @@ public final class SamsaraClickGui extends GuiScreen implements VisualPreview.Ow
     @Override
     public void drawScreen(int x, int y, float partialTicks) {
         if (ClickGuiBlur.finishClosing(this)) return;
+        TabletDesktop.drawBehind(this, x, y);
         long now = System.nanoTime();
         delta = lastFrame == 0 ? 16.0F : Math.min(50.0F, (now - lastFrame) / 1_000_000.0F);
         lastFrame = now;

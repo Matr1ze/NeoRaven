@@ -52,6 +52,7 @@ public class MixinMinecraft {
     /** Lets Warp Transition keep the departure world at the exact moment of a world switch, whatever path caused it. */
     @Inject(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V", at = @At("HEAD"))
     private void clickgui$warpBeforeWorldSwitch(WorldClient nextWorld, String loadingMessage, CallbackInfo ci) {
+        xyz.daikirai.gui.onyx.WorldTransferScreen.beforeLoad((Minecraft) (Object) this, nextWorld);
         WarpTransitionModule.beforeLoadWorld(nextWorld);
     }
 
@@ -201,10 +202,17 @@ public class MixinMinecraft {
         cir.setReturnValue(Integer.valueOf(limit));
     }
 
+    @Inject(method = "runGameLoop", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/shader/Framebuffer;unbindFramebuffer()V"))
+    private void onyx$floatingChestAboveHud(CallbackInfo ci) {
+        xyz.daikirai.gui.onyx.hud.FloatingChest.drawAboveHud();
+    }
+
     /** Flush translated protocol tasks once after the actual client tick, including menus. */
     @Inject(method = "runTick", at = @At("RETURN"), require = 1)
     private void neoraven$finishViaClientTick(CallbackInfo ci) {
         xyz.daikirai.via.modern.ViaHooks.onClientTickEnd();
+        xyz.daikirai.gui.onyx.WorldTransferScreen.tick((Minecraft) (Object) this);
     }
 
 }

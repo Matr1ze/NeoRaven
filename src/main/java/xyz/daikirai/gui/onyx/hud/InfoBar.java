@@ -15,19 +15,15 @@ import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.WatermarkModule;
 
-/**
- * Top-left information pill that ships with Onyx's watermark.
- *
- * <p>A 22px frosted capsule with the player head, name, FPS, server address and ping. It mirrors
- * the island's Material surface (same radius, 1px outlineVariant border, elevation shadow) and
- * sits at a fixed 10px offset from the top-left corner, exactly like the reference screenshot.</p>
- */
+/** Top-left player or client identity with a shared set of live metrics. */
 public final class InfoBar {
 
     private static final float MARGIN = 10.0F;
     private static final float HEIGHT = 22.0F;
     private static final float PADDING = 8.0F;
     private static final float HEAD = 12.0F;
+    private static final float CLIENT_ICON = 14.0F;
+    private static final float CLIENT_RADIUS = 6.0F;
     private static final float ICON = 13.0F;
     private static final float GAP = 10.0F;
     private static final float ICON_GAP = 4.0F;
@@ -66,7 +62,9 @@ public final class InfoBar {
         if (mc.thePlayer == null || mc.theWorld == null || mc.getSession() == null) {
             return;
         }
-        String name = mc.getSession().getUsername();
+        boolean client = module.clientInfoStyle();
+        String name = client ? WatermarkModule.DEFAULT_ISLAND_TEXT : mc.getSession().getUsername();
+        float identitySize = client ? CLIENT_ICON : HEAD;
         int fps = Minecraft.getDebugFPS();
         String server = mc.getCurrentServerData() == null ? "Singleplayer" : mc.getCurrentServerData().serverIP;
         int ping = 0;
@@ -80,7 +78,7 @@ public final class InfoBar {
         String pingText = ping + " ms";
         server = ui.truncate(Typeface.BODY_MEDIUM, server == null ? "Singleplayer" : server, MAX_SERVER);
 
-        float width = PADDING + HEAD + 6.0F + Typeface.BODY_MEDIUM.width(name);
+        float width = PADDING + identitySize + 6.0F + Typeface.BODY_MEDIUM.width(name);
         if (module.infoFps()) {
             width += GAP + ICON + ICON_GAP + Typeface.BODY_MEDIUM.width(fpsText);
         }
@@ -105,7 +103,7 @@ public final class InfoBar {
             }
             ui.begin();
             ui.alphaPush(fade);
-            float radius = HEIGHT / 2.0F;
+            float radius = client ? CLIENT_RADIUS : HEIGHT / 2.0F;
             ui.shadow(lastX, lastY, width, HEIGHT, radius, 2);
             int surface = scheme.surfaceContainerHigh;
             if (!ui.softHudBackdrop(lastX, lastY, width, HEIGHT, radius, surface)
@@ -119,10 +117,20 @@ public final class InfoBar {
             float centerY = lastY + HEIGHT / 2.0F;
             float cursor = lastX + PADDING;
 
-            ResourceLocation skin = mc.thePlayer.getLocationSkin();
-            ui.imageNearest(skin, cursor, centerY - HEAD / 2.0F, HEAD, HEAD,
-                    8.0F / 64.0F, 8.0F / 64.0F, 16.0F / 64.0F, 16.0F / 64.0F, 0xFFFFFFFF);
-            cursor += HEAD + 6.0F;
+            if (client) {
+                if (Island.prepareLogo()) {
+                    ui.image(Island.logoResource(), cursor, centerY - CLIENT_ICON / 2.0F,
+                            CLIENT_ICON, CLIENT_ICON, 0, 0, 1, 1, scheme.primary);
+                } else {
+                    ui.text(Typeface.BODY_MEDIUM, "N", cursor + CLIENT_ICON / 2.0F, centerY,
+                            scheme.primary, UI.ALIGN_CENTER);
+                }
+            } else {
+                ResourceLocation skin = mc.thePlayer.getLocationSkin();
+                ui.imageNearest(skin, cursor, centerY - HEAD / 2.0F, HEAD, HEAD,
+                        8.0F / 64.0F, 8.0F / 64.0F, 16.0F / 64.0F, 16.0F / 64.0F, 0xFFFFFFFF);
+            }
+            cursor += identitySize + 6.0F;
 
             ui.text(Typeface.BODY_MEDIUM, name, cursor, centerY,
                     Theme.hudText(scheme.primary, scheme.onSurface), UI.ALIGN_LEFT);

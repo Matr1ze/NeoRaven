@@ -22,6 +22,7 @@ public final class ViaSession {
     volatile boolean configurationHelloSent;
     /** 1.20.2+: when configuration started (0 = not configuring), and what the server sent meanwhile (for the log). */
     volatile long configurationSince;
+    final java.util.concurrent.atomic.AtomicBoolean reconfigurationPending = new java.util.concurrent.atomic.AtomicBoolean();
     boolean configurationReported;
     final StringBuilder configurationTrace = new StringBuilder();
     /** 1.21.6+: the dialog the server is showing while it configures (see ViaDialogs), or null. */

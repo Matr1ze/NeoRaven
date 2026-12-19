@@ -371,6 +371,9 @@ public final class WarpTransitionModule extends VisualModule {
             return;
         }
         renderer.black();
+        if (!hasDest && (mc.currentScreen == null || mc.currentScreen instanceof xyz.daikirai.gui.onyx.WorldTransferScreen)) {
+            xyz.daikirai.gui.onyx.WorldTransferScreen.drawWarpStatus();
+        }
         if (time >= MIN_BLACK && arrived()) {
             center();
             mode = 0;

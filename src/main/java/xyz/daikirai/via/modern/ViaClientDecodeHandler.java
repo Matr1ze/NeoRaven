@@ -102,6 +102,8 @@ final class ViaClientDecodeHandler extends ViaDecodeHandler {
         if (storage == null || storage.isFinished()) {
             ViaClient.LOGGER.info("Configuration finished after {} ms", elapsed);
             session.configurationSince = 0;
+            session.configurationReported = false;
+            session.configurationTrace.setLength(0);
             // A dialog the server showed while configuring ends with it.
             ViaDialogs.dismiss(session);
         } else if (elapsed > 10_000 && !session.configurationReported) {
@@ -125,7 +127,11 @@ final class ViaClientDecodeHandler extends ViaDecodeHandler {
     static void configuring(UserConnection connection, ViaSession session, Channel channel) throws Exception {
         ConfigurationPacketStorage storage = connection.get(ConfigurationPacketStorage.class);
         if (storage == null || storage.isFinished()) return;
-        if (session.configurationSince == 0 && !session.configurationReported) session.configurationSince = System.currentTimeMillis();
+        if (session.configurationSince == 0) {
+            session.configurationSince = System.currentTimeMillis();
+            // Keep a marker even when start and finish arrive between client ticks.
+            if (session.configurationHelloSent) session.reconfigurationPending.set(true);
+        }
         if (!session.configurationHelloSent) {
             session.configurationHelloSent = true;
             // Scheduled after ViaBackwards' login acknowledgement, which it scheduled while decoding the login.

@@ -8,7 +8,6 @@ import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.network.OldServerPinger;
-import org.lwjgl.input.Keyboard;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
@@ -19,8 +18,6 @@ import java.util.List;
 
 /** Android-style multiplayer screen: saved servers as a Material list with live ping readouts. */
 public final class AndroidMultiplayerScreen extends AndroidListScreen {
-
-    private static final float SERVER_ICON_RADIUS = 19.0F;
 
     /** One daemon thread for all pings; a batch is serialised and never touches the render thread. */
     private static final java.util.concurrent.ExecutorService PING_THREAD =
@@ -37,11 +34,11 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
     private OldServerPinger pinger;
     private final List<ServerData> entries = new ArrayList<ServerData>();
     private volatile int pingGeneration;
-    private ServerCardTransition transition;
-    private ServerCardTransition returnCard;
+    private ServerData connection;
+    private boolean handingOff;
 
     public AndroidMultiplayerScreen(GuiScreen parent) {
-        super(parent);
+        super(parent, MenuMotion.App.SERVERS);
     }
 
     @Override
@@ -53,16 +50,7 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
             pinger = new OldServerPinger();
         }
         reload();
-        if (transition != null) {
-            int row = transition.findRow(entries);
-            if (row >= 0) {
-                selectForTransition(row, transition.scrollFor(row, rowHeight()));
-                busy = true;
-            } else {
-                transition.releaseFrame();
-                transition = null;
-            }
-        }
+        connection = null;
         pingAll();
     }
 
@@ -134,73 +122,23 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
     @Override
     public void updateScreen() {
         pingPendingNow();
-        if (transition != null && transition.finished()) {
-            ServerCardTransition finished = transition;
-            finished.releaseFrame();
-            GuiConnecting connecting = finished.opening() ? new GuiConnecting(this, mc, finished.server) : null;
-            transition = null;
-            busy = false;
-            if (connecting != null) {
-                mc.displayGuiScreen(connecting);
-                if (mc.currentScreen == connecting) {
-                    returnCard = finished;
-                    AndroidScreens.rememberServerList(this);
-                }
-            }
-        }
     }
 
     @Override
     public void onGuiClosed() {
-        if (transition != null) {
-            transition.releaseFrame();
-            transition = null;
-        }
+        super.onGuiClosed();
         pingGeneration++;
         if (pinger != null) {
             pinger.clearPendingNetworks();
         }
     }
 
-    void prepareServerReturn() {
-        if (returnCard != null) {
-            transition = returnCard;
-            returnCard = null;
-            transition.returnFromConnection(mc);
-        }
-    }
-
     boolean handingOffToConnection() {
-        return transition != null && transition.opening() && transition.finished();
+        return handingOff;
     }
 
     boolean ownsConnection(ServerData server) {
-        return returnCard != null && returnCard.server == server;
-    }
-
-    @Override
-    protected int animatedRow() {
-        return transition == null ? -1 : selected;
-    }
-
-    @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        super.drawScreen(mouseX, mouseY, partialTicks);
-        if (transition != null) {
-            transition.advance(dt);
-            transition.draw(this, selected);
-        }
-    }
-
-    @Override
-    protected void keyTyped(char typedChar, int keyCode) {
-        if (transition != null) {
-            if (transition.opening() && keyCode == Keyboard.KEY_ESCAPE) {
-                transition.reverse();
-            }
-            return;
-        }
-        super.keyTyped(typedChar, keyCode);
+        return connection != null && connection == server;
     }
 
     @Override
@@ -225,31 +163,35 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
 
     @Override
     protected float rowHeight() {
-        return 74.0F;
+        return 56.0F;
     }
 
     @Override
     protected void drawRow(int index, float x, float y, float width, float height) {
         ServerData data = entries.get(index);
-        boolean active = index == selected;
-        int ink = active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink();
-        int soft = active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.7F)
-                : AndroidWallpaper.faintInk();
-        ui.circle(x + 24.0F, y + height / 2.0F, SERVER_ICON_RADIUS,
-                active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.14F)
-                        : AndroidWallpaper.surfaceHigh());
-        ui.icon("\ue1db", x + 24.0F, y + height / 2.0F, 18.0F,
-                active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.onSurfaceVariant());
-        ui.text(Typeface.BODY_MEDIUM, data.serverName == null ? "" : data.serverName, x + 56.0F, y + 22.0F,
-                ink, UI.ALIGN_LEFT);
+        float cy = y + height / 2;
+        M3Page.badge(ui, "\ue894", 0, x + 14, cy);
+        float available = width - 166;
+        String name = data.serverName == null ? "" : data.serverName;
         String address = data.serverIP == null ? "" : data.serverIP;
-        ui.text(Typeface.CAPTION, address, x + 56.0F, y + 39.0F, soft, UI.ALIGN_LEFT);
-        String motd = data.serverMOTD == null ? "" : stripColors(data.serverMOTD).trim();
+        String motd = data.serverMOTD == null ? "" : stripColors(data.serverMOTD).replace('\n', ' ').trim();
+        float titleY = cy - (motd.isEmpty() ? 7 : 15);
+        ui.text(Typeface.BODY_MEDIUM, ui.truncate(Typeface.BODY_MEDIUM, name, available), x + 40, titleY,
+                AndroidWallpaper.ink(), UI.ALIGN_LEFT);
+        ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, address, available), x + 40, titleY + 16,
+                AndroidWallpaper.softInk(), UI.ALIGN_LEFT);
         if (!motd.isEmpty()) {
-            ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, motd, width - 130.0F), x + 56.0F, y + 56.0F,
-                    soft, UI.ALIGN_LEFT);
+            ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, motd, width - 80), x + 40, titleY + 31,
+                    AndroidWallpaper.softInk(), UI.ALIGN_LEFT);
         }
-        drawPing(x + width - 24.0F, y + height / 2.0F, data);
+        drawPing(x + width, cy, data);
+    }
+
+    @Override protected String searchHint() { return "Search servers"; }
+    @Override protected String emptyIcon() { return "\ue894"; }
+    @Override protected String searchText(int index) {
+        ServerData server = entries.get(index);
+        return server.serverName + " " + server.serverIP;
     }
 
     /** Removes legacy colour/format codes, including the "\\u00a7x" hex form. */
@@ -290,7 +232,7 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
             label = ping < 0 ? text("Pinging\u2026") : (ping + " ms");
         }
         ui.text(Typeface.CAPTION, ui.truncate(Typeface.CAPTION, label, 74.0F), right - 52.0F, cy - 12.0F,
-                AndroidWallpaper.faintInk(), UI.ALIGN_RIGHT);
+                AndroidWallpaper.softInk(), UI.ALIGN_RIGHT);
     }
 
     @Override
@@ -302,38 +244,41 @@ public final class AndroidMultiplayerScreen extends AndroidListScreen {
         if (index < 0 || index >= entries.size() || busy) {
             return;
         }
-        selectForTransition(index, scroll());
-        busy = true;
-        transition = new ServerCardTransition(entries.get(index), index, scroll());
+        selected = index;
+        showRow(index);
+        connect(entries.get(index));
     }
 
-    private void selectForTransition(int index, float scroll) {
-        selected = index;
-        settleList(scroll);
-        float centerY = rowTop(index) + rowHeight() / 2.0F;
-        float visibleY = Material.clamp(centerY, cardY() + SERVER_ICON_RADIUS,
-                cardY() + cardHeight() - SERVER_ICON_RADIUS);
-        if (centerY != visibleY) {
-            settleList(scroll() + centerY - visibleY);
+    /** Start networking immediately. The dialog fades independently of the connection. */
+    void connect(ServerData data) {
+        handingOff = true;
+        try {
+            GuiConnecting screen = new GuiConnecting(this, mc, data);
+            mc.displayGuiScreen(screen);
+            if (mc.currentScreen == screen) {
+                rememberSelection();
+                connection = data;
+                AndroidScreens.rememberServerList(this);
+            }
+        } finally {
+            handingOff = false;
         }
     }
 
     @Override
     protected void buildActions(List<Action> actions) {
-        actions.add(new Action("Add server", TONAL, () -> mc.displayGuiScreen(new AndroidServerScreen(this, -1))));
-        // One-off join: no entry is written to servers.dat (that is what "Add server" is for).
-        actions.add(new Action("Direct connect", TONAL, this::directConnect));
-        if (ViaCompatibility.available()) {
-            actions.add(new Action(text("Protocol") + " " + ViaCompatibility.name(ViaCompatibility.target()), TONAL,
-                    () -> ViaCompatibility.openSelector(this)));
-        }
-        actions.add(new Action("Refresh", TEXT, () -> {
-            pingAll();
-        }));
-        actions.add(new Action("Edit", TEXT,
+        actions.add(new Action(Tone.PRIMARY, "\ue037", "Join", () -> join(selected), selected >= 0));
+        actions.add(new Action(Tone.NORMAL, "\ue894", "Direct connect", this::directConnect, true));
+        actions.add(new Action(selected < 0 ? Tone.PRIMARY : Tone.NORMAL, "\ue145", "Add server",
+                () -> mc.displayGuiScreen(new AndroidServerScreen(this, -1)), true));
+        actions.add(new Action(Tone.NORMAL, "\ue3c9", "Edit",
                 () -> mc.displayGuiScreen(new AndroidServerScreen(this, selected)), selected >= 0));
-        actions.add(new Action("Delete", DANGER, this::askDelete, selected >= 0));
-        actions.add(new Action("Join", FILLED, () -> join(selected), selected >= 0));
+        actions.add(new Action(Tone.DELETE, "\ue872", "Delete", this::askDelete, selected >= 0));
+        if (ViaCompatibility.available()) {
+            actions.add(new Action(Tone.NORMAL, "\ue8d4", text("Protocol") + " " + ViaCompatibility.name(ViaCompatibility.target()),
+                    () -> ViaCompatibility.openSelector(this), true));
+        }
+        actions.add(new Action(Tone.NORMAL, "\ue5d5", "Refresh", this::pingAll, true));
     }
 
     /**

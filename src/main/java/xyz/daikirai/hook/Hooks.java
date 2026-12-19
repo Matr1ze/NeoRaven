@@ -608,6 +608,9 @@ public final class Hooks {
         if ((m = on("KillAura")) != null && !m.onSendPacket(packet)) {
             return false;
         }
+        if ((m = on("KillAura2")) != null && !m.onSendPacket(packet)) {
+            return false;
+        }
         // AutoGapple queues everything it is allowed to see while eating; the module itself keeps
         // the login/chat/slot-change whitelist, so this has to run before the per-type blocks.
         if ((m = on("AutoGapple")) != null && !m.onSendPacket(packet)) {
@@ -747,6 +750,9 @@ public final class Hooks {
         }
         if ((m = on("AntiVoid")) != null) {
             m.onReceivePacket(packet, handler);
+        }
+        if ((m = on("KillAura2")) != null && !m.onReceivePacket(packet, handler)) {
+            return;
         }
         String[] cancelling = {"Freeze", "AntiKnockback", "Backtrack"};
         for (String name : cancelling) {

@@ -54,7 +54,7 @@ public final class MainMenu extends GuiMainMenu {
         if(MenuStyleSwitch.click(x,y,width,height)) return;
         for(MenuButton b:buttons) if(b.hit(x/scale,y/scale)) {
             mc.getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"),1));
-            MenuScreen.enterFrom(x,y); b.action.run(); return;
+            b.action.run(); return;
         }
     }
     @Override protected void mouseReleased(int x,int y,int b) { }

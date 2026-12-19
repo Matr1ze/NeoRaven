@@ -97,6 +97,11 @@ public final class RotationManager {
 
     public static boolean scaffold2NoMovementFix;
     public static boolean killAura2NoMovementFix;
+    /** KillAura2-Tenacity owns the published rotation this tick; only its Strict mode asks for the client-wide remap. */
+    public static boolean tenacityKillAuraRotation;
+    public static boolean tenacityKillAuraStrictFix;
+    /** Tenacity KillAura Normal/Traditional movement fix: use the silent yaw for movement without the client-wide remap. */
+    public static Float tenacityMovementYaw;
 
     public static boolean remapMovementInput() {
         return movementFix() && (source != RotationSource.CHESTAURA
@@ -108,6 +113,9 @@ public final class RotationManager {
             xyz.daikirai.module.player.ChestAuraModule aura = xyz.daikirai.module.player.ChestAuraModule.instance;
             return Hooks.movementFixSetting() && rotating && aura != null && aura.movementMode() != 2;
         }
+        if (source == RotationSource.KILLAURA2 && tenacityKillAuraRotation && !tenacityKillAuraStrictFix) {
+            return false;
+        }
         if (scaffold2NoMovementFix || killAura2NoMovementFix) {
             return false;
         }
@@ -115,13 +123,16 @@ public final class RotationManager {
     }
 
     public static float movementYaw() {
-        Float f = null;
-        if (movementFix()) {
-            f = serverYaw;
-        } else {
-            Module targetStrafe = ModuleManager.enabled("TargetStrafe");
-            if (targetStrafe != null) {
-                f = targetStrafe.getMovementYaw();
+        // Only honoured while KillAura2-Tenacity is the provider that actually won this tick.
+        Float f = source == RotationSource.KILLAURA2 ? tenacityMovementYaw : null;
+        if (f == null) {
+            if (movementFix()) {
+                f = serverYaw;
+            } else {
+                Module targetStrafe = ModuleManager.enabled("TargetStrafe");
+                if (targetStrafe != null) {
+                    f = targetStrafe.getMovementYaw();
+                }
             }
         }
         if (ScriptManager.events != null) {

@@ -24,7 +24,7 @@ public final class AndroidSelectWorldScreen extends AndroidListScreen {
     private String loadError;
 
     public AndroidSelectWorldScreen(GuiScreen parent) {
-        super(parent);
+        super(parent, MenuMotion.App.WORLDS);
     }
 
     @Override
@@ -69,27 +69,28 @@ public final class AndroidSelectWorldScreen extends AndroidListScreen {
 
     @Override
     protected float rowHeight() {
-        return 68.0F;
+        return 54.0F;
     }
 
     @Override
     protected void drawRow(int index, float x, float y, float width, float height) {
         SaveFormatComparator world = worlds.get(index);
-        boolean active = index == selected;
-        float cy = y + height / 2.0F;
-        ui.circle(x + 24.0F, cy, 19.0F,
-                active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.14F)
-                        : AndroidWallpaper.surfaceHigh());
-        ui.icon("\ue80b", x + 24.0F, cy, 19.0F,
-                active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.onSurfaceVariant());
-        ui.text(Typeface.BODY_MEDIUM, world.getDisplayName(), x + 56.0F, y + 24.0F,
-                active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-        ui.text(Typeface.CAPTION, meta(world), x + 56.0F, y + 42.0F,
-                active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.7F)
-                        : AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
-        ui.icon("\ue5cc", x + width - 6.0F, cy, 16.0F,
-                active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.6F)
-                        : AndroidWallpaper.outlineVariant());
+        float cy = y + height / 2;
+        M3Page.badge(ui, "\ue80b", 1, x + 14, cy);
+        String name = world.getDisplayName();
+        if (name == null || name.isEmpty()) name = world.getFileName();
+        ui.text(Typeface.BODY_MEDIUM, ui.truncate(Typeface.BODY_MEDIUM, name, width - 72),
+                x + 40, cy - 7, AndroidWallpaper.ink(), UI.ALIGN_LEFT);
+        ui.text(Typeface.CAPTION, meta(world), x + 40, cy + 9, AndroidWallpaper.softInk(), UI.ALIGN_LEFT);
+        ui.icon(index == selected ? "\ue5ca" : "\ue5cc", x + width - 8, cy, 18,
+                index == selected ? AndroidWallpaper.primary() : AndroidWallpaper.softInk());
+    }
+
+    @Override protected String searchHint() { return "Search worlds"; }
+    @Override protected String emptyIcon() { return "\ue80b"; }
+    @Override protected String searchText(int index) {
+        SaveFormatComparator world = worlds.get(index);
+        return world.getDisplayName() + " " + world.getFileName() + " " + meta(world);
     }
 
     private String meta(SaveFormatComparator world) {
@@ -127,10 +128,33 @@ public final class AndroidSelectWorldScreen extends AndroidListScreen {
 
     @Override
     protected void buildActions(List<Action> actions) {
-        actions.add(new Action("Create New World", FILLED, () -> mc.displayGuiScreen(new GuiCreateWorld(this))));
-        actions.add(new Action("Re-Create", TEXT, this::recreate, selected >= 0));
-        actions.add(new Action("Delete", DANGER, this::askDelete, selected >= 0));
-        actions.add(new Action("Play", TONAL, () -> play(selected), selected >= 0));
+        actions.add(new Action(Tone.PRIMARY, "\ue037", "Play", () -> play(selected), selected >= 0));
+        actions.add(new Action(selected < 0 ? Tone.PRIMARY : Tone.NORMAL, "\ue145", "Create New World",
+                () -> mc.displayGuiScreen(createScreen()), true));
+        actions.add(new Action(Tone.NORMAL, "\ue14d", "Re-Create", this::recreate, selected >= 0));
+        actions.add(new Action(Tone.DELETE, "\ue872", "Delete", this::askDelete, selected >= 0));
+    }
+
+    private GuiCreateWorld createScreen() {
+        return new GuiCreateWorld(this) {
+            private int cursorX, cursorY;
+
+            @Override
+            public void drawScreen(int x, int y, float ticks) {
+                cursorX = x;
+                cursorY = y;
+                super.drawScreen(x, y, ticks);
+            }
+
+            @Override
+            public void drawDefaultBackground() {
+                AndroidListScreen.beginLayer(ui, AndroidSelectWorldScreen.this, width, height, cursorX, cursorY, 0);
+                // Keep vanilla's white text legible above the list, including More World Options.
+                float panel = Math.min(width - 4, 344);
+                ui.rounded((width - panel) / 2, 4, panel, height - 8, 14, 0xFF24232D);
+                ui.end();
+            }
+        };
     }
 
     private void recreate() {
@@ -138,7 +162,7 @@ public final class AndroidSelectWorldScreen extends AndroidListScreen {
             return;
         }
         SaveFormatComparator world = worlds.get(selected);
-        GuiCreateWorld screen = new GuiCreateWorld(this);
+        GuiCreateWorld screen = createScreen();
         if (mc.getSaveLoader().getWorldInfo(world.getFileName()) != null) {
             screen.recreateFromExistingWorld(mc.getSaveLoader().getWorldInfo(world.getFileName()));
         }

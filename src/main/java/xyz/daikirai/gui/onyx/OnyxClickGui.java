@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx;
 
+import xyz.daikirai.gui.onyx.menu.TabletDesktop;
 import xyz.daikirai.module.ClickGuiModule;
 
 import net.minecraft.client.gui.GuiScreen;
@@ -170,11 +171,12 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
         }
         updateMouse();
         Scheme scheme = Theme.scheme();
+        boolean desktop = TabletDesktop.drawBehind(this, mouseX, mouseY);
 
         ui.begin();
         try {
             ui.surfaceAlpha(1.0F);
-            drawBackdrop(scheme);
+            drawBackdrop(scheme, desktop);
         } finally {
             ui.end();
         }
@@ -340,8 +342,8 @@ public final class OnyxClickGui extends GuiScreen implements VisualPreview.Owner
         return true;
     }
 
-    private void drawBackdrop(Scheme scheme) {
-        if (mc.theWorld == null || mc.thePlayer == null) {
+    private void drawBackdrop(Scheme scheme, boolean desktop) {
+        if (!desktop && (mc.theWorld == null || mc.thePlayer == null)) {
             ui.rect(0.0F, 0.0F, width, height, scheme.surface);
             ui.gradient(0.0F, 0.0F, width, height, scheme.surfaceContainerLow, scheme.surface);
             return;

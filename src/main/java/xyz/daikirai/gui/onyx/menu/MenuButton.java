@@ -15,13 +15,16 @@ final class MenuButton {
     }
     boolean hit(float mx,float my) { return mx >= x && my >= y && mx < x+w && my < y+h; }
     void draw(UI ui,Scheme s,float mx,float my,float dt) {
+        draw(ui,s,mx,my,dt,true);
+    }
+    void draw(UI ui,Scheme s,float mx,float my,float dt,boolean allowGlass) {
         boolean over=enabled && hit(mx,my); hover.target(over ? 1 : 0); hover.update(dt);
         int foreground=style == 1 ? s.onPrimary : s.onSecondaryContainer;
         if (!enabled) ui.alphaPush(0.38F);
         if (style == 0) {
             ui.shadow(x,y,w,h,12,1);
             ui.rounded(x,y,w,h,12,s.secondaryContainer);
-            if(Theme.frost()) ui.frost(x,y,w,h,12,s.secondaryContainer,0.62F+0.16F*hover.value());
+            if(allowGlass && Theme.frost()) ui.frost(x,y,w,h,12,s.secondaryContainer,0.62F+0.16F*hover.value());
         } else if (style == 1) ui.rounded(x,y,w,h,20,s.primary);
         if (hover.value() > 0.001F) ui.rounded(x,y,w,h,style == 0 ? 12 : 20,Material.withAlpha(foreground,hover.value()*0.08F));
         if (icon != null) ui.icon(icon,label.isEmpty() ? x+w/2 : x+17,y+h/2,18,foreground);

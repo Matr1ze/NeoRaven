@@ -34,6 +34,7 @@ public final class MenuTheme {
     private static boolean dockFollows = true;
     private static int dock;
     private static int blurMode = 2;
+    private static int tabletBlur;
     private static int clockStyle = CLOCK_DIGITAL;
     /** The ClickGUI's third appearance mode: bright frosted glass instead of a solid scheme. */
     private static boolean glass;
@@ -66,9 +67,11 @@ public final class MenuTheme {
                         dark = value.equals("1");
                     } else if (key.equals("dockfollow")) {
                         dockFollows = value.equals("1");
-                    } else if (key.equals("blurmode")) {
+                    } else if (key.equals("blurmode") || key.equals("tabletblur")) {
                         try {
-                            blurMode = Math.max(0, Math.min(2, Integer.parseInt(value)));
+                            int mode = Math.max(0, Math.min(2, Integer.parseInt(value)));
+                            if (key.equals("tabletblur")) tabletBlur = mode;
+                            else blurMode = mode;
                         } catch (NumberFormatException ignored) {
                         }
                     } else if (key.equals("blur")) {
@@ -106,6 +109,7 @@ public final class MenuTheme {
                 writer.write("glass=" + (glass ? 1 : 0) + "\n");
                 writer.write("dockFollow=" + (dockFollows ? 1 : 0) + "\n");
                 writer.write("blurMode=" + blurMode + "\n");
+                writer.write("tabletBlur=" + tabletBlur + "\n");
                 writer.write("clockFace=" + clockStyle + "\n");
                 writer.write(String.format(Locale.ROOT, "dock=%08X\n", dock));
             } finally {
@@ -152,16 +156,17 @@ public final class MenuTheme {
     /** 0 = off, 1 = Mica blur, 2 = the client's own frosted glass. */
     public static int blurMode() {
         load();
-        return blurMode;
+        return MenuStyle.current() == MenuStyle.TABLET ? tabletBlur : blurMode;
     }
 
     public static void setBlurMode(int mode) {
         load();
         int clamped = Math.max(0, Math.min(2, mode));
-        if (blurMode == clamped) {
+        if (blurMode() == clamped) {
             return;
         }
-        blurMode = clamped;
+        if (MenuStyle.current() == MenuStyle.TABLET) tabletBlur = clamped;
+        else blurMode = clamped;
         save();
     }
 

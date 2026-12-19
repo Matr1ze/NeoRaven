@@ -137,21 +137,24 @@ public final class Scaffold2Module extends Module {
     private boolean canPlace;
 
     /** Settings of the SSNG implementation; the visible list depends on the Client setting. */
-    private final SliderSetting clientSetting = new SliderSetting("Client", "", "", 0, 0, 2, 1,
-            new String[]{"Rise", "SSNG", "Moonlight"}, null);
+    private final SliderSetting clientSetting = new SliderSetting("Client", "", "", 0, 0, 3, 1,
+            new String[]{"Rise", "SSNG", "Moonlight", "Tenacity"}, null);
     private Scaffold2Moonlight moon;
     private Scaffold2Rise rise;
+    private Scaffold2Tenacity tenacity;
     private int activeClient = -1;
 
     private static final int CLIENT_RISE = 0;
     private static final int CLIENT_SSNG = 1;
     private static final int CLIENT_MOONLIGHT = 2;
+    private static final int CLIENT_TENACITY = 3;
 
     public Scaffold2Module(int key) {
         super("Scaffold2", Category.player, key);
         instance = this;
         moon = new Scaffold2Moonlight(this);
         rise = new Scaffold2Rise(this);
+        tenacity = new Scaffold2Tenacity(this);
         blockHudStyle.nestInOnyx(showBlockCount, "Style");
         blockHudScale.nestInOnyx(showBlockCount, "HUD scale");
         blockHudColor.nestInOnyx(showBlockCount, "Color");
@@ -177,6 +180,8 @@ public final class Scaffold2Module extends Module {
         settings.addAll(blockHudSettings);
         if (clientIndex() == CLIENT_RISE) {
             settings.addAll(rise.settings());
+        } else if (clientIndex() == CLIENT_TENACITY) {
+            settings.addAll(tenacity.settings());
         } else if (clientIndex() == CLIENT_MOONLIGHT) {
             settings.addAll(moon.settings());
         } else {
@@ -203,6 +208,8 @@ public final class Scaffold2Module extends Module {
             moon.onDisableState();
         } else if (client == CLIENT_RISE) {
             rise.onDisable();
+        } else if (client == CLIENT_TENACITY) {
+            tenacity.onDisable();
         } else {
             stop();
             resetSneak();
@@ -214,11 +221,17 @@ public final class Scaffold2Module extends Module {
             moon.onEnable();
         } else if (client == CLIENT_RISE) {
             rise.onEnable();
+        } else if (client == CLIENT_TENACITY) {
+            tenacity.onEnable();
         }
     }
 
     private int clientIndex() {
         return (int) clientSetting.getInput();
+    }
+
+    public boolean tenacitySelected() {
+        return clientIndex() == CLIENT_TENACITY;
     }
 
     // ------------------------------------------------------------------ //
@@ -273,6 +286,11 @@ public final class Scaffold2Module extends Module {
     public void onEnable() {
         syncClient();
         blockHud.start(mc.thePlayer, countHotbarBlocks());
+        if (clientIndex() == CLIENT_TENACITY) {
+            RotationManager.scaffold2NoMovementFix = false;
+            tenacity.onEnable();
+            return;
+        }
         if (clientIndex() == CLIENT_MOONLIGHT) {
             moon.onEnable();
             return;
@@ -308,9 +326,10 @@ public final class Scaffold2Module extends Module {
     public void onDisable() {
         moon.onDisableState();
         rise.onDisable();
+        tenacity.onDisable();
         stop();
         resetSneak();
-        if (mc.thePlayer != null && mc.thePlayer.onGround) {
+        if (clientIndex() != CLIENT_TENACITY && mc.thePlayer != null && mc.thePlayer.onGround) {
             mc.thePlayer.motionX *= 0.75;
             mc.thePlayer.motionZ *= 0.75;
         }
@@ -319,6 +338,9 @@ public final class Scaffold2Module extends Module {
 
     @Override
     public boolean isScaffolding() {
+        if (clientIndex() == CLIENT_TENACITY) {
+            return tenacity.isActive();
+        }
         if (clientIndex() == CLIENT_MOONLIGHT) {
             return moon.isActive();
         }
@@ -330,6 +352,9 @@ public final class Scaffold2Module extends Module {
 
     @Override
     public String getInfo() {
+        if (clientIndex() == CLIENT_TENACITY) {
+            return "Tenacity " + tenacity.modeName();
+        }
         if (clientIndex() == CLIENT_MOONLIGHT) {
             int m = (int) moon.clientMode().getInput();
             return "ML " + (m == 0 ? "Normal" : (m == 1 ? "Telly" : "Snap"));
@@ -355,6 +380,10 @@ public final class Scaffold2Module extends Module {
     @Override
     public void onPreUpdate() {
         syncClient();
+        if (clientIndex() == CLIENT_TENACITY) {
+            tenacity.tick();
+            return;
+        }
         if (clientIndex() == CLIENT_MOONLIGHT) {
             RotationManager.scaffold2NoMovementFix = moon.isActive() && moon.movementFixDisabled();
             moon.tick();
@@ -413,6 +442,10 @@ public final class Scaffold2Module extends Module {
 
     @Override
     public void onPostPlayerInput() {
+        if (clientIndex() == CLIENT_TENACITY) {
+            tenacity.postInput();
+            return;
+        }
         if (clientIndex() == CLIENT_MOONLIGHT) {
             moon.postInput();
             return;
@@ -848,6 +881,9 @@ public final class Scaffold2Module extends Module {
         if (clientIndex() == CLIENT_RISE) {
             return rise.serverRotation();
         }
+        if (clientIndex() == CLIENT_TENACITY) {
+            return tenacity.serverRotation();
+        }
         if (!active || pendingRot == null) {
             return null;
         }
@@ -979,6 +1015,10 @@ public final class Scaffold2Module extends Module {
 
     @SubscribeEvent
     public void onRenderWorld(RenderWorldLastEvent event) {
+        if (clientIndex() == CLIENT_TENACITY) {
+            tenacity.render3d(event.partialTicks);
+            return;
+        }
         if (clientIndex() == CLIENT_MOONLIGHT) {
             moon.render3d();
             return;
@@ -1033,7 +1073,7 @@ public final class Scaffold2Module extends Module {
         if (m == null || mc.thePlayer == null) return;
         int style = (int) m.blockHudStyle.getInput();
         boolean supported = m.clientIndex() == CLIENT_MOONLIGHT ? m.moon.countVisible()
-                : m.clientIndex() != CLIENT_RISE && m.blockCount.isToggled() && m.countText != null;
+                : m.clientIndex() != CLIENT_RISE && m.clientIndex() != CLIENT_TENACITY && m.blockCount.isToggled() && m.countText != null;
         boolean show = m.isEnabled() && m.showBlockCount.isToggled()
                 && (style != 0 || supported && !islandOwnsCount());
         m.countTransition.render(show, () -> m.drawCount(style, show));

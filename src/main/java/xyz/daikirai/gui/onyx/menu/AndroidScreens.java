@@ -8,11 +8,12 @@ import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraft.client.multiplayer.GuiConnecting;
+import xyz.daikirai.gui.onyx.render.UI;
 
 /**
  * Routes the vanilla world / server selection screens to the Android rewrites.
  *
- * <p>Only while the title screen is in the Android style: picking "Minecraft" for the menu should
+ * <p>For Android and Tablet title screens: picking "Minecraft" for the menu should
  * still give the untouched game screens. Only the exact vanilla classes are replaced - the
  * create-world and add-server flows are separate screens and stay vanilla.</p>
  *
@@ -31,7 +32,20 @@ public final class AndroidScreens {
         serverList = list;
     }
 
-    /** The card or the connection overlay already covers these synchronous world changes. */
+    /** Repaint the list without reinitializing it or starting new pings. */
+    static void connectionBackground(UI ui, int w, int h, int x, int y) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (serverList != null && (mc.currentScreen instanceof GuiDisconnected
+                || serverList.ownsConnection(mc.getCurrentServerData()))) {
+            serverList.drawBehind(w, h, x, y, 0);
+        } else {
+            ui.begin();
+            M3Page.wallpaper(ui, x, y, w, h);
+            ui.end();
+        }
+    }
+
+    /** The connection overlay already covers these synchronous world changes. */
     public static boolean coversWorldLoading(Minecraft mc, boolean unloading) {
         if (unloading && mc.currentScreen instanceof AndroidMultiplayerScreen
                 && ((AndroidMultiplayerScreen) mc.currentScreen).handingOffToConnection()) {
@@ -47,7 +61,7 @@ public final class AndroidScreens {
         }
         Minecraft mc = Minecraft.getMinecraft();
         if (requested.getClass() == GuiIngameMenu.class && mc.theWorld == null) {
-            return MenuStyle.current() == MenuStyle.ANDROID ? new AndroidMainMenu() : new GuiMainMenu();
+            return MenuStyle.current().screen();
         }
         // The mirror case: a title screen while a world is still loaded is a dead end. Nothing can
         // be joined from there and the pause menu is gone, so the only way out is restarting the
@@ -55,19 +69,23 @@ public final class AndroidScreens {
         if (mc.theWorld != null && requested instanceof GuiMainMenu) {
             return new GuiIngameMenu();
         }
-        if (MenuStyle.current() != MenuStyle.ANDROID) {
+        if (MenuStyle.current() != MenuStyle.ANDROID && MenuStyle.current() != MenuStyle.TABLET) {
             serverList = null;
             return requested;
+        }
+        // A failure may be reported directly from the list, before GuiConnecting is shown.
+        if (requested instanceof GuiDisconnected && mc.currentScreen instanceof AndroidMultiplayerScreen) {
+            serverList = (AndroidMultiplayerScreen) mc.currentScreen;
+            serverList.rememberSelection();
         }
         if (serverList != null && mc.theWorld == null) {
             // The disconnect notice and Connecting's Cancel point to the original list. The pause
             // menu's Disconnect button instead creates a new vanilla list after unloading the world.
-            boolean leftFromPause = requested.getClass() == GuiMultiplayer.class
-                    && mc.currentScreen instanceof GuiIngameMenu;
-            if (requested == serverList || leftFromPause) {
+            boolean returningToList = requested.getClass() == GuiMultiplayer.class
+                    && (mc.currentScreen instanceof GuiIngameMenu || mc.currentScreen instanceof GuiDisconnected);
+            if (requested == serverList || returningToList) {
                 AndroidMultiplayerScreen returning = serverList;
                 serverList = null;
-                returning.prepareServerReturn();
                 return returning;
             }
             if (requested instanceof GuiMainMenu || requested instanceof GuiConnecting) {

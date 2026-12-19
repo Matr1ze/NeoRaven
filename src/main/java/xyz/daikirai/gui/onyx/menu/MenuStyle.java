@@ -13,16 +13,17 @@ import java.util.Locale;
 /**
  * Which title screen the client shows.
  *
- * <p>Three looks share the same entry point: the untouched vanilla {@code GuiMainMenu}, the Onyx
- * menu the port shipped with, and the Android/AOSP-style menu. The choice is persisted next to the
+ * <p>Four looks share the same entry point: the untouched vanilla {@code GuiMainMenu}, the Onyx
+ * menu the port shipped with, Android and Tablet. The choice is persisted next to the
  * other client files so a restart keeps it, and the bottom right switcher cycles it from inside any
- * of the three screens.</p>
+ * of the screens.</p>
  */
 public enum MenuStyle {
 
     MINECRAFT("Minecraft"),
     ONYX("Onyx"),
-    ANDROID("Android");
+    ANDROID("Android"),
+    TABLET("Tablet");
 
     private static final File FILE = new File(ClientConfig.DIR, "menu_style.txt");
 
@@ -56,6 +57,8 @@ public enum MenuStyle {
     /** A fresh screen of this style, ready for {@code Minecraft#displayGuiScreen}. */
     public GuiScreen screen() {
         switch (this) {
+            case TABLET:
+                return new TabletMainMenu();
             case ANDROID:
                 return new AndroidMainMenu();
             case ONYX:
@@ -67,7 +70,7 @@ public enum MenuStyle {
 
     /**
      * Maps a vanilla title screen request onto the configured style. Any other screen (including
-     * the Android/Onyx menus, which extend {@code GuiMainMenu}) is returned untouched so this can
+     * the custom menus, which extend {@code GuiMainMenu}) is returned untouched so this can
      * never wrap itself.
      */
     public static GuiScreen wrap(GuiScreen requested) {
@@ -80,6 +83,7 @@ public enum MenuStyle {
 
     private static MenuStyle read() {
         try {
+            if (!FILE.exists()) return TABLET;
             if (FILE.isFile()) {
                 BufferedReader reader = new BufferedReader(new FileReader(FILE));
                 try {

@@ -63,6 +63,23 @@ public final class ViaHooks {
 
     // ------------------------------------------------------------------ startup
 
+    public enum WorldConfiguration { NONE, ACTIVE, BRIEF }
+
+    /** Called once per client tick. A short configuration can finish between two ticks. */
+    public static WorldConfiguration pollWorldConfiguration() {
+        if (disabled != null) return WorldConfiguration.NONE;
+        try {
+            ViaSession session = ViaClient.ready() ? ViaClient.currentSession() : null;
+            if (session == null || session.dialog != null) return WorldConfiguration.NONE;
+            boolean started = session.reconfigurationPending.get() && session.reconfigurationPending.getAndSet(false);
+            if (session.configurationSince != 0) return WorldConfiguration.ACTIVE;
+            if (started) return WorldConfiguration.BRIEF;
+        } catch (Throwable failure) {
+            failed("读取世界配置状态", failure);
+        }
+        return WorldConfiguration.NONE;
+    }
+
     public static void onClientTickEnd() {
         if (disabled != null) return;
         try {

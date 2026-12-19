@@ -289,7 +289,7 @@ public class IndicatorsModule extends Module {
     public static void renderHud(float partialTicks) {
         Module module = ModuleManager.get("Indicators");
         if (!(module instanceof IndicatorsModule) || !Chat.inWorld()
-                || Overlay.screenOpen() && !WatermarkModule.replacesChestScreen()) return;
+                || Overlay.screenOpen() && !Overlay.chestHud()) return;
         IndicatorsModule hud = (IndicatorsModule) module;
         hud.transition.render(hud.isEnabled() && !hud.tracked.isEmpty(), () -> hud.drawIndicators(partialTicks));
         if (!hud.isEnabled() && hud.transition.reveal() <= 0.0F) hud.tracked.clear();

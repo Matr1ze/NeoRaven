@@ -32,6 +32,7 @@ public abstract class MixinNetHandlerPlayClient {
 
     @Inject(method = "handleRespawn", at = @At(value = "INVOKE", target = CLIENT_THREAD, shift = At.Shift.AFTER))
     private void onyx$warpRespawn(S07PacketRespawn packet, CallbackInfo ci) {
+        xyz.daikirai.gui.onyx.WorldTransferScreen.beforeRespawn(packet.getDimensionID());
         VictoryPlayback.beforeTransfer((NetHandlerPlayClient) (Object) this);
         WarpTransitionModule.beforePlayPacket(packet);
     }

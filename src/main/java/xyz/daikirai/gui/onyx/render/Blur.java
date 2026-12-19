@@ -133,6 +133,16 @@ public final class Blur {
      * @param rounds blur rounds, each consisting of a horizontal and a vertical box pass
      */
     public static void prepare(int rounds, int divisor) {
+        prepare(rounds, divisor, samplingRadius(), false);
+    }
+
+    /** Transition-only capture, independent of the user's glass, rain and HUD radius settings. */
+    public static void prepareMenu(float strength) {
+        request();
+        prepare(1, 3, MAX_RADIUS * strength, true);
+    }
+
+    private static void prepare(int rounds, int divisor, float passRadius, boolean menu) {
         if (!available || !OpenGlHelper.isFramebufferEnabled()) {
             prepared = false;
             return;
@@ -180,20 +190,20 @@ public final class Blur {
             try {
                 GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
                 ensureTargets(targetWidth, targetHeight);
-                RainGlassModule rain = Theme.frost() ? RainGlassModule.active() : null;
+                RainGlassModule rain = !menu && Theme.frost() ? RainGlassModule.active() : null;
                 if (rain != null && framebuffer.framebufferObject > 0) {
                     captureSharp(framebuffer, screenWidth, screenHeight);
                     rain.updateFrame(now);
                 } else {
                     releaseSharp();
                 }
-                pass(framebuffer.framebufferTexture, framebufferA, screenWidth, screenHeight, 1.0F, 0.0F);
+                pass(framebuffer.framebufferTexture, framebufferA, screenWidth, screenHeight, 1.0F, 0.0F, passRadius);
                 int total = Math.max(1, rounds);
                 for (int round = 0; round < total; round++) {
-                    pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F);
-                    pass(textureB, framebufferA, targetWidth, targetHeight, 1.0F, 0.0F);
+                    pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F, passRadius);
+                    pass(textureB, framebufferA, targetWidth, targetHeight, 1.0F, 0.0F, passRadius);
                 }
-                pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F);
+                pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F, passRadius);
             } finally {
                 Shader.unbind();
                 OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previousFramebuffer);
@@ -285,7 +295,7 @@ public final class Blur {
     }
 
     private static void pass(int sourceTexture, int targetFramebuffer, int sourceWidth, int sourceHeight,
-                             float dirX, float dirY) {
+                             float dirX, float dirY, float passRadius) {
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, targetFramebuffer);
         GlStateManager.viewport(0, 0, width, height);
         GlStateManager.matrixMode(GL11.GL_PROJECTION);
@@ -303,7 +313,7 @@ public final class Blur {
         shader.uniform1i("Sampler0", 0);
         shader.uniform2f("uResolution", sourceWidth, sourceHeight);
         shader.uniform2f("uBlurDir", dirX, dirY);
-        shader.uniform1f("uRadius", samplingRadius());
+        shader.uniform1f("uRadius", passRadius);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GL11.glBegin(GL11.GL_QUADS);
         for (int i = 0; i < QUAD.length; i += 2) {

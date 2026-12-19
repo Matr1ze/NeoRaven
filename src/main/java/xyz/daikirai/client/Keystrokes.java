@@ -125,7 +125,7 @@ public class Keystrokes {
         if (e.phase != TickEvent.Phase.END) {
             return;
         }
-        boolean islandChest = xyz.daikirai.module.render.WatermarkModule.replacesChestScreen();
+        boolean islandChest = Overlay.chestHud();
         if (this.mc.currentScreen != null && !islandChest) {
             if (this.mc.currentScreen instanceof KeystrokesGui) {
                 try {

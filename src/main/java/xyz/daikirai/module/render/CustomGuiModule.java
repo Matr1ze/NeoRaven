@@ -52,6 +52,7 @@ public final class CustomGuiModule extends Module {
     private static SliderSetting openScale;
     private static ButtonSetting openFade;
     private static ButtonSetting centeredContainers;
+    private static ButtonSetting containerGlass;
     private static ButtonSetting floatingChest;
     private ArrayList<Setting> blurSettings;
 
@@ -87,6 +88,7 @@ public final class CustomGuiModule extends Module {
         openScale = slider("Open animation: Scale from");
         openFade = button("Open animation: Fade");
         centeredContainers = button("Open animation: Centered containers");
+        containerGlass = button("Container glass");
         floatingChest = button("ChestStealer floating chest");
 
         hotbar = button("Hotbar");
@@ -158,6 +160,10 @@ public final class CustomGuiModule extends Module {
         };
         MinecraftForge.EVENT_BUS.register(listener);
         MinecraftForge.EVENT_BUS.register(new FloatingChest());
+    }
+
+    public static boolean containerGlass() {
+        return instance != null && instance.isEnabled() && containerGlass != null && containerGlass.isToggled();
     }
 
     public static boolean floatingChestEnabled() {

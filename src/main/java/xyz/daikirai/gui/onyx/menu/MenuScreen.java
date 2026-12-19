@@ -29,26 +29,37 @@ abstract class MenuScreen extends GuiScreen {
      * than a card fading in.
      */
     private final Spring opening=new Spring(0.0F);
-    boolean lightBackdrop;
-    private static boolean pendingLight;
-    MenuScreen(GuiScreen parent,float w,float h) { this.parent=parent; panelWidth=w; panelHeight=h; }
+    private final MenuMotion motion;
+    private Scheme opaqueScheme, sourceScheme;
 
-    /**
-     * @param light keep the Android wallpaper behind the panel (dimmed) instead of the dark Onyx
-     *              clouds, so opening the accounts/proxy pages from the light title screen does not
-     *              flash from a pale wallpaper to a dark one
-     */
-    static void enterFrom(float screenX,float screenY,boolean light) {
-        pendingLight=light;
+    MenuScreen(GuiScreen parent,float w,float h) { this(parent,w,h,null); }
+
+    MenuScreen(GuiScreen parent,float w,float h,MenuMotion.App app) {
+        this.parent=parent; panelWidth=w; panelHeight=h;
+        motion=app==null ? null : new MenuMotion(parent,app);
     }
 
-    /** Same, keeping the dark Onyx clouds behind the panel. */
-    static void enterFrom(float screenX,float screenY) {
-        pendingLight=false;
+    private Scheme panelScheme() {
+        Scheme current=Theme.scheme();
+        if(motion==null || !Theme.translucent()) return current;
+        // Rebuild only when the global palette changes. Glass text on an opaque white fill
+        // would be unreadable, so use all the matching solid colour roles.
+        if(sourceScheme!=current) {
+            sourceScheme=current;
+            opaqueScheme=Scheme.of(Theme.accent(),Theme.tint(),Theme.dark());
+        }
+        return opaqueScheme;
     }
+
+    final boolean moving() { return motion!=null && motion.moving(); }
 
     /** Never returns to a screen that needs a world that is already unloaded. */
     void closeToParent() {
+        if(motion!=null) motion.close(this::returnToParent);
+        else returnToParent();
+    }
+
+    private void returnToParent() {
         GuiScreen target=parent;
         if(target==null || (AndroidScreens.needsWorld(target) && mc.theWorld==null)) {
             target=mc.theWorld!=null ? new net.minecraft.client.gui.GuiIngameMenu()
@@ -60,12 +71,7 @@ abstract class MenuScreen extends GuiScreen {
     @Override public void initGui() {
         Keyboard.enableRepeatEvents(true); position();
         if(fields.isEmpty()) createFields();
-        // A resize re-runs initGui; keep the backdrop choice of the current panel.
-        if(pendingLight) {
-            lightBackdrop=true;
-            pendingLight=false;
-        }
-        last=0L; opening.set(0.0F); opening.target(1.0F);
+        last=0L; opening.set(motion==null ? 0 : 1); opening.target(1.0F);
     }
     void createFields() { }
     private void position() {
@@ -77,33 +83,31 @@ abstract class MenuScreen extends GuiScreen {
         long now=System.nanoTime(); dt=last==0 ? 16 : Math.min(100,(now-last)/1E6F); last=now; opening.update(dt);
         float enter=Material.clamp(opening.value(),0.0F,1.0F);
         mx=x/scale-ox; my=y/scale-oy;
-        if(mc.theWorld==null) {
+        if(motion!=null) {
+            if(moving()) mx=my=-1;
+            motion.begin(ui,this,x,y,dt);
+        } else {
+            if(mc.theWorld==null) {
+                ui.begin();
+                MenuBackground.draw(ui,width,height);
+                ui.end();
+            } else drawDefaultBackground();
+            if(Theme.frost()) Blur.prepare();
             ui.begin();
-            if(lightBackdrop && MenuBackground.current() == MenuBackground.Style.CLOUDS) {
-                // Same wallpaper as the Android title screen, dimmed to a modal scrim so the dark
-                // panel keeps its contrast (and the blur below sees a dark backdrop).
-                AndroidWallpaper.draw(ui,width,height);
-                ui.rect(0,0,width,height,0x8C000000);
-            } else {
-                MenuBackground.draw(ui,width,height,lightBackdrop);
-                if(lightBackdrop) ui.rect(0,0,width,height,0x8C000000);
-            }
-            ui.end();
-        } else drawDefaultBackground();
-        if(Theme.frost()) Blur.prepare();
-        ui.begin(); ui.rect(0,0,width,height,Theme.scrim(0.2F+0.8F*enter));
+            ui.rect(0,0,width,height,Theme.scrim(0.2F+0.8F*enter));
+        }
         ui.push(); ui.scale(scale,0,0); ui.translate(ox,oy);
         // The sheet starts a full screen below and rises; the ghost sheets above it are the stack
         // it is being dropped onto, and they slide out from under it as it lands.
         float rise=(1.0F-enter)*(panelHeight*0.72F+48.0F);
         ui.translate(0,rise);
-        Scheme s=Theme.scheme();
+        Scheme s=panelScheme();
         ui.alphaPush(Material.clamp(enter*1.5F,0.0F,1.0F));
         ui.shadow(0,0,panelWidth,panelHeight,28,3);
         // The ghost sheets are drawn after the shadow but before the panel, and only their exposed
         // tops are painted, so the panel's own shadow cannot swallow them.
         float trail=1.0F-enter;
-        for(int i=2;i>=1;i--) {
+        for(int i=2;trail>0 && i>=1;i--) {
             float peek=i*15.0F*trail;
             float inset=i*11.0F*trail;
             ui.alphaPush(Material.clamp((0.9F-(i-1)*0.28F)*trail,0.0F,1.0F));
@@ -113,7 +117,7 @@ abstract class MenuScreen extends GuiScreen {
             ui.alphaPop();
         }
         ui.rounded(0,0,panelWidth,panelHeight,28,s.surfaceContainer);
-        if(Theme.frost()) ui.frost(0,0,panelWidth,panelHeight,28,s.surfaceContainer,0.88F);
+        if(motion==null && Theme.frost()) ui.frost(0,0,panelWidth,panelHeight,28,s.surfaceContainer,0.88F);
         buttons.clear();
         button(panelWidth-42,12,30,30,"","\ue5cd",2,this::closeToParent);
         drawContent(s);
@@ -121,11 +125,14 @@ abstract class MenuScreen extends GuiScreen {
             ui.scissorPush(18,panelHeight-32,panelWidth-36,22);
             ui.text(Typeface.LABEL,UiLanguage.text(status),18,panelHeight-21,error ? s.error : s.onSurfaceVariant,UI.ALIGN_LEFT); ui.scissorPop();
         }
-        for(MenuButton b:buttons) b.draw(ui,s,mx,my,dt);
+        for(MenuButton b:buttons) b.draw(ui,s,mx,my,dt,motion==null);
         for(MenuField f:fields) if(f.visible) f.draw(ui,s);
         drawOverlay(s);
         ui.alphaPop();
-        ui.pop(); ui.end();
+        ui.pop();
+        if(motion!=null) motion.end(ui,this);
+        else ui.end();
+        if(mc.currentScreen!=this || moving()) return;
         for(MenuButton b:buttons) if(b.icon!=null && b.label.isEmpty() && b.hit(mx,my)) {
             String tip="\ue5cd".equals(b.icon)?"Close":tooltip(b.icon);
             if(!tip.isEmpty()) drawHoveringText(Collections.singletonList(UiLanguage.text(tip)),x,y);
@@ -150,7 +157,7 @@ abstract class MenuScreen extends GuiScreen {
         b.enabled=!busy || "\ue5cd".equals(icon);
         buttons.add(b);
     }
-    void title(String text) { ui.text(Typeface.HEADLINE,UiLanguage.text(text),20,27,Theme.scheme().onSurface,UI.ALIGN_LEFT); }
+    void title(String text) { ui.text(Typeface.HEADLINE,UiLanguage.text(text),20,27,panelScheme().onSurface,UI.ALIGN_LEFT); }
     void message(String text,boolean bad) { status=text; error=bad; }
     static String failure(Throwable e) {
         while(e.getCause()!=null) e=e.getCause();
@@ -173,7 +180,7 @@ abstract class MenuScreen extends GuiScreen {
     }
     @Override protected void mouseClicked(int x,int y,int b) throws IOException {
         mx=x/scale-ox; my=y/scale-oy;
-        if(!opening.settled()) return;
+        if(moving() || !opening.settled()) return;
         for(MenuField f:fields) f.click(mx,my,b);
         if(b!=0) return;
         if(clickContent(mx,my)) return;
@@ -182,6 +189,7 @@ abstract class MenuScreen extends GuiScreen {
     boolean clickContent(float x,float y) { return false; }
     @Override protected void keyTyped(char c,int key) throws IOException {
         if(key==Keyboard.KEY_ESCAPE) { closeToParent(); return; }
+        if(moving()) return;
         if(key==Keyboard.KEY_RETURN && !busy) { submit(); return; }
         List<MenuField> shown=new ArrayList<MenuField>(); for(MenuField f:fields) if(f.visible) shown.add(f);
         if(key==Keyboard.KEY_TAB && !shown.isEmpty()) {
@@ -196,7 +204,7 @@ abstract class MenuScreen extends GuiScreen {
     void submit() { }
     @Override public void updateScreen() { for(MenuField f:fields) f.input.updateCursorCounter(); }
     @Override public void handleMouseInput() throws IOException {
-        super.handleMouseInput(); int wheel=Mouse.getEventDWheel(); if(wheel!=0) scroll(wheel>0 ? -1 : 1);
+        super.handleMouseInput(); int wheel=Mouse.getEventDWheel(); if(wheel!=0 && !moving()) scroll(wheel>0 ? -1 : 1);
     }
     void scroll(int direction) { }
     @Override public void onGuiClosed() { generation++; busy=false; Keyboard.enableRepeatEvents(false); }

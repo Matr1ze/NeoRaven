@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.gui.onyx.menu.TabletDesktop;
 import java.awt.Color;
 import java.io.IOException;
 import net.minecraft.client.gui.GuiScreen;
@@ -144,10 +145,11 @@ public final class ColorEditor extends GuiScreen {
     @Override
     public void initGui() {
         float desiredWidth = VisualPreview.supports(previewModule) ? W + 265 : W;
-        scale = Math.min(1.0F, Math.min((width - 16.0F) / desiredWidth, (height - 16.0F) / H));
+        int available = TabletDesktop.availableHeight(this);
+        scale = Math.min(1.0F, Math.min((width - 16.0F) / desiredWidth, (available - 16.0F) / H));
         scale = Math.max(0.1F, scale);
         left = (width - W * scale) / 2.0F;
-        top = (height - H * scale) / 2.0F;
+        top = (available - H * scale) / 2.0F;
         dragging = 0;
         pressing = 0;
         Blur.request();
@@ -262,7 +264,8 @@ public final class ColorEditor extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         tick();
         Scheme s = Theme.scheme();
-        boolean scene = mc.theWorld != null && mc.thePlayer != null;
+        boolean scene = (mc.theWorld != null && mc.thePlayer != null)
+                || TabletDesktop.drawBehind(this, mouseX, mouseY);
         boolean frosted = scene && Theme.frost();
         if (frosted) {
             // The backdrop is captured before anything is drawn on top of it, exactly like the

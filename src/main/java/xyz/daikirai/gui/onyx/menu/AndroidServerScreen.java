@@ -78,13 +78,10 @@ public final class AndroidServerScreen extends GuiScreen {
         lastFrame = now;
         opening.update(dt);
         mx = mouseX / scale - ox;
-        my = mouseY / scale - oy;
+        my = mouseY / scale - oy - (1 - Material.clamp(opening.value(), 0, 1)) * 20;
         float enter = Material.clamp(opening.value(), 0.0F, 1.0F);
 
-        ui.begin();
-        MenuBackground.mouse(mouseX, mouseY, width, height);
-        MenuBackground.draw(ui, width, height, true);
-        ui.rect(0.0F, 0.0F, width, height, 0xB3000000);
+        AndroidListScreen.beginLayer(ui, list, width, height, mouseX, mouseY, partialTicks);
         ui.push();
         ui.scale(scale, 0.0F, 0.0F);
         ui.translate(ox, oy);
@@ -148,7 +145,7 @@ public final class AndroidServerScreen extends GuiScreen {
             return;
         }
         float x = mouseX / scale - ox;
-        float y = mouseY / scale - oy;
+        float y = mouseY / scale - oy - (1 - Material.clamp(opening.value(), 0, 1)) * 20;
         float bw = 84.0F;
         float by = cardY + CARD_HEIGHT - 48.0F;
         float bx = cardX + cardWidth - 18.0F - bw;

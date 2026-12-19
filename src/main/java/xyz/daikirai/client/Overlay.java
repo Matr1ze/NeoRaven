@@ -13,10 +13,14 @@ public final class Overlay {
     private Overlay() {
     }
 
+    /** Visual exception only. Keep screenOpen() true for gameplay and input handlers. */
+    public static boolean chestHud() {
+        return WatermarkModule.replacesChestScreen() || xyz.daikirai.gui.onyx.hud.FloatingChest.replacesScreen();
+    }
+
     public static boolean canRender() {
         return Chat.inWorld() && !mc.gameSettings.showDebugInfo && !mc.gameSettings.hideGUI
-                // Island replaces this container with a HUD card; keep the other HUDs visible too.
-                && (mc.currentScreen == null || WatermarkModule.replacesChestScreen()
+                && (mc.currentScreen == null || chestHud()
                 || !SettingsModule.chatAsInventory.isToggled() && mc.currentScreen instanceof GuiChat);
     }
 

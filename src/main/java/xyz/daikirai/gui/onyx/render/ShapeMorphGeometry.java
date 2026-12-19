@@ -17,8 +17,10 @@ final class ShapeMorphGeometry {
     ShapeMorphGeometry() { reset(); }
     void reset() { phase = base = rotation = 0; laps = 0; shapeIndex = 2; advance(0); }
 
-    void advance(double dt) {
-        dt = Math.max(0, Math.min(.05, dt));
+    void advance(double dt) { advance(dt, 1); }
+
+    void advance(double dt, float speed) {
+        dt = Math.max(0, Math.min(.05, dt)) * speed;
         phase += dt;
         int crossed = (int)Math.floor(phase / CYCLE);
         phase -= crossed * CYCLE; laps += crossed;

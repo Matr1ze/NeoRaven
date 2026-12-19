@@ -32,7 +32,9 @@ public abstract class MixinGuiInventoryOffhandVia extends GuiContainer {
         GlStateManager.color(1F, 1F, 1F, 1F);
         mc.getTextureManager().bindTexture(inventoryBackground);
         // The crafting output is a complete slot even in packs with a continuous inventory panel.
-        drawTexturedModalRect(guiLeft + ViaOffhandInventory.X - 1, guiTop + ViaOffhandInventory.Y - 1, 143, 35, 18, 18);
+        if (!xyz.daikirai.gui.onyx.render.ContainerGlass.styled(this)) {
+            drawTexturedModalRect(guiLeft + ViaOffhandInventory.X - 1, guiTop + ViaOffhandInventory.Y - 1, 143, 35, 18, 18);
+        }
         if (ViaOffhandState.get(mc.thePlayer) == null) {
             mc.getTextureManager().bindTexture(boop$emptyOffhand);
             GlStateManager.enableBlend();

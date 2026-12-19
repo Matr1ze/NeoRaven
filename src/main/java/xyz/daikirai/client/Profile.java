@@ -126,7 +126,8 @@ public class Profile {
                     }
                     for (Setting s : m.persistedSettings()) {
                         String key = settingKey(m, s);
-                        if (!o.has(key) && m instanceof KillAura2Module && m.getSettings().contains(s)) {
+                        if (!o.has(key) && m instanceof KillAura2Module && m.getSettings().contains(s)
+                                && !((KillAura2Module) m).profileSettingKey(s).startsWith("Tenacity: ")) {
                             key = s.getName();
                         }
                         if (s instanceof xyz.daikirai.lua.LuaTextSetting) {

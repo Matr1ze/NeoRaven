@@ -72,7 +72,14 @@ public final class GuiOpenAnimation {
         Framebuffer previous = target;
         target = panelTarget;
         try {
-            compositeBlurred(mc.displayWidth, mc.displayHeight, visible, ClickGuiBlur.zoom(visible), true);
+            boolean glass = panelType != null && GuiContainer.class.isAssignableFrom(panelType)
+                    && CustomGuiModule.containerGlass();
+            if (glass) {
+                net.minecraft.client.gui.ScaledResolution size = new net.minecraft.client.gui.ScaledResolution(mc);
+                mc.entityRenderer.setupOverlayRendering();
+                ContainerGlass.backdrop(size.getScaledWidth(), size.getScaledHeight(), visible);
+            }
+            compositeBlurred(mc.displayWidth, mc.displayHeight, visible, ClickGuiBlur.zoom(visible), !glass);
         } finally {
             target = previous;
         }
@@ -207,9 +214,14 @@ public final class GuiOpenAnimation {
         }
     }
 
-    /** The background is drawn once before either the scale transform or the offscreen capture. */
+    /** Draw the container backdrop once, outside the animated foreground capture. */
     public static boolean skipsBackground(GuiScreen gui) {
-        return gui == foreground;
+        if (gui == foreground) return true;
+        if (!(gui instanceof GuiContainer) || Minecraft.getMinecraft().theWorld == null) return false;
+        if (gui == Minecraft.getMinecraft().currentScreen && xyz.daikirai.client.Overlay.chestHud()) return true;
+        if (!CustomGuiModule.containerGlass()) return false;
+        ContainerGlass.backdrop(gui.width, gui.height, backgroundAlpha);
+        return true;
     }
 
     public static int backgroundColor(int color) {

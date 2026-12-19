@@ -30,7 +30,7 @@ public final class ProxyScreen extends MenuScreen {
     /** Session summary under the "Use proxy" row, refreshed by {@link #refreshSession()}. */
     private String sessionLine="",balanceLine="";
 
-    public ProxyScreen(GuiScreen parent) { super(parent,470,438); }
+    public ProxyScreen(GuiScreen parent) { super(parent,470,438,MenuMotion.App.PROXY); }
 
     @Override void createFields() {
         ProxyConfig c=AccountManager.instance().proxy(); enabled=c.enabled; auth=c.useForAuth; protocol=c.protocol;

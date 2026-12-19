@@ -1,6 +1,7 @@
 package xyz.daikirai.gui.onyx.menu;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import xyz.daikirai.client.UiLanguage;
@@ -37,9 +38,12 @@ final class AndroidWallpaperPicker {
     private final MenuBackground.Style[] styles = MenuBackground.styles();
     private final Spring[] expansion = new Spring[styles.length];
     private final Anim reveal = new Anim(0);
+    private final Anim lift = new Anim(0);
     private final Spring dark = new Spring(0);
     private boolean open;
     private float scale;
+    private int anchorX = -1;
+    private int anchorY;
     private float left;
     private float top;
     private int pressed = -1;
@@ -84,6 +88,7 @@ final class AndroidWallpaperPicker {
             editing = null;
             open = true;
             reveal.set(1);
+            lift.set(0);
         }
         dark.set(MenuTheme.dark() ? 1 : 0);
         for (int i = 0; i < styles.length; i++) {
@@ -96,6 +101,15 @@ final class AndroidWallpaperPicker {
         layout(width, height);
     }
 
+    void openAt(int x, int y, int width, int height) {
+        if (!open && progress() == 0) lift.set(44);
+        lift.to(0, 320, Ease.EMPHASIZED_DECELERATE);
+        anchorX = x;
+        anchorY = y;
+        choice = null;
+        open(width, height);
+    }
+
     boolean isOpen() {
         return open;
     }
@@ -105,6 +119,7 @@ final class AndroidWallpaperPicker {
     }
 
     private void close() {
+        if (anchorX >= 0) lift.to(-32, 220, Ease.EMPHASIZED_ACCELERATE);
         open = false;
         choice = null;
         pressed = -1;
@@ -113,15 +128,23 @@ final class AndroidWallpaperPicker {
     void reset() {
         close();
         reveal.set(0);
+        lift.set(0);
         MenuBackground.releasePreviews();
     }
 
     void update(float dt) {
         if (!open && progress() == 0) return;
-        reveal.to(open ? 1 : 0, open ? 190 : 130, Ease.EMPHASIZED_DECELERATE);
+        if (anchorX >= 0) {
+            // Both transitions travel upwards. Retarget from the current offset on quick reopens.
+            dt = Math.min(dt, 34);
+            lift.update(dt);
+            reveal.to(open ? 1 : 0, open ? 240 : 220, open ? Ease.STANDARD : Ease.EMPHASIZED_ACCELERATE);
+        } else {
+            reveal.to(open ? 1 : 0, open ? 190 : 130, Ease.EMPHASIZED_DECELERATE);
+        }
         reveal.update(dt);
         if (!open && reveal.isDone()) {
-            reset();
+            if (anchorX < 0) reset();
             return;
         }
         if (!Mouse.isButtonDown(0)) pressed = -1;
@@ -132,7 +155,21 @@ final class AndroidWallpaperPicker {
         }
     }
 
+    private static float anchored(float pointer, float length, float limit) {
+        if (pointer + length > limit - 4 && pointer - length >= 4) return pointer - length;
+        return Material.clamp(pointer, 4, limit - length - 4);
+    }
+
     private void layout(int width, int height) {
+        if (anchorX >= 0) {
+            // Use the same animated origin for drawing, hovering and clicks.
+            float fit = Math.min((width - 8) / WIDTH, (height - 8) / HEIGHT);
+            float size = Math.min(fit, Theme.screenScale(height / 480.0F));
+            left = anchored(anchorX, WIDTH * size, width);
+            top = anchored(anchorY, HEIGHT * size, height) + lift.value() * size;
+            scale = size;
+            return;
+        }
         float fit = Math.min(width * 0.8855F / WIDTH, height * 0.8443F / WIDTH);
         scale = Theme.screenScale(fit) * (0.94F + 0.06F * progress());
         left = (width - WIDTH * scale) / 2;
@@ -145,6 +182,7 @@ final class AndroidWallpaperPicker {
         float x = (mouseX - left) / scale;
         float y = (mouseY - top) / scale;
         Blur.prepare();
+        if (anchorX >= 0) ui.scissorPush(0, 0, width, height);
         ui.push();
         ui.translate(left, top);
         ui.scale(scale, 0, 0);
@@ -176,13 +214,18 @@ final class AndroidWallpaperPicker {
         }
         ui.alphaPop();
         ui.pop();
+        if (anchorX >= 0) ui.scissorPop();
+    }
+
+    private int dockColor() {
+        return anchorX >= 0 ? TabletDesktop.dockColor() : AndroidWallpaper.dock();
     }
 
     private void drawRow(UI ui, int row, float cy, int ink, boolean hover) {
         ui.icon(ICONS[row], 21, cy, 20, ink);
         ui.text(Typeface.BODY, UiLanguage.text(LABELS[row]), 40, cy, ink, UI.ALIGN_LEFT);
         if (row == 0) {
-            ui.rounded(WIDTH - 52, cy - 10, 38, 20, 10, AndroidWallpaper.dock());
+            ui.rounded(WIDTH - 52, cy - 10, 38, 20, 10, dockColor());
             ui.outline(WIDTH - 52, cy - 10, 38, 20, 10, 1, Material.withAlpha(ink, 0.35F));
         } else if (row == 1) {
             Widgets.toggle(ui, Theme.scheme(), WIDTH - 14 - Widgets.SWITCH_WIDTH, cy - Widgets.SWITCH_HEIGHT / 2,
@@ -237,7 +280,7 @@ final class AndroidWallpaperPicker {
         return -1;
     }
 
-    boolean click(AndroidMainMenu parent, int mouseX, int mouseY, int button) {
+    boolean click(GuiScreen parent, int mouseX, int mouseY, int button) {
         float x = (mouseX - left) / scale;
         float y = (mouseY - top) / scale;
         if (button == 1 || x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) {
@@ -266,7 +309,7 @@ final class AndroidWallpaperPicker {
         }
         switch (rowAt(x, y)) {
             case 0:
-                editing = new ColorSetting("Dock colour", AndroidWallpaper.dock());
+                editing = new ColorSetting("Dock colour", dockColor());
                 if (!MenuTheme.dockFollows()) editing.setColor(MenuTheme.dockColor());
                 Minecraft.getMinecraft().displayGuiScreen(new ColorEditor(parent, editing));
                 break;

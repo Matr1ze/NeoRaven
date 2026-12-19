@@ -35,6 +35,7 @@ public final class ViaProtocolScreen extends AndroidListScreen {
             selected = versions.indexOf(pending);
         }
         error = pendingError;
+        filter(false);
         showRow(selected);
     }
 
@@ -67,8 +68,12 @@ public final class ViaProtocolScreen extends AndroidListScreen {
         String caption = error != null ? text(error)
                 : text("Current") + ": " + ViaCompatibility.name(ViaCompatibility.target())
                 + "  \u00b7  " + format("%d versions - pick one, then Apply", versions.size());
-        return ui.truncate(Typeface.CAPTION, caption, DESIGN_WIDTH - PAD * 2.0F);
+        return ui.truncate(Typeface.CAPTION, caption, cardWidth() - 16);
     }
+
+    @Override protected String searchHint() { return "Search versions"; }
+    @Override protected String emptyIcon() { return "\ue640"; }
+    @Override protected String searchText(int index) { return rowName(index); }
 
     @Override
     public int rowCount() {
@@ -112,7 +117,7 @@ public final class ViaProtocolScreen extends AndroidListScreen {
 
     @Override
     protected void buildActions(List<Action> actions) {
-        actions.add(new Action("Apply", FILLED, this::apply, canApply()));
+        actions.add(new Action(Tone.PRIMARY, Icons.CHECK, "Apply", this::apply, canApply()));
     }
 
     @Override

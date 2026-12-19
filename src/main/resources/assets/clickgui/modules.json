@@ -9723,6 +9723,21 @@
         "value": true
       },
       {
+        "t": "mode",
+        "name": "Info: style",
+        "prefix": "",
+        "suffix": "",
+        "value": 0.0,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 1.0,
+        "options": [
+          "Info",
+          "Client"
+        ],
+        "labels": null
+      },
+      {
         "t": "toggle",
         "name": "Info: fps",
         "value": true
@@ -10200,6 +10215,11 @@
       {
         "t": "toggle",
         "name": "Open animation: Centered containers",
+        "value": true
+      },
+      {
+        "t": "toggle",
+        "name": "Container glass",
         "value": true
       },
       {

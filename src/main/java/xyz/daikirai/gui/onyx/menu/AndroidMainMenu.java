@@ -95,7 +95,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
         sheetOpen = false;
         sheet.set(0.0F);
         lastFrame = 0L;
-        shownAt = System.currentTimeMillis();
+        if (shownAt == 0) shownAt = System.currentTimeMillis();
         layout();
     }
 
@@ -160,6 +160,30 @@ public final class AndroidMainMenu extends GuiMainMenu {
         ui.end();
     }
 
+    float dockCenterX(int index) { return (ox + dockX + dockCell * (index + 0.5F)) * scale; }
+    float dockCenterY() { return (oy + dockY + dockHeight / 2) * scale; }
+
+    /** Desktop only, without sheet, tooltip, style switcher or input. */
+    void drawBehind(int w, int h, int x, int y, float opacity, float delta) {
+        width = w;
+        height = h;
+        layout();
+        mx = my = -1;
+        dt = delta;
+        sheet.set(0);
+        ui.begin();
+        M3Page.wallpaper(ui, x, y, w, h);
+        ui.push();
+        ui.scale(scale, 0, 0);
+        ui.translate(ox, oy);
+        ui.alphaPush(opacity);
+        drawClock();
+        drawDock();
+        ui.alphaPop();
+        ui.pop();
+        ui.end();
+    }
+
     /** The tablet clock: real time, centred above the dock, and dimmed while the sheet is open. */
     private void drawClock() {
         float age = System.currentTimeMillis() - shownAt;
@@ -199,7 +223,7 @@ public final class AndroidMainMenu extends GuiMainMenu {
         }
         ui.alphaPop();
 
-        if (hoveredIndex >= 0 && !sheetOpen && !picker.isOpen()) {
+        if (hoveredIndex >= 0 && mx >= 0 && !sheetOpen && !picker.isOpen()) {
             String label = xyz.daikirai.client.UiLanguage.text(DOCK_LABELS[hoveredIndex]);
             float w = Typeface.LABEL.width(label) + 24.0F;
             float h = 24.0F;
@@ -350,7 +374,6 @@ public final class AndroidMainMenu extends GuiMainMenu {
                 mc.displayGuiScreen(new GuiMultiplayer(this));
                 break;
             case 2:
-                MenuScreen.enterFrom(mouseX, mouseY, true);
                 mc.displayGuiScreen(new AccountsScreen(this));
                 break;
             default:
@@ -370,7 +393,6 @@ public final class AndroidMainMenu extends GuiMainMenu {
                 mc.displayGuiScreen(new GuiModList(this));
                 break;
             case 2:
-                MenuScreen.enterFrom(mouseX, mouseY, true);
                 mc.displayGuiScreen(new ProxyScreen(this));
                 break;
             default:

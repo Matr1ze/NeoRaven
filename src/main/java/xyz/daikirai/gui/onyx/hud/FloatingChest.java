@@ -46,6 +46,8 @@ import xyz.daikirai.module.render.WatermarkModule;
 public final class FloatingChest {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final float WIDTH = 240F, STEP = 24F, CELL = 21F;
+    private static FloatingChest queued;
+    private static long waitUntil;
     private static BlockPos pending;
     private static long pendingAt;
     private final FloatBuffer model = BufferUtils.createFloatBuffer(16);
@@ -58,17 +60,21 @@ public final class FloatingChest {
     private long started;
     private float anchorX, anchorY;
 
-    private static LootSession session() {
+    private static boolean eligible() {
         if (!(mc.currentScreen instanceof GuiChest) || !CustomGuiModule.floatingChestEnabled()
                 || mc.theWorld == null || mc.thePlayer == null || mc.gameSettings.hideGUI
                 || mc.gameSettings.showDebugInfo || ChestStealerModule.instance == null
                 || ((GuiChest) mc.currentScreen).inventorySlots != mc.thePlayer.openContainer
-                || WatermarkModule.replacesChestScreen()) return null;
-        return ChestStealerModule.instance.visualSession();
+                || !(mc.thePlayer.openContainer instanceof ContainerChest)
+                || WatermarkModule.replacesChestScreen()) return false;
+        return true;
     }
 
     public static boolean replacesScreen() {
-        return session() != null;
+        if (!eligible()) return false;
+        if (ChestStealerModule.instance.visualSession() != null) return true;
+        return waitUntil != 0 && System.nanoTime() < waitUntil
+                && ChestStealerModule.instance.awaitingVisualContents((ContainerChest) mc.thePlayer.openContainer);
     }
 
     // The client-side GuiChest inventory does not expose a tile position. Remember the actual
@@ -90,6 +96,8 @@ public final class FloatingChest {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void open(GuiOpenEvent event) {
+        queued = null;
+        waitUntil = event.gui instanceof GuiChest ? System.nanoTime() + 350_000_000L : 0L;
         BlockPos pos = pending;
         pending = null;
         shown = null;
@@ -144,31 +152,37 @@ public final class FloatingChest {
         if (key != Keyboard.KEY_ESCAPE && key != mc.gameSettings.keyBindInventory.getKeyCode()) event.setCanceled(true);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void draw(GuiScreenEvent.DrawScreenEvent.Pre event) {
-        if (event.gui != mc.currentScreen || !(event.gui instanceof GuiChest)) return;
-        LootSession current = session();
-        if (current == null) {
-            shown = null;
-            return;
-        }
-        long now = System.nanoTime();
+        if (event.gui != mc.currentScreen || !replacesScreen()) return;
+        event.setCanceled(true);
+        LootSession current = ChestStealerModule.instance.visualSession();
+        if (current == null) return; // Waiting for the first inventory snapshot.
         if (shown != current) {
             shown = current;
-            started = now;
+            started = System.nanoTime();
         }
         ClickGuiModule.sync();
+        // Capture before other overlays draw and before Blur's end-of-frame reset.
         if (Theme.frost() && (HudBlur.texture() <= 0 || RainGlassModule.active() != null)) Blur.prepare();
-        if (ui == null) ui = new UI();
-        ui.begin();
-        ui.push();
+        queued = this;
+    }
+
+    /** Flush only the card requested by this frame's Forge screen pass, after all HUD listeners. */
+    public static void drawAboveHud() {
+        FloatingChest view = queued;
+        queued = null;
+        if (view == null || !eligible() || view.shown != ChestStealerModule.instance.visualSession()) return;
+        mc.entityRenderer.setupOverlayRendering();
+        if (view.ui == null) view.ui = new UI();
+        view.ui.begin();
+        view.ui.push();
         try {
-            card(event.gui, current, (now - started) / 1000000F);
+            view.card(mc.currentScreen, view.shown, (System.nanoTime() - view.started) / 1000000F);
         } finally {
-            ui.pop();
-            ui.end();
+            view.ui.pop();
+            view.ui.end();
         }
-        event.setCanceled(true);
     }
 
     private void card(GuiScreen screen, LootSession loot, float elapsed) {

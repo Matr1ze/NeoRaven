@@ -103,6 +103,13 @@ public class ChestStealerModule extends Module {
         }
     }
 
+    /** Presentation only: the initial empty window has not received its contents yet. */
+    public boolean awaitingVisualContents(ContainerChest container) {
+        return isEnabled() && contentsContainer != container
+                && (lootSession == null || lootSession.container != container)
+                && (!chestIntegrity.isToggled() || !inLobby() && !blockedChest(container));
+    }
+
     /** Includes the first rendered frame, before the first player tick starts the delay. */
     public LootSession visualSession() {
         if (!isEnabled() || mc.thePlayer == null

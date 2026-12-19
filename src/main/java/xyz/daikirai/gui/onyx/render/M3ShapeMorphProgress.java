@@ -41,11 +41,15 @@ public final class M3ShapeMorphProgress implements AutoCloseable {
 
     /** Draw inside UI.begin/end. Size is the path diameter; a transparent margin includes the glow. */
     public void draw(UI ui, float centerX, float centerY, float size, int primary) {
+        draw(ui, centerX, centerY, size, primary, 1);
+    }
+
+    public void draw(UI ui, float centerX, float centerY, float size, int primary, float speed) {
         long now = System.nanoTime();
         if (softBurstFraction >= 0.0F || lastNanos == 0 || now - lastNanos > 500000000L) {
             geometry.reset(); dirty = true;
         }
-        else geometry.advance((now - lastNanos) / 1e9);
+        else geometry.advance((now - lastNanos) / 1e9, speed);
         softBurstFraction = -1.0F;
         lastNanos = now;
         drawTexture(ui, centerX, centerY, size, primary, now);

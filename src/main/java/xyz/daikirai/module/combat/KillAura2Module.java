@@ -63,13 +63,15 @@ public final class KillAura2Module extends Module {
     private static final int CLIENT_LEADER = 1;
     private static final int CLIENT_FLUX = 2;
     private static final int CLIENT_XYLITOL = 3;
+    private static final int CLIENT_TENACITY = 4;
 
-    private final SliderSetting clientSetting = new SliderSetting("Client", "", "", CLIENT_LEADER, 0, CLIENT_XYLITOL, 1,
-            new String[]{"Expo", "Leader", "Flux", "Xylitol"}, null);
+    private final SliderSetting clientSetting = new SliderSetting("Client", "", "", CLIENT_LEADER, 0, CLIENT_TENACITY, 1,
+            new String[]{"Expo", "Leader", "Flux", "Xylitol", "Tenacity"}, null);
     private final List<Setting> expoSettings = new ArrayList<Setting>();
     private final List<Setting> leaderSettings = new ArrayList<Setting>();
     private final KillAura2Flux flux = new KillAura2Flux();
     private final KillAura2Xylitol xylitol = new KillAura2Xylitol();
+    private final KillAura2Tenacity tenacity = new KillAura2Tenacity(this);
     private int activeClient = CLIENT_LEADER;
 
     // Leader-Lite KillAura surface (its own list; the engine below reads whichever client is active).
@@ -167,7 +169,7 @@ public final class KillAura2Module extends Module {
     @Override
     public ArrayList<Setting> persistedSettings() {
         ArrayList<Setting> result = new ArrayList<>(getSettings());
-        for (List<Setting> rows : java.util.Arrays.asList(expoSettings, leaderSettings, flux.settings, xylitol.settings)) {
+        for (List<Setting> rows : java.util.Arrays.asList(expoSettings, leaderSettings, flux.settings, xylitol.settings, tenacity.settings)) {
             for (Setting row : rows) {
                 if (!result.contains(row)) result.add(row);
             }
@@ -182,6 +184,7 @@ public final class KillAura2Module extends Module {
         if (leader && !expo) return "Leader: " + setting.getName();
         if (flux.settings.contains(setting)) return "Flux: " + setting.getName();
         if (xylitol.settings.contains(setting)) return "Xylitol: " + setting.getName();
+        if (tenacity.settings.contains(setting)) return "Tenacity: " + setting.getName();
         return setting.getName();
     }
 
@@ -197,18 +200,22 @@ public final class KillAura2Module extends Module {
         return clientIndex() == CLIENT_XYLITOL;
     }
 
+    public boolean tenacitySelected() {
+        return clientIndex() == CLIENT_TENACITY;
+    }
+
     private void rebuildSettings() {
         List<Setting> extras = new ArrayList<Setting>();
         for (Setting setting : settings) {
             if (setting != clientSetting && !expoSettings.contains(setting)
                     && !leaderSettings.contains(setting) && !flux.settings.contains(setting)
-                    && !xylitol.settings.contains(setting)) {
+                    && !xylitol.settings.contains(setting) && !tenacity.settings.contains(setting)) {
                 extras.add(setting);
             }
         }
         settings.clear();
         settings.add(clientSetting);
-        settings.addAll(fluxSelected() ? flux.settings : xylitolSelected() ? xylitol.settings
+        settings.addAll(tenacitySelected() ? tenacity.settings : fluxSelected() ? flux.settings : xylitolSelected() ? xylitol.settings
                 : leader() ? leaderSettings : expoSettings);
         settings.addAll(extras);
     }
@@ -225,6 +232,12 @@ public final class KillAura2Module extends Module {
         pending = null;
         flux.reset();
         xylitol.reset();
+        if (wanted == CLIENT_TENACITY || previous == CLIENT_TENACITY) {
+            tenacity.reset();
+            RotationManager.killAura2NoMovementFix = false;
+            RotationManager.tenacityMovementYaw = null;
+            target = null;
+        }
         if (wanted == CLIENT_FLUX || previous == CLIENT_FLUX
                 || wanted == CLIENT_XYLITOL || previous == CLIENT_XYLITOL) {
             RotationManager.killAura2NoMovementFix = false;
@@ -413,6 +426,7 @@ public final class KillAura2Module extends Module {
 
     @Override
     public String getInfo() {
+        if (tenacitySelected()) return "Tenacity " + tenacity.modeName();
         if (fluxSelected()) return "Flux " + flux.modeName();
         if (xylitolSelected()) return "Xylitol " + xylitol.modeName();
         if (leader()) {
@@ -430,6 +444,7 @@ public final class KillAura2Module extends Module {
     public void onEnable() {
         flux.reset();
         xylitol.reset();
+        tenacity.onEnable();
         target = null;
         candidates = new ArrayList<EntityLivingBase>();
         switchIndex = 0;
@@ -442,14 +457,25 @@ public final class KillAura2Module extends Module {
     public void onDisable() {
         flux.reset();
         xylitol.reset();
+        tenacity.reset();
         target = null;
         pending = null;
         RotationManager.killAura2NoMovementFix = false;
+        RotationManager.tenacityMovementYaw = null;
     }
 
     @Override
     public void onPreUpdate() {
         syncClient();
+        if (tenacitySelected()) {
+            if (mc.thePlayer == null || mc.theWorld == null) {
+                tenacity.reset();
+                target = null;
+            } else {
+                target = tenacity.tick();
+            }
+            return;
+        }
         if (fluxSelected()) {
             updateFlux();
             return;
@@ -496,6 +522,10 @@ public final class KillAura2Module extends Module {
 
     @Override
     public void onPostPlayerInput() {
+        if (isEnabled() && tenacitySelected()) {
+            tenacity.postInput();
+            return;
+        }
         if (isEnabled() && xylitolSelected()) {
             xylitol.postPlayerInput();
         }
@@ -503,7 +533,7 @@ public final class KillAura2Module extends Module {
 
     @Override
     public boolean isFakeBlocking() {
-        return xylitolSelected() && xylitol.fakeBlocking();
+        return tenacitySelected() && tenacity.isBlocking() || xylitolSelected() && xylitol.fakeBlocking();
     }
 
     private void updateFlux() {
@@ -535,6 +565,24 @@ public final class KillAura2Module extends Module {
             xylitol.reset();
             target = null;
         }
+        if (tenacitySelected()) {
+            tenacity.reset();
+            target = null;
+            RotationManager.tenacityMovementYaw = null;
+        }
+    }
+
+    @Override
+    public boolean onSendPacket(net.minecraft.network.Packet<?> packet) {
+        return !tenacitySelected() || tenacity.onSendPacket(packet);
+    }
+
+    @Override
+    public boolean onReceivePacket(net.minecraft.network.Packet packet, net.minecraft.network.INetHandler handler) {
+        if (tenacitySelected()) {
+            tenacity.onReceivePacket(packet);
+        }
+        return true;
     }
 
     private int moveFixIndex() {
@@ -743,6 +791,9 @@ public final class KillAura2Module extends Module {
         if (!isEnabled() || fluxSelected()) {
             return null;
         }
+        if (tenacitySelected()) {
+            return tenacity.serverRotation();
+        }
         if (xylitolSelected()) {
             return xylitol.pendingRotation();
         }
@@ -798,6 +849,10 @@ public final class KillAura2Module extends Module {
     @SubscribeEvent
     public void onRenderWorld(RenderWorldLastEvent event) {
         if (!isEnabled() || mc.thePlayer == null) {
+            return;
+        }
+        if (tenacitySelected()) {
+            tenacity.render(event.partialTicks);
             return;
         }
         if (xylitolSelected()) {

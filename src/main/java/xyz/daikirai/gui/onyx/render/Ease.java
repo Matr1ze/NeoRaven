@@ -10,6 +10,9 @@ public final class Ease {
 
     /** Linear. */
     public static final Ease LINEAR = new Ease(0.0, 0.0, 1.0, 1.0);
+    /** Dialog opacity. Both curves settle at zero velocity, with a longer tail on entry. */
+    public static final Ease DIALOG_ENTER = new Ease(0.25, 0.0, 0.38, 1.0);
+    public static final Ease DIALOG_EXIT = new Ease(0.30, 0.0, 0.56, 1.0);
     /** Material 3 emphasized decelerate (Onyx's {@code IFACE2}/{@code IFACE6}). */
     public static final Ease EMPHASIZED_DECELERATE = new Ease(0.2, 0.0, 0.0, 1.0);
     /** Decelerate (Onyx's {@code IFACE5}). */

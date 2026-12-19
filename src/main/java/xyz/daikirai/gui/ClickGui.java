@@ -1,5 +1,6 @@
 package xyz.daikirai.gui;
 
+import xyz.daikirai.gui.onyx.menu.TabletDesktop;
 import xyz.daikirai.gui.onyx.render.ClickGuiBlur;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.CommandLineModule;
@@ -92,6 +93,7 @@ public class ClickGui extends GuiScreen implements VisualPreview.Owner {
     @Override
     public void drawScreen(int x, int y, float p) {
         if (ClickGuiBlur.finishClosing(this)) return;
+        TabletDesktop.drawBehind(this, x, y);
         int bg;
         xyz.daikirai.module.HudModule.renderHud();
         int alpha = (int) (this.backgroundAnimation.getValue(0.0f, 0.75f, 2) * 255.0f);

@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.daikirai.gui.onyx.LoadingOverlay;
 import xyz.daikirai.gui.onyx.Text;
+import xyz.daikirai.gui.onyx.WorldTransferScreen;
 
 /**
  * Same loading overlay for the "Downloading terrain" screen that follows a successful login, so the
@@ -29,7 +30,17 @@ public class MixinGuiDownloadTerrain {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
+        // Only initial login shares the animated connection dialog.
+        if (WorldTransferScreen.inTransfer()) return;
         ScaledResolution resolution = new ScaledResolution(mc);
+        if (!mc.isIntegratedServerRunning()) {
+            String status = xyz.daikirai.client.UiLanguage.isChinese()
+                    ? xyz.daikirai.client.UiLanguage.text("Downloading terrain...")
+                    : I18n.format("multiplayer.downloadingTerrain");
+            xyz.daikirai.gui.onyx.menu.ConnectionDialog.render(resolution.getScaledWidth(),
+                    resolution.getScaledHeight(), mouseX, mouseY, status, false);
+            return;
+        }
         ServerData server = mc.getCurrentServerData();
         LoadingOverlay.render(resolution.getScaledWidth(), resolution.getScaledHeight(),
                 I18n.format("multiplayer.downloadingTerrain"),
@@ -39,10 +50,12 @@ public class MixinGuiDownloadTerrain {
     @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiDownloadTerrain;drawBackground(I)V"))
     private void clickgui$ownBackdrop(GuiDownloadTerrain screen, int tint) {
+        if (WorldTransferScreen.inTransfer()) screen.drawBackground(tint);
     }
 
     @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiDownloadTerrain;drawCenteredString(Lnet/minecraft/client/gui/FontRenderer;Ljava/lang/String;III)V"))
     private void clickgui$ownStatus(GuiDownloadTerrain screen, FontRenderer font, String text, int x, int y, int color) {
+        if (WorldTransferScreen.inTransfer()) screen.drawCenteredString(font, text, x, y, color);
     }
 }
