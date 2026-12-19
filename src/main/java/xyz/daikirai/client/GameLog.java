@@ -26,7 +26,8 @@ public final class GameLog {
         @Override
         public void append(LogEvent event) {
             String message = event.getMessage() == null ? "" : event.getMessage().getFormattedMessage();
-            String time = CLOCK.format(Instant.ofEpochMilli(event.getMillis()));
+            // Log4j beta9 and newer launchers expose different LogEvent timestamp methods.
+            String time = CLOCK.format(Instant.now());
             // Bound both the number of lines and the length before they reach the renderer.
             String[] lines = message.split("\\r\\n|[\\r\\n]", 17);
             for (int i = 0; i < Math.min(16, lines.length); i++) {

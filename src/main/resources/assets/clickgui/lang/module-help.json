@@ -93,7 +93,7 @@
   "PlayerESP": ["Highlight other players through walls.", "穿墙标出其他玩家的位置。"],
   "Radar": ["Show nearby entities on a small radar.", "在小雷达上显示附近实体。"],
   "Bridge Assist": ["Sneak near block edges while bridging.", "搭桥到边缘时自动潜行，安全后松开。"],
-  "Better Chat": ["Customize chat animation, background and position.", "调整聊天动画、背景与显示位置。"],
+  "Chat": ["Adjust the chat size, background, message lifetime and player filter.", "调整聊天窗口大小、背景、消息停留时间和玩家消息过滤。"],
   "TargetHUD": ["Display the current target's health and equipment.", "显示当前目标的血量与装备信息。"],
   "Health Hearts": ["Draw a second health row that follows the Material accent, or the vanilla hearts.", "在设定位置绘制第二行生命值爱心，可跟随主题配色或使用原版爱心。"],
   "Block Rate": ["Show the share of the last 20 ticks spent blocking with a sword, based on the server's item-use flag. Open chat to move the HUD.", "根据服务端的物品使用标记，显示最近 20 游戏刻内持剑格挡的占比。打开聊天可拖动 HUD。"],

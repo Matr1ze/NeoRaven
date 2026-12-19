@@ -286,7 +286,7 @@ public final class ModuleManager {
             case "Friendswine": return new xyz.daikirai.module.render.JellyModule(key);
             case "AutoRodNew": return new xyz.daikirai.module.combat.AutoRodNewModule(key);
             case "Bridge Assist": return new xyz.daikirai.module.player.BridgeAssistModule(key);
-            case "Better Chat": return new xyz.daikirai.module.render.BetterChatModule(key);
+            case "Chat": return new xyz.daikirai.module.render.ChatModule(key);
             case "JumpCircles": return new xyz.daikirai.module.render.JumpCirclesModule(key);
             case "BlockOverlay": return new xyz.daikirai.module.render.BlockOverlayModule(key);
             case "Fireball Predict": return new xyz.daikirai.module.render.FireballPredictModule(key);

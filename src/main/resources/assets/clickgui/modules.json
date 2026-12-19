@@ -6561,52 +6561,72 @@
   },
   {
     "cls": "R0",
-    "name": "Better Chat",
+    "name": "Chat",
     "category": "render",
-    "enabled": false,
-    "noToggle": false,
+    "enabled": true,
+    "noToggle": true,
     "hidden": false,
     "key": 0,
     "lite": false,
     "failed": null,
     "settings": [
       {
-        "t": "desc",
-        "name": "Better Chat 1.8.9: chat lines fade and slide in, backdrop can be cleared, chat can be moved."
+        "t": "slider",
+        "name": "Open Height",
+        "prefix": "",
+        "suffix": " px",
+        "value": 130,
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Width",
+        "prefix": "",
+        "suffix": " px",
+        "value": 320,
+        "min": 40,
+        "max": 320,
+        "step": 1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Max Closed Height",
+        "prefix": "",
+        "suffix": " px",
+        "value": 130,
+        "min": 0,
+        "max": 500,
+        "step": 1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Message disappearance speed",
+        "prefix": "",
+        "suffix": " ms",
+        "value": 5000,
+        "min": 0,
+        "max": 5000,
+        "step": 1,
+        "options": null,
+        "labels": null
       },
       {
         "t": "toggle",
-        "name": "Smooth",
+        "name": "Background",
         "value": true
       },
       {
         "t": "toggle",
-        "name": "Clear",
+        "name": "Hide Player Source Messages",
         "value": false
-      },
-      {
-        "t": "slider",
-        "name": "X offset",
-        "prefix": "",
-        "suffix": " px",
-        "value": 0,
-        "min": -100,
-        "max": 100,
-        "step": 1,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Y offset",
-        "prefix": "",
-        "suffix": " px",
-        "value": 0,
-        "min": -100,
-        "max": 100,
-        "step": 1,
-        "options": null,
-        "labels": null
       }
     ]
   },

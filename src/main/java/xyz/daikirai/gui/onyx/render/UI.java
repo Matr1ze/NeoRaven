@@ -808,6 +808,15 @@ public final class UI {
     /** Paints within vanilla's current transform without resetting chat or HUD render state. */
     public static boolean drawSoftHudBackdrop(float x, float y, float w, float h, float radius, int tint) {
         if (HudBlur.texture() <= 0 || w <= 0 || h <= 0) return false;
+        return vanillaBackdrop(x, y, w, h, radius, tint, false);
+    }
+
+    /** Chat keeps its rounded, translucent panels even when the optional HUD blur is off. */
+    public static void drawChatBackdrop(float x, float y, float w, float h, float radius, int tint) {
+        if (w > 0 && h > 0) vanillaBackdrop(x, y, w, h, radius, tint, true);
+    }
+
+    private static boolean vanillaBackdrop(float x, float y, float w, float h, float radius, int tint, boolean chat) {
         if (vanillaHud == null) vanillaHud = new UI();
         vanillaHud.pixel = 1.0F / new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
         int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -822,7 +831,13 @@ public final class UI {
             GL11.glDisable(GL11.GL_ALPHA_TEST);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDepthMask(false);
-            return vanillaHud.softHudBackdrop(x, y, w, h, radius, tint);
+            if (chat) {
+                int glow = (tint >>> 24) / 3 << 24 | (Theme.accent() & 0xFFFFFF);
+                vanillaHud.softShadow(x, y, w, h, radius, 5, glow);
+            }
+            if (vanillaHud.softHudBackdrop(x, y, w, h, radius, tint)) return true;
+            if (chat) vanillaHud.rounded(x, y, w, h, radius, tint);
+            return chat;
         } finally {
             if (texturing) GlStateManager.enableTexture2D();
             else GlStateManager.disableTexture2D();
