@@ -40,8 +40,6 @@
     "MixinFMLHandshakeReset",
     "MixinItemRenderer",
     "MixinItemRendererBlockAnimation",
-    "MixinModelPlayerWeapon",
-    "ModelBoxWeaponAccessor",
     "MixinItemBlock",
     "MixinItemSlab",
     "MixinLayerHeldItem",

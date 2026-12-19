@@ -147,7 +147,6 @@
   "HandOutline": ["Outline your first-person hand and held item.", "为第一人称手部与手持物描边。"],
   "Model Modifier": ["Choose a baby model, riding pose and hidden armor separately for yourself and other players.", "分别为自己和其他玩家设置幼年模型、骑乘姿势和隐藏盔甲。"],
   "Rain Glass": ["Add mist, refracting raindrops and wet trails to frosted HUD panels.", "在磨砂 HUD 面板内呈现雾气、水滴折射及滑落水痕。"],
-  "WeaponModel": ["Replace held swords and axes with an animated 3D weapon from the Block Delta asset pack.", "用 Block Delta 资源中的动画 3D 武器替换手持剑或斧。"],
   "ArrayList": ["List currently enabled modules on screen.", "在屏幕上列出已开启的功能。"],
   "Zoom": ["Magnify the view while using the assigned key.", "使用绑定按键放大观察视野。"],
   "Skybox": ["Change the sky's visual appearance.", "自定义天空的显示效果。"],

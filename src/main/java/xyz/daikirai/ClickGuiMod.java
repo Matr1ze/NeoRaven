@@ -14,7 +14,6 @@ import xyz.daikirai.module.Module;
 import xyz.daikirai.client.RenderDispatcher;
 import xyz.daikirai.module.HudModule;
 import xyz.daikirai.module.ModuleManager;
-import xyz.daikirai.render.weaponmodel.BlockDeltaPaths;
 import xyz.daikirai.util.Zoom;
 import xyz.daikirai.util.RotationManager;
 import xyz.daikirai.via.ViaCompatibility;
@@ -30,10 +29,7 @@ import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-import org.apache.logging.log4j.LogManager;
 
-import java.io.IOException;
-import java.nio.file.Files;
 
 @Mod(modid = "clickgui", name = "NeoRaven", version = "1.0.0", clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public class ClickGuiMod {
@@ -52,11 +48,6 @@ public class ClickGuiMod {
         // The chosen UI face has to be known before the first screen rasterises a glyph.
         xyz.daikirai.client.FontPreference.load();
         xyz.daikirai.client.UiLanguage.load();
-        try {
-            Files.createDirectories(BlockDeltaPaths.modelDirectory());
-        } catch (IOException | SecurityException error) {
-            LogManager.getLogger("WeaponModel").warn("Could not create model directory at startup", error);
-        }
         ModuleManager.init();
         xyz.daikirai.script.ScriptReflection.init();
         xyz.daikirai.script.ScriptEvents.bind(xyz.daikirai.script.ScriptDelegated.class);

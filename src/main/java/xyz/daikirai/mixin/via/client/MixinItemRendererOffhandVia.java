@@ -7,9 +7,6 @@ import xyz.daikirai.via.modern.ViaOffhandBridge;
 import xyz.daikirai.via.modern.ViaOffhandState;
 import xyz.daikirai.via.modern.ViaSpyglass;
 import xyz.daikirai.gui.BlockAnimationChatEditor;
-import xyz.daikirai.module.render.HandOutlineModule;
-import xyz.daikirai.module.render.WeaponModelModule;
-import xyz.daikirai.render.HandOutlineRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -72,15 +69,6 @@ public abstract class MixinItemRendererOffhandVia {
             callback.cancel();
             return;
         }
-        if (boop$renderWeaponModel(partialTicks)) {
-            boop$renderOffhand(partialTicks, callback);
-            HandOutlineModule outline = HandOutlineModule.instance;
-            if (outline != null && outline.isEnabled() && !HandOutlineRenderer.capturing()) {
-                outline.render((ItemRenderer) (Object) this, partialTicks);
-            }
-            callback.cancel();
-            return;
-        }
         if (!ViaOffhandBridge.active() || mc == null || mc.thePlayer == null
                 || !(ViaModernItemUsePhysics.isShield(itemToRender) || ViaModernWeaponRenderer.handles(itemToRender)
                 || !ViaModernWeaponRenderer.shouldRenderHand(mc.thePlayer, false))) return;
@@ -109,25 +97,6 @@ public abstract class MixinItemRendererOffhandVia {
         }
         boop$renderOffhand(partialTicks, callback);
         callback.cancel();
-    }
-
-    @Unique
-    private boolean boop$renderWeaponModel(float partialTicks) {
-        WeaponModelModule module = WeaponModelModule.instance;
-        EntityPlayerSP player = mc.thePlayer;
-        if (module == null || !module.canRenderFirstPerson(player)
-                || ViaOffhandBridge.active() && !ViaModernWeaponRenderer.shouldRenderHand(player, false)) return false;
-        boop$shieldViewRotation(player.prevRotationPitch + (player.rotationPitch - player.prevRotationPitch) * partialTicks,
-                player.prevRotationYaw + (player.rotationYaw - player.prevRotationYaw) * partialTicks);
-        boop$shieldLight(player);
-        boop$shieldPlayerRotation(player, partialTicks);
-        GlStateManager.enableRescaleNormal();
-        try {
-            return module.renderFirstPerson(player, partialTicks);
-        } finally {
-            GlStateManager.disableRescaleNormal();
-            RenderHelper.disableStandardItemLighting();
-        }
     }
 
     @Inject(method = "updateEquippedItem", at = @At("HEAD"), require = 1, expect = 1, allow = 1)
