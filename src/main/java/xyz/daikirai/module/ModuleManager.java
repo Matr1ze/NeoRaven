@@ -316,7 +316,6 @@ public final class ModuleManager {
             case "Trails": return new xyz.daikirai.module.render.TrailsModule(key);
             case "Wings": return new xyz.daikirai.module.render.WingsModule(key);
             case "HandOutline": return new xyz.daikirai.module.render.HandOutlineModule(key);
-            case "WeaponModel": return new xyz.daikirai.module.render.WeaponModelModule(key);
             default: return null;
         }
     }
