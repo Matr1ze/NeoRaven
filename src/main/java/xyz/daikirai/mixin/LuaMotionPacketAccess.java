@@ -6,10 +6,21 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(C03PacketPlayer.class)
 public interface LuaMotionPacketAccess {
-    @Accessor("x") void lua$x(double value);
-    @Accessor("y") void lua$y(double value);
-    @Accessor("z") void lua$z(double value);
-    @Accessor("yaw") void lua$yaw(float value);
-    @Accessor("pitch") void lua$pitch(float value);
-    @Accessor("onGround") void lua$ground(boolean value);
+   @Accessor("x")
+   void lua$x(double var1);
+
+   @Accessor("y")
+   void lua$y(double var1);
+
+   @Accessor("z")
+   void lua$z(double var1);
+
+   @Accessor("yaw")
+   void lua$yaw(float var1);
+
+   @Accessor("pitch")
+   void lua$pitch(float var1);
+
+   @Accessor("onGround")
+   void lua$ground(boolean var1);
 }

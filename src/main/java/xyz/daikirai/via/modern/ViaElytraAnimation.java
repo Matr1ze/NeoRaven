@@ -1,53 +1,84 @@
 package xyz.daikirai.via.modern;
 
-/** Tick-based wing and body pose from the official 26.3 client; rendering never changes motion. */
 public final class ViaElytraAnimation {
-    private float x, y, z, oldX, oldY, oldZ;
-    private double motionX, motionZ, oldMotionX, oldMotionZ;
-    private int flyingTicks;
+   private float x;
+   private float y;
+   private float z;
+   private float oldX;
+   private float oldY;
+   private float oldZ;
+   private double motionX;
+   private double motionZ;
+   private double oldMotionX;
+   private double oldMotionZ;
+   private int flyingTicks;
 
-    public void tick(boolean flying, boolean crouching, double vx, double vy, double vz) {
-        oldX=x; oldY=y; oldZ=z;
-        oldMotionX=motionX; oldMotionZ=motionZ;
-        motionX=vx; motionZ=vz;
-        flyingTicks=flying ? flyingTicks+1 : 0;
-        float targetX=.2617994F, targetZ=-.2617994F, targetY=0F;
-        if (flying) {
-            float factor=1F;
-            if (vy<0D) {
-                double length=Math.sqrt(vx*vx+vy*vy+vz*vz);
-                double normalizedY=length<1.0E-5D ? 0D : vy/length;
-                factor=1F-(float)Math.pow(-normalizedY,1.5D);
-            }
-            targetX=lerp(factor,.2617994F,.34906584F);
-            targetZ=lerp(factor,-.2617994F,-1.5707964F);
-        } else if (crouching) {
-            targetX=.6981317F; targetZ=-.7853982F; targetY=.08726646F;
-        }
-        x+=(targetX-x)*.3F;
-        y+=(targetY-y)*.3F;
-        z+=(targetZ-z)*.3F;
-    }
+   public void tick(boolean flying, boolean crouching, double vx, double vy, double vz) {
+      this.oldX = this.x;
+      this.oldY = this.y;
+      this.oldZ = this.z;
+      this.oldMotionX = this.motionX;
+      this.oldMotionZ = this.motionZ;
+      this.motionX = vx;
+      this.motionZ = vz;
+      this.flyingTicks = flying ? this.flyingTicks + 1 : 0;
+      float targetX = (float) (Math.PI / 12);
+      float targetZ = (float) (-Math.PI / 12);
+      float targetY = 0.0F;
+      if (flying) {
+         float factor = 1.0F;
+         if (vy < 0.0) {
+            double length = Math.sqrt(vx * vx + vy * vy + vz * vz);
+            double normalizedY = length < 1.0E-5 ? 0.0 : vy / length;
+            factor = 1.0F - (float)Math.pow(-normalizedY, 1.5);
+         }
 
-    public float wingX(float partial) { return lerp(partial,oldX,x); }
-    public float wingY(float partial) { return lerp(partial,oldY,y); }
-    public float wingZ(float partial) { return lerp(partial,oldZ,z); }
+         targetX = lerp(factor, (float) (Math.PI / 12), (float) (Math.PI / 9));
+         targetZ = lerp(factor, (float) (-Math.PI / 12), (float) (-Math.PI / 2));
+      } else if (crouching) {
+         targetX = (float) (Math.PI * 2.0 / 9.0);
+         targetZ = (float) (-Math.PI / 4);
+         targetY = 0.08726646F;
+      }
 
-    public float bodyPitch(float pitch,float partial) {
-        float time=(float)flyingTicks+partial;
-        return Math.min(1F,time*time/100F)*(-90F-pitch);
-    }
+      this.x = this.x + (targetX - this.x) * 0.3F;
+      this.y = this.y + (targetY - this.y) * 0.3F;
+      this.z = this.z + (targetZ - this.z) * 0.3F;
+   }
 
-    /** AvatarRenderer aligns the body with interpolated velocity when turning during a glide. */
-    public float bodyYaw(ViaElytraPhysics.Vector look,float partial) {
-        double vx=oldMotionX+(motionX-oldMotionX)*(double)partial;
-        double vz=oldMotionZ+(motionZ-oldMotionZ)*(double)partial;
-        double movement=vx*vx+vz*vz, direction=look.x*look.x+look.z*look.z;
-        if (movement<=(double)1.0E-5F || direction<=(double)1.0E-5F) return 0F;
-        double movementLength=Math.sqrt(movement), directionLength=Math.sqrt(direction);
-        double dot=(vx/movementLength)*(look.x/directionLength)+(vz/movementLength)*(look.z/directionLength);
-        return (float)(Math.signum(vx*look.z-vz*look.x)*Math.acos(Math.min(1D,Math.abs(dot))));
-    }
+   public float wingX(float partial) {
+      return lerp(partial, this.oldX, this.x);
+   }
 
-    public static float lerp(float fraction,float start,float end) { return start+fraction*(end-start); }
+   public float wingY(float partial) {
+      return lerp(partial, this.oldY, this.y);
+   }
+
+   public float wingZ(float partial) {
+      return lerp(partial, this.oldZ, this.z);
+   }
+
+   public float bodyPitch(float pitch, float partial) {
+      float time = this.flyingTicks + partial;
+      return Math.min(1.0F, time * time / 100.0F) * (-90.0F - pitch);
+   }
+
+   public float bodyYaw(ViaElytraPhysics.Vector look, float partial) {
+      double vx = this.oldMotionX + (this.motionX - this.oldMotionX) * partial;
+      double vz = this.oldMotionZ + (this.motionZ - this.oldMotionZ) * partial;
+      double movement = vx * vx + vz * vz;
+      double direction = look.x * look.x + look.z * look.z;
+      if (!(movement <= 1.0E-5F) && !(direction <= 1.0E-5F)) {
+         double movementLength = Math.sqrt(movement);
+         double directionLength = Math.sqrt(direction);
+         double dot = vx / movementLength * (look.x / directionLength) + vz / movementLength * (look.z / directionLength);
+         return (float)(Math.signum(vx * look.z - vz * look.x) * Math.acos(Math.min(1.0, Math.abs(dot))));
+      } else {
+         return 0.0F;
+      }
+   }
+
+   public static float lerp(float fraction, float start, float end) {
+      return start + fraction * (end - start);
+   }
 }

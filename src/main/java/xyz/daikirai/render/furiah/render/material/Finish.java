@@ -13,7 +13,7 @@ public enum Finish implements Displayable {
    private final String displayName;
    private final String description;
 
-   private Finish(String displayName, String description) {
+   Finish(String displayName, String description) {
       this.displayName = displayName;
       this.description = description;
    }

@@ -48,15 +48,17 @@ public final class PathRecorder {
 
          this.hasLast = false;
          return false;
-      } else if (!this.hasLast) {
-         this.hasLast = true;
-         this.lastX = x;
-         this.lastY = y;
-         this.lastZ = z;
-         this.lastSampleTime = t;
-         this.add(x, y, z, t, spd, bodyYaw, state);
-         return true;
       } else {
+         if (!this.hasLast) {
+            this.hasLast = true;
+            this.lastX = x;
+            this.lastY = y;
+            this.lastZ = z;
+            this.lastSampleTime = t;
+            this.add(x, y, z, t, spd, bodyYaw, state);
+            return true;
+         }
+
          double dx = x - this.lastX;
          double dy = y - this.lastY;
          double dz = z - this.lastZ;
@@ -65,15 +67,15 @@ public final class PathRecorder {
          boolean due = moved > 0.002 && t - this.lastSampleTime >= 0.05;
          if (!far && !due) {
             return false;
-         } else {
-            this.traveled += moved;
-            this.lastX = x;
-            this.lastY = y;
-            this.lastZ = z;
-            this.lastSampleTime = t;
-            this.add(x, y, z, t, spd, bodyYaw, state);
-            return true;
          }
+
+         this.traveled += moved;
+         this.lastX = x;
+         this.lastY = y;
+         this.lastZ = z;
+         this.lastSampleTime = t;
+         this.add(x, y, z, t, spd, bodyYaw, state);
+         return true;
       }
    }
 
@@ -123,13 +125,16 @@ public final class PathRecorder {
    }
 
    public void expire(double now, double maxAge, double maxLength, double headTravel) {
-      for (double headDist = this.traveled + headTravel; this.count > 0; this.count--) {
+      double headDist = this.traveled + headTravel;
+
+      while (this.count > 0) {
          int i = this.first;
          if (!(now - this.time[this.first] > maxAge) && !(headDist - this.dist[i] > maxLength)) {
             break;
          }
 
          this.first = (this.first + 1) % this.capacity;
+         this.count--;
       }
    }
 
@@ -196,11 +201,11 @@ public final class PathRecorder {
    public double sinceLast(double x, double y, double z) {
       if (!this.attached()) {
          return 0.0;
-      } else {
-         double dx = x - this.lastX;
-         double dy = y - this.lastY;
-         double dz = z - this.lastZ;
-         return Math.sqrt(dx * dx + dy * dy + dz * dz);
       }
+
+      double dx = x - this.lastX;
+      double dy = y - this.lastY;
+      double dz = z - this.lastZ;
+      return Math.sqrt(dx * dx + dy * dy + dz * dz);
    }
 }

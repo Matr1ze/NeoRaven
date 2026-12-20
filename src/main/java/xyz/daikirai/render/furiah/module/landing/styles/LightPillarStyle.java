@@ -12,8 +12,8 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class LightPillarStyle extends LandingStyleBase {
    private static final int POINTS = 14;

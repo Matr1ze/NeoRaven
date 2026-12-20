@@ -1,18 +1,17 @@
 package xyz.daikirai.render.furiah.module.trails.styles;
 
-import xyz.daikirai.render.furiah.fx.kit.Glitch;
-
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.core.GameClock;
+import xyz.daikirai.render.furiah.fx.kit.Glitch;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
 import xyz.daikirai.render.furiah.fx.trail.TrailStrip;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
@@ -133,7 +132,7 @@ public final class RibbonStyle extends TrailStyleBase {
       return !(t <= 0.0) && !(t >= 1.0) ? -0.5F + (length + 1.0F) * Easing.inOutSine((float)t) : Float.NaN;
    }
 
-   public static enum Orientation implements Displayable {
+   public enum Orientation implements Displayable {
       FACING("Facing camera", "Always turned to the camera: it never looks paper-thin"),
       FLAT("Flat", "Lies level, like a scarf in the wind"),
       UPRIGHT("Upright", "A standing band");
@@ -141,7 +140,7 @@ public final class RibbonStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Orientation(String name, String description) {
+      Orientation(String name, String description) {
          this.name = name;
          this.description = description;
       }

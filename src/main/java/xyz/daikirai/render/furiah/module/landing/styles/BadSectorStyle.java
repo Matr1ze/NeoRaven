@@ -2,14 +2,22 @@ package xyz.daikirai.render.furiah.module.landing.styles;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.resources.model.IBakedModel;
+import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.world.World;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Terrain;
 import xyz.daikirai.render.furiah.fx.kit.Glitch;
 import xyz.daikirai.render.furiah.fx.look.NearCamera;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
-import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.module.landing.LandingFx;
 import xyz.daikirai.render.furiah.module.landing.LandingStyle;
 import xyz.daikirai.render.furiah.module.landing.LandingStyleBase;
@@ -21,20 +29,11 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
+import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
 import xyz.daikirai.render.furiah.setting.TextSetting;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureMap;
-import net.minecraft.client.resources.model.IBakedModel;
-import net.minecraft.util.BlockPos;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.world.World;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class BadSectorStyle extends LandingStyleBase {
    private static final float GLITCH = 0.5F;
@@ -61,7 +60,7 @@ public final class BadSectorStyle extends LandingStyleBase {
    public final BooleanSetting tiles;
    public final BooleanSetting streaks;
    public final BooleanSetting glyphs;
-   public final ModeSetting<GlyphSet> glyphSet;
+   public final ModeSetting<BadSectorStyle.GlyphSet> glyphSet;
    public final TextSetting text;
    private final Glitch.Plane plane = new Glitch.Plane();
    private final StringBuilder hexText = new StringBuilder(6);
@@ -72,12 +71,7 @@ public final class BadSectorStyle extends LandingStyleBase {
    private final float[] edgeV = new float[4];
 
    public BadSectorStyle() {
-      super(
-         LandingStyle.BAD_SECTOR,
-         0.9F,
-         1.0F,
-         new ThemeTint()
-      );
+      super(LandingStyle.BAD_SECTOR, 0.9F, 1.0F, new ThemeTint());
       this.channelB = ThemeTint.detail(-16718337);
       this.glyphColor = ThemeTint.detail(-657931);
       this.radius = this.setting(
@@ -95,7 +89,7 @@ public final class BadSectorStyle extends LandingStyleBase {
       this.streaks = this.setting(new BooleanSetting("badsector.streaks", "Streaks", "Pixel-sort streaks smear outward over the ground.", true));
       this.glyphs = this.setting(new BooleanSetting("badsector.glyphsOn", "Glyphs", "Error glyphs flicker on the ground.", true));
       this.glyphSet = this.setting(
-         new ModeSetting<>("badsector.glyphSet", "Glyph Set", "What the glyphs say.", GlyphSet.class, GlyphSet.ERRORS)
+         new ModeSetting<>("badsector.glyphSet", "Glyph Set", "What the glyphs say.", BadSectorStyle.GlyphSet.class, BadSectorStyle.GlyphSet.ERRORS)
             .style(ModeSetting.Style.CHIPS)
             .visibleWhen(new BooleanSupplier() {
                @Override
@@ -108,7 +102,7 @@ public final class BadSectorStyle extends LandingStyleBase {
          new TextSetting("badsector.text", "Custom Text", "The glyphs' text with Custom text.", "BAD SECTOR", 12).visibleWhen(new BooleanSupplier() {
             @Override
             public boolean getAsBoolean() {
-               return BadSectorStyle.this.glyphs.get() && BadSectorStyle.this.glyphSet.get() == GlyphSet.CUSTOM;
+               return BadSectorStyle.this.glyphs.get() && BadSectorStyle.this.glyphSet.get() == BadSectorStyle.GlyphSet.CUSTOM;
             }
          })
       );
@@ -125,9 +119,9 @@ public final class BadSectorStyle extends LandingStyleBase {
       s.jump = fx.land.jump;
       float in = this.intensity.getFloat() / 100.0F;
       s.r = this.radius.getFloat() * Math.max(0.6F, Math.min(1.6F, fx.size)) * (s.jump ? 0.45 : 1.0);
-      WorldClient world = fx.preview ? null : Minecraft.getMinecraft().theWorld;
+      WorldClient world = fx.preview ? null : Minecraft.func_71410_x().field_71441_e;
       scan(fx, s, world);
-      int n = s.texture = world == null ? Textures.STONE : BodyProxy.texture(TextureMap.locationBlocksTexture);
+      int n = s.texture = world == null ? Textures.STONE : BodyProxy.texture(TextureMap.field_110575_b);
       if (s.faces == 0) {
          fx.data = s;
       } else {
@@ -199,10 +193,10 @@ public final class BadSectorStyle extends LandingStyleBase {
                      if (!Double.isNaN(h)
                         && (
                            world == null
-                              || !world.getBlockState(new BlockPos(cx + dx, (int)Math.floor(h + 0.001), cz + dz))
-                                 .getBlock()
-                                 .getMaterial()
-                                 .isLiquid()
+                              || !world.func_180495_p(new BlockPos(cx + dx, (int)Math.floor(h + 0.001), cz + dz))
+                                 .func_177230_c()
+                                 .func_149688_o()
+                                 .func_76224_d()
                         )) {
                         s.grid[(dx + span) * side + dz + span] = (float)h;
                         if (s.faces < 260) {
@@ -243,17 +237,17 @@ public final class BadSectorStyle extends LandingStyleBase {
       if (world != null) {
          try {
             BlockPos pos = new BlockPos(s.bx[face], (int)Math.floor(s.by[face] - 0.001), s.bz[face]);
-            IBlockState state = world.getBlockState(pos);
-            Minecraft mc = Minecraft.getMinecraft();
-            IBakedModel model = mc.getBlockRendererDispatcher().getModelFromBlockState(state, world, pos);
+            IBlockState state = world.func_180495_p(pos);
+            Minecraft mc = Minecraft.func_71410_x();
+            IBakedModel model = mc.func_175602_ab().func_175022_a(state, world, pos);
             BakedQuad top = null;
             if (model != null) {
-               List quads = model.getFaceQuads(EnumFacing.UP);
+               List quads = model.func_177551_a(EnumFacing.UP);
                if (quads != null && !quads.isEmpty()) {
                   top = (BakedQuad)quads.get(0);
-               } else if (model.getGeneralQuads() != null) {
-                  for (BakedQuad bq : model.getGeneralQuads()) {
-                     if (bq.getFace() == EnumFacing.UP) {
+               } else if (model.func_177550_a() != null) {
+                  for (BakedQuad bq : model.func_177550_a()) {
+                     if (bq.func_178210_d() == EnumFacing.UP) {
                         top = bq;
                         break;
                      }
@@ -261,17 +255,17 @@ public final class BadSectorStyle extends LandingStyleBase {
                }
             }
 
-            if (top != null && corners(top.getVertexData(), uv, at)) {
-               return top.hasTintIndex() ? 0xFF000000 | state.getBlock().colorMultiplier(world, pos, top.getTintIndex()) : -1;
+            if (top != null && corners(top.func_178209_a(), uv, at)) {
+               return top.func_178212_b() ? 0xFF000000 | state.func_177230_c().func_180662_a(world, pos, top.func_178211_c()) : -1;
             }
 
-            if (sprite(mc.getBlockRendererDispatcher().getBlockModelShapes().getTexture(state), uv, at)) {
+            if (sprite(mc.func_175602_ab().func_175023_a().func_178122_a(state), uv, at)) {
                return -1;
             }
          } catch (RuntimeException var13) {
          }
 
-         if (sprite(Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite("minecraft:blocks/stone"), uv, at)) {
+         if (sprite(Minecraft.func_71410_x().func_147117_R().func_110572_b("minecraft:blocks/stone"), uv, at)) {
             return -1;
          }
       }
@@ -290,17 +284,17 @@ public final class BadSectorStyle extends LandingStyleBase {
    private static boolean sprite(TextureAtlasSprite sprite, float[] uv, int at) {
       if (sprite == null) {
          return false;
-      } else {
-         uv[at] = sprite.getMinU();
-         uv[at + 1] = sprite.getMinV();
-         uv[at + 2] = sprite.getMaxU();
-         uv[at + 3] = sprite.getMinV();
-         uv[at + 4] = sprite.getMinU();
-         uv[at + 5] = sprite.getMaxV();
-         uv[at + 6] = sprite.getMaxU();
-         uv[at + 7] = sprite.getMaxV();
-         return true;
       }
+
+      uv[at] = sprite.func_94209_e();
+      uv[at + 1] = sprite.func_94206_g();
+      uv[at + 2] = sprite.func_94212_f();
+      uv[at + 3] = sprite.func_94206_g();
+      uv[at + 4] = sprite.func_94209_e();
+      uv[at + 5] = sprite.func_94210_h();
+      uv[at + 6] = sprite.func_94212_f();
+      uv[at + 7] = sprite.func_94210_h();
+      return true;
    }
 
    private static boolean corners(int[] data, float[] uv, int at) {
@@ -850,7 +844,7 @@ public final class BadSectorStyle extends LandingStyleBase {
    }
 
    private CharSequence glyphText(int pick) {
-      switch ((GlyphSet)this.glyphSet.get()) {
+      switch ((BadSectorStyle.GlyphSet)this.glyphSet.get()) {
          case HEX:
             this.hexText.setLength(0);
             this.hexText.append('0').append('x').append("0123456789ABCDEF".charAt(pick % 16)).append("0123456789ABCDEF".charAt(pick / 16 % 16));
@@ -923,6 +917,31 @@ public final class BadSectorStyle extends LandingStyleBase {
       }
    }
 
+   public enum GlyphSet implements Displayable {
+      ERRORS("Errors", "ERR, NULL, 404..."),
+      HEX("Hex", "0x and a byte"),
+      BLOCKS("Blocks", "Shade blocks"),
+      CUSTOM("Custom text", "Your own text, up to 12 characters");
+
+      private final String displayName;
+      private final String description;
+
+      GlyphSet(String displayName, String description) {
+         this.displayName = displayName;
+         this.description = description;
+      }
+
+      @Override
+      public String displayName() {
+         return this.displayName;
+      }
+
+      @Override
+      public String description() {
+         return this.description;
+      }
+   }
+
    private static final class State {
       boolean jump;
       double r;
@@ -955,30 +974,6 @@ public final class BadSectorStyle extends LandingStyleBase {
       final int[] gPick = new int[8];
 
       private State() {
-      }
-   }
-   public enum GlyphSet implements Displayable {
-      ERRORS("Errors", "ERR, NULL, 404..."),
-      HEX("Hex", "0x and a byte"),
-      BLOCKS("Blocks", "Shade blocks"),
-      CUSTOM("Custom text", "Your own text, up to 12 characters");
-
-      private final String displayName;
-      private final String description;
-
-      private GlyphSet(String displayName, String description) {
-         this.displayName = displayName;
-         this.description = description;
-      }
-
-      @Override
-      public String displayName() {
-         return this.displayName;
-      }
-
-      @Override
-      public String description() {
-         return this.description;
       }
    }
 }

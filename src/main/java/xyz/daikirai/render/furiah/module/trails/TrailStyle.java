@@ -144,11 +144,11 @@ public enum TrailStyle implements Displayable {
    private final boolean isNew;
    private final String[] keywords;
 
-   private TrailStyle(String displayName, String description, boolean path, Function<FuriahTrails, TrailStyleBase> factory) {
+   TrailStyle(String displayName, String description, boolean path, Function<FuriahTrails, TrailStyleBase> factory) {
       this(displayName, description, path, false, factory);
    }
 
-   private TrailStyle(String displayName, String description, boolean path, boolean isNew, Function<FuriahTrails, TrailStyleBase> factory, String... keywords) {
+   TrailStyle(String displayName, String description, boolean path, boolean isNew, Function<FuriahTrails, TrailStyleBase> factory, String... keywords) {
       this.displayName = displayName;
       this.description = description;
       this.path = path;

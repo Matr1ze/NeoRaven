@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx.menu;
 
+import java.nio.Buffer;
+import java.nio.IntBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
@@ -7,117 +9,114 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 import xyz.daikirai.gui.onyx.LoadingOverlay;
 import xyz.daikirai.gui.onyx.render.UI;
 
-import java.nio.IntBuffer;
-
-/** A live connecting screen or a copy of the last frame shown before returning. */
 final class ServerCardFrame {
-    private static final int FRAMEBUFFER_BINDING = 0x8CA6;
-    private static final IntBuffer VIEWPORT = BufferUtils.createIntBuffer(16);
+   private static final int FRAMEBUFFER_BINDING = 36006;
+   private static final IntBuffer VIEWPORT = BufferUtils.createIntBuffer(16);
+   private Framebuffer loading;
+   private int snapshot;
+   private int sourceWidth;
+   private int sourceHeight;
 
-    private Framebuffer loading;
-    private int snapshot;
-    private int sourceWidth;
-    private int sourceHeight;
+   void renderConnection(Minecraft mc, int width, int height, String title, String address) {
+      if (OpenGlHelper.func_148822_b()) {
+         int previous = GL11.glGetInteger(36006);
+         ((Buffer)VIEWPORT).clear();
+         GL11.glGetInteger(2978, VIEWPORT);
 
-    void renderConnection(Minecraft mc, int width, int height, String title, String address) {
-        if (!OpenGlHelper.isFramebufferEnabled()) {
-            return;
-        }
-        int previous = GL11.glGetInteger(FRAMEBUFFER_BINDING);
-        VIEWPORT.clear();
-        GL11.glGetInteger(GL11.GL_VIEWPORT, VIEWPORT);
-        try {
-            if (loading == null) {
-                loading = new Framebuffer(mc.displayWidth, mc.displayHeight, false);
-            } else if (loading.framebufferWidth != mc.displayWidth || loading.framebufferHeight != mc.displayHeight) {
-                loading.createBindFramebuffer(mc.displayWidth, mc.displayHeight);
+         try {
+            if (this.loading == null) {
+               this.loading = new Framebuffer(mc.field_71443_c, mc.field_71440_d, false);
+            } else if (this.loading.field_147621_c != mc.field_71443_c || this.loading.field_147618_d != mc.field_71440_d) {
+               this.loading.func_147613_a(mc.field_71443_c, mc.field_71440_d);
             }
-            loading.bindFramebuffer(true);
-            sourceWidth = width;
-            sourceHeight = height;
+
+            this.loading.func_147610_a(true);
+            this.sourceWidth = width;
+            this.sourceHeight = height;
             LoadingOverlay.renderConnecting(width, height, title, address, -1, -1);
-        } finally {
-            OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previous);
-            GlStateManager.viewport(VIEWPORT.get(0), VIEWPORT.get(1), VIEWPORT.get(2), VIEWPORT.get(3));
-        }
-    }
+         } finally {
+            OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, previous);
+            GlStateManager.func_179083_b(VIEWPORT.get(0), VIEWPORT.get(1), VIEWPORT.get(2), VIEWPORT.get(3));
+         }
+      }
+   }
 
-    void capturePrevious(Minecraft mc) {
-        if (!mc.isCallingFromMinecraftThread() || mc.displayWidth <= 0 || mc.displayHeight <= 0) {
-            return;
-        }
-        ScaledResolution resolution = new ScaledResolution(mc);
-        sourceWidth = resolution.getScaledWidth();
-        sourceHeight = resolution.getScaledHeight();
-        boolean useFramebuffer = OpenGlHelper.isFramebufferEnabled();
-        int previousFramebuffer = useFramebuffer ? GL11.glGetInteger(FRAMEBUFFER_BINDING) : 0;
-        int previousUnit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        if (useFramebuffer) {
-            mc.getFramebuffer().bindFramebuffer(false);
-        }
-        int previousReadBuffer = GL11.glGetInteger(GL11.GL_READ_BUFFER);
-        try {
-            GL11.glReadBuffer(useFramebuffer ? OpenGlHelper.GL_COLOR_ATTACHMENT0 : GL11.GL_FRONT);
-            snapshot = GL11.glGenTextures();
-            GlStateManager.bindTexture(snapshot);
-            // A presented frame is opaque even where the game's framebuffer stored another alpha.
-            GL11.glCopyTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGB8, 0, 0,
-                    mc.displayWidth, mc.displayHeight, 0);
-            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) == 0) {
-                GlStateManager.deleteTexture(snapshot);
-                snapshot = 0;
+   void capturePrevious(Minecraft mc) {
+      if (mc.func_152345_ab() && mc.field_71443_c > 0 && mc.field_71440_d > 0) {
+         ScaledResolution resolution = new ScaledResolution(mc);
+         this.sourceWidth = resolution.func_78326_a();
+         this.sourceHeight = resolution.func_78328_b();
+         boolean useFramebuffer = OpenGlHelper.func_148822_b();
+         int previousFramebuffer = useFramebuffer ? GL11.glGetInteger(36006) : 0;
+         int previousUnit = GL11.glGetInteger(34016);
+         GlStateManager.func_179138_g(OpenGlHelper.field_77478_a);
+         int previousTexture = GL11.glGetInteger(32873);
+         if (useFramebuffer) {
+            mc.func_147110_a().func_147610_a(false);
+         }
+
+         int previousReadBuffer = GL11.glGetInteger(3074);
+
+         try {
+            GL11.glReadBuffer(useFramebuffer ? OpenGlHelper.field_153200_g : 1028);
+            this.snapshot = GL11.glGenTextures();
+            GlStateManager.func_179144_i(this.snapshot);
+            GL11.glCopyTexImage2D(3553, 0, 32849, 0, 0, mc.field_71443_c, mc.field_71440_d, 0);
+            if (GL11.glGetTexLevelParameteri(3553, 0, 4096) == 0) {
+               GlStateManager.func_179150_h(this.snapshot);
+               this.snapshot = 0;
             }
-        } finally {
-            GlStateManager.bindTexture(previousTexture);
-            GlStateManager.setActiveTexture(previousUnit);
+         } finally {
+            GlStateManager.func_179144_i(previousTexture);
+            GlStateManager.func_179138_g(previousUnit);
             GL11.glReadBuffer(previousReadBuffer);
             if (useFramebuffer) {
-                OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previousFramebuffer);
+               OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, previousFramebuffer);
             }
-        }
-    }
+         }
+      }
+   }
 
-    boolean draw(UI ui, float x, float y, float width, float height, float radius) {
-        int texture = snapshot;
-        if (texture == 0 && loading != null && OpenGlHelper.isFramebufferEnabled()) {
-            texture = loading.framebufferTexture;
-        }
-        if (texture <= 0) {
-            return false;
-        }
-        float scale = Math.min(width / sourceWidth, height / sourceHeight);
-        // Preserve the page's aspect ratio and extend its outermost pixels to the card edges.
-        float side = Math.max(0.0F, (width / (sourceWidth * scale) - 1.0F) / 2.0F);
-        float vertical = Math.max(0.0F, (height / (sourceHeight * scale) - 1.0F) / 2.0F);
-        ui.imageRounded(texture, x, y, width, height, radius,
-                -side, 1.0F + vertical, 1.0F + side, -vertical, 0xFFFFFFFF);
-        return true;
-    }
+   boolean draw(UI ui, float x, float y, float width, float height, float radius) {
+      int texture = this.snapshot;
+      if (texture == 0 && this.loading != null && OpenGlHelper.func_148822_b()) {
+         texture = this.loading.field_147617_g;
+      }
 
-    void release() {
-        if (loading != null) {
-            if (OpenGlHelper.isFramebufferEnabled()) {
-                int previous = GL11.glGetInteger(FRAMEBUFFER_BINDING);
-                int released = loading.framebufferObject;
-                loading.deleteFramebuffer();
-                if (previous != released) {
-                    OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previous);
-                }
-            } else {
-                GlStateManager.deleteTexture(loading.framebufferTexture);
-                OpenGlHelper.glDeleteFramebuffers(loading.framebufferObject);
+      if (texture <= 0) {
+         return false;
+      }
+
+      float scale = Math.min(width / this.sourceWidth, height / this.sourceHeight);
+      float side = Math.max(0.0F, (width / (this.sourceWidth * scale) - 1.0F) / 2.0F);
+      float vertical = Math.max(0.0F, (height / (this.sourceHeight * scale) - 1.0F) / 2.0F);
+      ui.imageRounded(texture, x, y, width, height, radius, -side, 1.0F + vertical, 1.0F + side, -vertical, -1);
+      return true;
+   }
+
+   void release() {
+      if (this.loading != null) {
+         if (OpenGlHelper.func_148822_b()) {
+            int previous = GL11.glGetInteger(36006);
+            int released = this.loading.field_147616_f;
+            this.loading.func_147608_a();
+            if (previous != released) {
+               OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, previous);
             }
-            loading = null;
-        }
-        if (snapshot != 0) {
-            GlStateManager.deleteTexture(snapshot);
-            snapshot = 0;
-        }
-    }
+         } else {
+            GlStateManager.func_179150_h(this.loading.field_147617_g);
+            OpenGlHelper.func_153174_h(this.loading.field_147616_f);
+         }
+
+         this.loading = null;
+      }
+
+      if (this.snapshot != 0) {
+         GlStateManager.func_179150_h(this.snapshot);
+         this.snapshot = 0;
+      }
+   }
 }

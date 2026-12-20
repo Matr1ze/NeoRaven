@@ -6,10 +6,10 @@ import xyz.daikirai.render.furiah.module.landing.LandingFx;
 import xyz.daikirai.render.furiah.module.landing.LandingStyle;
 import xyz.daikirai.render.furiah.module.landing.LandingStyleBase;
 import xyz.daikirai.render.furiah.render.Textures;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class FeatherFallStyle extends LandingStyleBase {
    public final ModeSetting<FeatherFallStyle.Piece> piece;
@@ -17,12 +17,7 @@ public final class FeatherFallStyle extends LandingStyleBase {
    private final Rng rng = new Rng();
 
    public FeatherFallStyle() {
-      super(
-         LandingStyle.FEATHER_FALL,
-         1.8F,
-         2.0F,
-         new ThemeTint()
-      );
+      super(LandingStyle.FEATHER_FALL, 1.8F, 2.0F, new ThemeTint());
       this.piece = this.setting(
          new ModeSetting<>("feathers.piece", "Pieces", "What flutters down.", FeatherFallStyle.Piece.class, FeatherFallStyle.Piece.FEATHERS)
       );
@@ -84,7 +79,7 @@ public final class FeatherFallStyle extends LandingStyleBase {
    public void render(LandingFx fx, FxFrame f) {
    }
 
-   public static enum Piece implements Displayable {
+   public enum Piece implements Displayable {
       FEATHERS("Feathers", "Soft feathers"),
       PETALS("Petals", "Blossom petals"),
       LEAVES("Leaves", "Leaves"),
@@ -93,7 +88,7 @@ public final class FeatherFallStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private Piece(String displayName, String description) {
+      Piece(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

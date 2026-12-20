@@ -16,11 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureUtil;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 public final class CardArt {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    public static final int W = 1024;
    public static final int H = 1536;
    public static final int CELL = 512;
@@ -95,36 +97,38 @@ public final class CardArt {
    private static int get(int slot) {
       if (TEXTURES[slot] != 0) {
          return TEXTURES[slot];
-      } else if (!REQUESTED[slot]) {
+      }
+
+      if (!REQUESTED[slot]) {
          request(slot);
          return 0;
-      } else {
-         long now = System.nanoTime();
-         if (now - frameMark > 4000000L) {
-            frameMark = now;
-            uploadedThisFrame = false;
-         }
+      }
 
-         if (uploadedThisFrame) {
-            return 0;
+      long now = System.nanoTime();
+      if (now - frameMark > 4000000L) {
+         frameMark = now;
+         uploadedThisFrame = false;
+      }
+
+      if (uploadedThisFrame) {
+         return 0;
+      }
+
+      int[][][] var4 = PAINTED;
+      synchronized (PAINTED) {
+         int[][] levels = PAINTED[slot];
+         PAINTED[slot] = (int[][])null;
+         if (levels != null) {
+            TEXTURES[slot] = upload(levels, slot == 6 ? 1536 : 1024, slot == 6 ? 1024 : 1536);
+            uploadedThisFrame = true;
+            return TEXTURES[slot];
          } else {
-            int[][][] var4 = PAINTED;
-            synchronized (PAINTED) {
-               int[][] levels = PAINTED[slot];
-               PAINTED[slot] = (int[][])null;
-               if (levels != null) {
-                  TEXTURES[slot] = upload(levels, slot == 6 ? 1536 : 1024, slot == 6 ? 1024 : 1536);
-                  uploadedThisFrame = true;
-                  return TEXTURES[slot];
-               } else {
-                  return 0;
-               }
-            }
+            return 0;
          }
       }
    }
 
-   private static void request(final int slot) {
+   private static void request(int slot) {
       REQUESTED[slot] = true;
       PAINTER.execute(new Runnable() {
          @Override
@@ -143,14 +147,13 @@ public final class CardArt {
                }
 
                int[][] levels = CardArt.mipmaps(px, w, h);
-               int[][][] nArray = CardArt.PAINTED;
-               synchronized (nArray) {
+               synchronized (CardArt.PAINTED) {
                   CardArt.PAINTED[slot] = levels;
                }
 
-               LOG.debug("Card art {} painted in {} ms", new Object[]{slot, (System.nanoTime() - start) / 1000000L});
+               CardArt.LOG.debug("Card art {} painted in {} ms", new Object[]{slot, (System.nanoTime() - start) / 1000000L});
             } catch (RuntimeException var11) {
-               LOG.warn("Painting the card art failed; the cards show without it", var11);
+               CardArt.LOG.warn("Painting the card art failed; the cards show without it", var11);
             }
          }
       });
@@ -701,8 +704,8 @@ public final class CardArt {
    }
 
    private static int upload(int[][] levels, int w, int h) {
-      int id = TextureUtil.glGenTextures();
-      GlStateManager.bindTexture(id);
+      int id = TextureUtil.func_110996_a();
+      GlStateManager.func_179144_i(id);
       GL11.glTexParameteri(3553, 33085, levels.length - 1);
       GL11.glTexParameteri(3553, 10241, 9987);
       GL11.glTexParameteri(3553, 10240, 9729);

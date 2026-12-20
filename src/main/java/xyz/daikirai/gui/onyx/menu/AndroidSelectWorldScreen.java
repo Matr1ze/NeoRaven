@@ -1,165 +1,166 @@
 package xyz.daikirai.gui.onyx.menu;
 
-import static xyz.daikirai.client.UiLanguage.text;
-import static xyz.daikirai.client.UiLanguage.format;
-import xyz.daikirai.client.UiLanguage;
-import net.minecraft.client.gui.GuiCreateWorld;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.world.WorldSettings;
-import net.minecraft.world.storage.SaveFormatComparator;
-import xyz.daikirai.gui.onyx.material.Material;
-import xyz.daikirai.gui.onyx.render.Typeface;
-import xyz.daikirai.gui.onyx.render.UI;
-
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.GuiCreateWorld;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.storage.SaveFormatComparator;
+import xyz.daikirai.client.UiLanguage;
+import xyz.daikirai.gui.onyx.material.Material;
+import xyz.daikirai.gui.onyx.render.Typeface;
 
-/** Android-style singleplayer screen: the saved worlds as a Material list of cards. */
 public final class AndroidSelectWorldScreen extends AndroidListScreen {
+   private final List<SaveFormatComparator> worlds = new ArrayList<>();
+   private String loadError;
 
-    private final List<SaveFormatComparator> worlds = new ArrayList<SaveFormatComparator>();
-    private String loadError;
+   public AndroidSelectWorldScreen(GuiScreen parent) {
+      super(parent);
+   }
 
-    public AndroidSelectWorldScreen(GuiScreen parent) {
-        super(parent);
-    }
+   @Override
+   protected void onShown() {
+      this.reload();
+   }
 
-    @Override
-    protected void onShown() {
-        reload();
-    }
+   private void reload() {
+      this.worlds.clear();
 
-    private void reload() {
-        worlds.clear();
-        try {
-            worlds.addAll(mc.getSaveLoader().getSaveList());
-            loadError = null;
-        } catch (Exception error) {
-            loadError = error.getMessage() == null ? "Could not read the world list" : error.getMessage();
-        }
-        selected = -1;
-        scrollTarget = 0.0F;
-    }
+      try {
+         this.worlds.addAll(this.field_146297_k.func_71359_d().func_75799_b());
+         this.loadError = null;
+      } catch (Exception error) {
+         this.loadError = error.getMessage() == null ? "Could not read the world list" : error.getMessage();
+      }
 
-    @Override
-    protected String title() {
-        return "Singleplayer";
-    }
+      this.selected = -1;
+      this.scrollTarget = 0.0F;
+   }
 
-    @Override
-    protected String caption() {
-        if (loadError != null) {
-            return text(loadError);
-        }
-        return format(worlds.size() == 1 ? "%d world" : "%d worlds", worlds.size());
-    }
+   @Override
+   protected String title() {
+      return "Singleplayer";
+   }
 
-    @Override
-    protected int rowCount() {
-        return worlds.size();
-    }
+   @Override
+   protected String caption() {
+      return this.loadError != null
+         ? UiLanguage.text(this.loadError)
+         : UiLanguage.format(this.worlds.size() == 1 ? "%d world" : "%d worlds", this.worlds.size());
+   }
 
-    @Override
-    protected String emptyText() {
-        return "No worlds yet - create one to start";
-    }
+   @Override
+   protected int rowCount() {
+      return this.worlds.size();
+   }
 
-    @Override
-    protected float rowHeight() {
-        return 68.0F;
-    }
+   @Override
+   protected String emptyText() {
+      return "No worlds yet - create one to start";
+   }
 
-    @Override
-    protected void drawRow(int index, float x, float y, float width, float height) {
-        SaveFormatComparator world = worlds.get(index);
-        boolean active = index == selected;
-        float cy = y + height / 2.0F;
-        ui.circle(x + 24.0F, cy, 19.0F,
-                active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.14F)
-                        : AndroidWallpaper.surfaceHigh());
-        ui.icon("\ue80b", x + 24.0F, cy, 19.0F,
-                active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.onSurfaceVariant());
-        ui.text(Typeface.BODY_MEDIUM, world.getDisplayName(), x + 56.0F, y + 24.0F,
-                active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink(), UI.ALIGN_LEFT);
-        ui.text(Typeface.CAPTION, meta(world), x + 56.0F, y + 42.0F,
-                active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.7F)
-                        : AndroidWallpaper.faintInk(), UI.ALIGN_LEFT);
-        ui.icon("\ue5cc", x + width - 6.0F, cy, 16.0F,
-                active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.6F)
-                        : AndroidWallpaper.outlineVariant());
-    }
+   @Override
+   protected float rowHeight() {
+      return 68.0F;
+   }
 
-    private String meta(SaveFormatComparator world) {
-        StringBuilder text = new StringBuilder(world.getFileName());
-        DateFormat format = DateFormat.getDateInstance(DateFormat.MEDIUM, UiLanguage.isChinese() ? Locale.SIMPLIFIED_CHINESE : Locale.US);
-        text.append("  \u00b7  ").append(format.format(new Date(world.getLastTimePlayed())));
-        String mode = world.getEnumGameType().getName();
-        if (!mode.isEmpty()) {
-            text.append("  \u00b7  ").append(text(Character.toUpperCase(mode.charAt(0)) + mode.substring(1)));
-        }
-        if (world.isHardcoreModeEnabled()) {
-            text.append("  \u00b7  ").append(text("Hardcore"));
-        }
-        if (world.getCheatsEnabled()) {
-            text.append("  \u00b7  ").append(text("Cheats"));
-        }
-        return ui.truncate(Typeface.CAPTION, text.toString(), cardWidth() - 130.0F);
-    }
+   @Override
+   protected void drawRow(int index, float x, float y, float width, float height) {
+      SaveFormatComparator world = this.worlds.get(index);
+      boolean active = index == this.selected;
+      float cy = y + height / 2.0F;
+      this.ui.circle(x + 24.0F, cy, 19.0F, active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.14F) : AndroidWallpaper.surfaceHigh());
+      this.ui.icon("\ue80b", x + 24.0F, cy, 19.0F, active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.onSurfaceVariant());
+      this.ui
+         .text(Typeface.BODY_MEDIUM, world.func_75788_b(), x + 56.0F, y + 24.0F, active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink(), 0);
+      this.ui
+         .text(
+            Typeface.CAPTION,
+            this.meta(world),
+            x + 56.0F,
+            y + 42.0F,
+            active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.7F) : AndroidWallpaper.faintInk(),
+            0
+         );
+      this.ui
+         .icon(
+            "\ue5cc", x + width - 6.0F, cy, 16.0F, active ? Material.withAlpha(AndroidWallpaper.onPrimaryContainer(), 0.6F) : AndroidWallpaper.outlineVariant()
+         );
+   }
 
-    @Override
-    protected void activate(int index) {
-        play(index);
-    }
+   private String meta(SaveFormatComparator world) {
+      StringBuilder text = new StringBuilder(world.func_75786_a());
+      DateFormat format = DateFormat.getDateInstance(2, UiLanguage.isChinese() ? Locale.SIMPLIFIED_CHINESE : Locale.US);
+      text.append("  ·  ").append(format.format(new Date(world.func_75784_e())));
+      String mode = world.func_75790_f().func_77149_b();
+      if (!mode.isEmpty()) {
+         text.append("  ·  ").append(UiLanguage.text(Character.toUpperCase(mode.charAt(0)) + mode.substring(1)));
+      }
 
-    private void play(int index) {
-        if (index < 0 || index >= worlds.size() || busy) {
-            return;
-        }
-        SaveFormatComparator world = worlds.get(index);
-        busy = true;
-        mc.displayGuiScreen(null);
-        mc.setIngameFocus();
-        mc.launchIntegratedServer(world.getFileName(), world.getDisplayName(), (WorldSettings) null);
-    }
+      if (world.func_75789_g()) {
+         text.append("  ·  ").append(UiLanguage.text("Hardcore"));
+      }
 
-    @Override
-    protected void buildActions(List<Action> actions) {
-        actions.add(new Action("Create New World", FILLED, () -> mc.displayGuiScreen(new GuiCreateWorld(this))));
-        actions.add(new Action("Re-Create", TEXT, this::recreate, selected >= 0));
-        actions.add(new Action("Delete", DANGER, this::askDelete, selected >= 0));
-        actions.add(new Action("Play", TONAL, () -> play(selected), selected >= 0));
-    }
+      if (world.func_75783_h()) {
+         text.append("  ·  ").append(UiLanguage.text("Cheats"));
+      }
 
-    private void recreate() {
-        if (selected < 0 || selected >= worlds.size()) {
-            return;
-        }
-        SaveFormatComparator world = worlds.get(selected);
-        GuiCreateWorld screen = new GuiCreateWorld(this);
-        if (mc.getSaveLoader().getWorldInfo(world.getFileName()) != null) {
-            screen.recreateFromExistingWorld(mc.getSaveLoader().getWorldInfo(world.getFileName()));
-        }
-        mc.displayGuiScreen(screen);
-    }
+      return this.ui.truncate(Typeface.CAPTION, text.toString(), this.cardWidth() - 130.0F);
+   }
 
-    private void askDelete() {
-        if (selected < 0 || selected >= worlds.size()) {
-            return;
-        }
-        final SaveFormatComparator world = worlds.get(selected);
-        confirm("Delete world?", format("\"%s\" and its folder will be deleted permanently.", world.getDisplayName()),
-                "Delete", () -> delete(world));
-    }
+   @Override
+   protected void activate(int index) {
+      this.play(index);
+   }
 
-    private void delete(SaveFormatComparator world) {
-        mc.getSaveLoader().deleteWorldDirectory(world.getFileName());
-        int keep = selected;
-        reload();
-        if (keep < worlds.size()) {
-            selected = Math.max(0, keep);
-        }
-    }
+   private void play(int index) {
+      if (index >= 0 && index < this.worlds.size() && !this.busy) {
+         SaveFormatComparator world = this.worlds.get(index);
+         this.busy = true;
+         this.field_146297_k.func_147108_a(null);
+         this.field_146297_k.func_71381_h();
+         this.field_146297_k.func_71371_a(world.func_75786_a(), world.func_75788_b(), (WorldSettings)null);
+      }
+   }
+
+   @Override
+   protected void buildActions(List<AndroidListScreen.Action> actions) {
+      actions.add(new AndroidListScreen.Action("Create New World", 0, () -> this.field_146297_k.func_147108_a(new GuiCreateWorld(this))));
+      actions.add(new AndroidListScreen.Action("Re-Create", 2, this::recreate, this.selected >= 0));
+      actions.add(new AndroidListScreen.Action("Delete", 3, this::askDelete, this.selected >= 0));
+      actions.add(new AndroidListScreen.Action("Play", 1, () -> this.play(this.selected), this.selected >= 0));
+   }
+
+   private void recreate() {
+      if (this.selected >= 0 && this.selected < this.worlds.size()) {
+         SaveFormatComparator world = this.worlds.get(this.selected);
+         GuiCreateWorld screen = new GuiCreateWorld(this);
+         if (this.field_146297_k.func_71359_d().func_75803_c(world.func_75786_a()) != null) {
+            screen.func_146318_a(this.field_146297_k.func_71359_d().func_75803_c(world.func_75786_a()));
+         }
+
+         this.field_146297_k.func_147108_a(screen);
+      }
+   }
+
+   private void askDelete() {
+      if (this.selected >= 0 && this.selected < this.worlds.size()) {
+         SaveFormatComparator world = this.worlds.get(this.selected);
+         this.confirm(
+            "Delete world?", UiLanguage.format("\"%s\" and its folder will be deleted permanently.", world.func_75788_b()), "Delete", () -> this.delete(world)
+         );
+      }
+   }
+
+   private void delete(SaveFormatComparator world) {
+      this.field_146297_k.func_71359_d().func_75802_e(world.func_75786_a());
+      int keep = this.selected;
+      this.reload();
+      if (keep < this.worlds.size()) {
+         this.selected = Math.max(0, keep);
+      }
+   }
 }

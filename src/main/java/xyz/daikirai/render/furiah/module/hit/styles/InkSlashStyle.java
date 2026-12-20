@@ -19,10 +19,10 @@ import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class InkSlashStyle extends HitStyleBase {
    private static final int POINTS = 40;
@@ -51,9 +51,7 @@ public final class InkSlashStyle extends HitStyleBase {
    private final ArrayDeque<InkSlashStyle.State> pool = new ArrayDeque<>();
 
    public InkSlashStyle() {
-      super(
-         HitStyle.INK_SLASH, 0.45F, ThemeTint.detail(-15461356)
-      );
+      super(HitStyle.INK_SLASH, 0.45F, ThemeTint.detail(-15461356));
       this.sealColor = ThemeTint.detail(-3660241);
       this.stroke = this.setting(
          new ModeSetting<>("inkslash.stroke", "Stroke", "The stroke's shape.", InkSlashStyle.Shape.class, InkSlashStyle.Shape.STRAIGHT)
@@ -446,7 +444,7 @@ public final class InkSlashStyle extends HitStyleBase {
       return (h >>> 8 & 16777215) / 1.6777216E7F;
    }
 
-   public static enum Shape implements Displayable {
+   public enum Shape implements Displayable {
       STRAIGHT("Straight", "One straight cut"),
       CURVED("Curved", "A sweeping arc"),
       HOOKED("Hooked", "A cut that hooks back at its end");
@@ -454,7 +452,7 @@ public final class InkSlashStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private Shape(String displayName, String description) {
+      Shape(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

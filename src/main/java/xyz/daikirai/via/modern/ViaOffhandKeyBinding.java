@@ -3,39 +3,45 @@ package xyz.daikirai.via.modern;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.IOException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
-import org.lwjgl.input.Keyboard;
 
-/** A normal remappable Minecraft key binding, with F as its initial value. */
 public final class ViaOffhandKeyBinding {
-    private static KeyBinding swap;
-    private ViaOffhandKeyBinding() { }
-    public static void tick() {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.gameSettings == null) return;
-        if (swap == null) {
-            swap = new KeyBinding("key.boop.swapOffhand", Keyboard.KEY_F, "key.categories.inventory");
+   private static KeyBinding swap;
+
+   private ViaOffhandKeyBinding() {
+   }
+
+   public static void tick() {
+      Minecraft mc = Minecraft.func_71410_x();
+      if (mc.field_71474_y != null) {
+         if (swap == null) {
+            swap = new KeyBinding("key.boop.swapOffhand", 33, "key.categories.inventory");
             ClientRegistry.registerKeyBinding(swap);
-            // GameSettings may already have loaded before this lazy client bootstrap.
-            // Read only our own saved binding, without reloading unrelated game settings.
-            File options = new File(mc.mcDataDir,"options.txt");
+            File options = new File(mc.field_71412_D, "options.txt");
             if (options.isFile()) {
-                try (BufferedReader reader = new BufferedReader(new FileReader(options))) {
-                    String line;
-                    while ((line=reader.readLine())!=null) {
-                        if (line.startsWith("key_key.boop.swapOffhand:")) {
-                            swap.setKeyCode(Integer.parseInt(line.substring(line.indexOf(':')+1)));
-                            KeyBinding.resetKeyBindingArrayAndHash();
-                            break;
-                        }
-                    }
-                } catch (java.io.IOException | NumberFormatException failure) { ViaClient.LOGGER.warn("Could not read offhand key binding",failure); }
+               String line;
+               try (BufferedReader reader = new BufferedReader(new FileReader(options))) {
+                  while ((line = reader.readLine()) != null) {
+                     if (line.startsWith("key_key.boop.swapOffhand:")) {
+                        swap.func_151462_b(Integer.parseInt(line.substring(line.indexOf(58) + 1)));
+                        KeyBinding.func_74508_b();
+                        break;
+                     }
+                  }
+               } catch (IOException | NumberFormatException failure) {
+                  ViaClient.LOGGER.warn("Could not read offhand key binding", failure);
+               }
             }
-        }
-        while (swap.isPressed()) {
-            if (mc.currentScreen == null && mc.thePlayer != null && mc.theWorld != null) ViaOffhandBridge.swap(mc.thePlayer);
-        }
-    }
+         }
+
+         while (swap.func_151468_f()) {
+            if (mc.field_71462_r == null && mc.field_71439_g != null && mc.field_71441_e != null) {
+               ViaOffhandBridge.swap(mc.field_71439_g);
+            }
+         }
+      }
+   }
 }

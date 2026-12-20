@@ -2,17 +2,16 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.kit.Clockwork;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
@@ -22,11 +21,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class CogsStyle extends TrailStyleBase {
    private static final int MAX_CLUSTERS = 96;
@@ -53,7 +51,7 @@ public final class CogsStyle extends TrailStyleBase {
       this.material = this.materialSetting(Material.BRASS, "What the gears are made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting(Finish.METALLIC, this.material);
       this.glowColor = this.signatureColor("glowColor", "Glow", "The glints on the teeth.", -6237, -15254);
-      this.doesNotApply(new Setting[]{this.size, this.glow});
+      this.doesNotApply(this.size, this.glow);
       this.gearSize = this.setting(new SliderSetting("cogs.gearSize", "Gear Size", "How big the gears are.", 50.0, 150.0, 100.0, 5.0).unit("%"));
       this.clusters = this.setting(new BooleanSetting("cogs.clusters", "Clusters", "Two or three gears meshing together (off: single gears).", true));
       this.motion = this.setting(
@@ -210,9 +208,9 @@ public final class CogsStyle extends TrailStyleBase {
          az = var62 / l;
       }
 
-      double ez;
       double ey;
       double ex;
+      double ez;
       if (Math.abs(ay) < 0.9) {
          ex = -az;
          ey = 0.0;
@@ -343,11 +341,11 @@ public final class CogsStyle extends TrailStyleBase {
       int add() {
          if (this.n < 96) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 96;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 96;
+         return i;
       }
 
       @Override
@@ -428,14 +426,14 @@ public final class CogsStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Motion implements Displayable {
+   public enum Motion implements Displayable {
       CLOCKWORK("Clockwork", "Ticking round a tooth at a time"),
       SMOOTH("Smooth", "Turning evenly");
 
       private final String displayName;
       private final String description;
 
-      private Motion(String displayName, String description) {
+      Motion(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

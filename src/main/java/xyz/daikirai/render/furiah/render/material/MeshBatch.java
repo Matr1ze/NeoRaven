@@ -1,16 +1,17 @@
 package xyz.daikirai.render.furiah.render.material;
 
 import java.util.Arrays;
-import xyz.daikirai.render.furiah.core.GameClock;
-import xyz.daikirai.render.furiah.render.Camera;
-import xyz.daikirai.render.furiah.render.RenderState;
-import xyz.daikirai.render.furiah.render.Textures;
-import xyz.daikirai.render.furiah.render.Vfx;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexFormat;
+import xyz.daikirai.render.furiah.core.GameClock;
+import xyz.daikirai.render.furiah.render.Camera;
+import xyz.daikirai.render.furiah.render.RenderState;
+import xyz.daikirai.render.furiah.render.Textures;
+import xyz.daikirai.render.furiah.render.Vfx;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class MeshBatch {
    public static final int MAX_STAGED = 24576;
@@ -186,18 +187,18 @@ public final class MeshBatch {
       }
 
       hashUsedCount = 0;
-      GlStateManager.bindTexture(Textures.WHITE);
+      GlStateManager.func_179144_i(Textures.WHITE);
       Vfx.resetTextureBinding();
-      GlStateManager.enableCull();
-      GlStateManager.cullFace(1028);
+      GlStateManager.func_179089_o();
+      GlStateManager.func_179107_e(1028);
 
       try {
-         submit(7, DefaultVertexFormats.POSITION_TEX_COLOR, packHull(QUADS, quads), 6);
-         submit(4, DefaultVertexFormats.POSITION_TEX_COLOR, packHull(TRIS, tris), 6);
+         submit(7, DefaultVertexFormats.field_181709_i, packHull(QUADS, quads), 6);
+         submit(4, DefaultVertexFormats.field_181709_i, packHull(TRIS, tris), 6);
       } finally {
-         GlStateManager.cullFace(1029);
+         GlStateManager.func_179107_e(1029);
          if (!cull) {
-            GlStateManager.disableCull();
+            GlStateManager.func_179129_p();
          }
       }
    }
@@ -241,7 +242,7 @@ public final class MeshBatch {
       NX[i] = (float)nx;
       NY[i] = (float)ny;
       NZ[i] = (float)nz;
-      C[i] = xyz.daikirai.render.furiah.setting.ThemeTint.recolor(color);
+      C[i] = ThemeTint.recolor(color);
       G[i] = glint;
    }
 
@@ -327,10 +328,10 @@ public final class MeshBatch {
          boolean glass = material.translucent(finish);
          int texture = Matcaps.texture(material, finish, shader);
          int standInTint = 0;
-         GlStateManager.bindTexture(texture);
+         GlStateManager.func_179144_i(texture);
          Vfx.resetTextureBinding();
          if (cull) {
-            GlStateManager.enableCull();
+            GlStateManager.func_179089_o();
          }
 
          try {
@@ -345,7 +346,7 @@ public final class MeshBatch {
             }
          } finally {
             if (cull) {
-               GlStateManager.disableCull();
+               GlStateManager.func_179129_p();
             }
 
             Vfx.resetTextureBinding();
@@ -361,7 +362,7 @@ public final class MeshBatch {
    }
 
    private static void drawShaded(boolean tintable, boolean glass, int standInTint) {
-      MaterialShader.begin(tintable || standInTint != 0, light, xyz.daikirai.render.furiah.setting.ThemeTint.recolor(rimColor), rim, glass);
+      MaterialShader.begin(tintable || standInTint != 0, light, ThemeTint.recolor(rimColor), rim, glass);
 
       try {
          packStaged(standInTint);
@@ -389,9 +390,9 @@ public final class MeshBatch {
 
    private static void submitCorners(int mode, int[] idx, int count) {
       if (count != 0) {
-         Tessellator tessellator = Tessellator.getInstance();
-         WorldRenderer wr = tessellator.getWorldRenderer();
-         wr.begin(mode, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+         Tessellator tessellator = Tessellator.func_178181_a();
+         WorldRenderer wr = tessellator.func_178180_c();
+         wr.func_181668_a(mode, DefaultVertexFormats.field_181712_l);
          int at = 0;
 
          for (int k = CHUNKS7.length - 1; k >= 0; k--) {
@@ -415,12 +416,12 @@ public final class MeshBatch {
                   chunk[o + 6] = PACKED[s + 6];
                }
 
-               wr.addVertexData(chunk);
+               wr.func_178981_a(chunk);
                at += n;
             }
          }
 
-         tessellator.draw();
+         tessellator.func_78381_a();
       }
    }
 
@@ -496,15 +497,15 @@ public final class MeshBatch {
          }
       }
 
-      submit(7, DefaultVertexFormats.POSITION_TEX_COLOR, packMapped(QUADS, quads), 6);
-      submit(4, DefaultVertexFormats.POSITION_TEX_COLOR, packMapped(TRIS, tris), 6);
+      submit(7, DefaultVertexFormats.field_181709_i, packMapped(QUADS, quads), 6);
+      submit(4, DefaultVertexFormats.field_181709_i, packMapped(TRIS, tris), 6);
       if (anySheen) {
-         GlStateManager.bindTexture(Textures.WHITE);
+         GlStateManager.func_179144_i(Textures.WHITE);
          Vfx.resetTextureBinding();
-         GlStateManager.tryBlendFuncSeparate(770, 1, 1, 771);
-         GlStateManager.depthMask(false);
-         submit(7, DefaultVertexFormats.POSITION_TEX_COLOR, packSheen(QUADS, quads, 4), 6);
-         submit(4, DefaultVertexFormats.POSITION_TEX_COLOR, packSheen(TRIS, tris, 3), 6);
+         GlStateManager.func_179120_a(770, 1, 1, 771);
+         GlStateManager.func_179132_a(false);
+         submit(7, DefaultVertexFormats.field_181709_i, packSheen(QUADS, quads, 4), 6);
+         submit(4, DefaultVertexFormats.field_181709_i, packSheen(TRIS, tris, 3), 6);
          RenderState.translucent(depthWrite);
       }
    }
@@ -557,9 +558,9 @@ public final class MeshBatch {
 
    private static void submit(int mode, VertexFormat format, int vertices, int intsPerVertex) {
       if (vertices != 0) {
-         Tessellator tessellator = Tessellator.getInstance();
-         WorldRenderer wr = tessellator.getWorldRenderer();
-         wr.begin(mode, format);
+         Tessellator tessellator = Tessellator.func_178181_a();
+         WorldRenderer wr = tessellator.func_178180_c();
+         wr.func_181668_a(mode, format);
          int[][] chunks = intsPerVertex == 7 ? CHUNKS7 : CHUNKS6;
          int offset = 0;
 
@@ -573,12 +574,12 @@ public final class MeshBatch {
                }
 
                System.arraycopy(DATA, offset, chunk, 0, n * intsPerVertex);
-               wr.addVertexData(chunk);
+               wr.func_178981_a(chunk);
                offset += n * intsPerVertex;
             }
          }
 
-         tessellator.draw();
+         tessellator.func_78381_a();
       }
    }
 

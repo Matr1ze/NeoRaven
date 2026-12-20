@@ -118,35 +118,35 @@ final class AmbientPool {
    int add(double px0, double py0, double pz0, int seedValue) {
       if (this.count >= this.capacity) {
          return -1;
-      } else {
-         int i = this.count++;
-         this.x[i] = this.px[i] = px0;
-         this.y[i] = this.py[i] = py0;
-         this.z[i] = this.pz[i] = pz0;
-         this.ground[i] = Double.NaN;
-         this.vz[i] = 0.0F;
-         this.vy[i] = 0.0F;
-         this.vx[i] = 0.0F;
-         this.kz[i] = 0.0F;
-         this.ky[i] = 0.0F;
-         this.kx[i] = 0.0F;
-         this.tx[i] = Float.NaN;
-         this.age[i] = 0.0F;
-         this.life[i] = 1.0E9F;
-         this.fadeIn[i] = 0.0F;
-         this.fadeOut[i] = 1.0F;
-         this.size[i] = 1.0F;
-         this.e[i] = 0.0F;
-         this.d[i] = 0.0F;
-         this.c[i] = 0.0F;
-         this.b[i] = 0.0F;
-         this.a[i] = 0.0F;
-         this.seed[i] = seedValue;
-         this.flags[i] = 0;
-         this.head[i] = 0;
-         this.filled[i] = 0;
-         return i;
       }
+
+      int i = this.count++;
+      this.x[i] = this.px[i] = px0;
+      this.y[i] = this.py[i] = py0;
+      this.z[i] = this.pz[i] = pz0;
+      this.ground[i] = Double.NaN;
+      this.vz[i] = 0.0F;
+      this.vy[i] = 0.0F;
+      this.vx[i] = 0.0F;
+      this.kz[i] = 0.0F;
+      this.ky[i] = 0.0F;
+      this.kx[i] = 0.0F;
+      this.tx[i] = Float.NaN;
+      this.age[i] = 0.0F;
+      this.life[i] = 1.0E9F;
+      this.fadeIn[i] = 0.0F;
+      this.fadeOut[i] = 1.0F;
+      this.size[i] = 1.0F;
+      this.e[i] = 0.0F;
+      this.d[i] = 0.0F;
+      this.c[i] = 0.0F;
+      this.b[i] = 0.0F;
+      this.a[i] = 0.0F;
+      this.seed[i] = seedValue;
+      this.flags[i] = 0;
+      this.head[i] = 0;
+      this.filled[i] = 0;
+      return i;
    }
 
    void teleport(int i, double nx, double ny, double nz) {

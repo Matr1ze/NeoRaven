@@ -1,14 +1,16 @@
 package xyz.daikirai.render.furiah.render.look;
 
+import net.minecraft.client.renderer.OpenGlHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GL20;
 import xyz.daikirai.render.furiah.asset.AssetSource;
 import xyz.daikirai.render.furiah.asset.ShaderFiles;
 import xyz.daikirai.render.furiah.render.GlSave;
 import xyz.daikirai.render.furiah.render.OptiFineCompat;
-import net.minecraft.client.renderer.OpenGlHelper;
-import org.lwjgl.opengl.GL20;
 
 public final class EraseShader {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    public static final int STROKES = 3;
    private static final String VERT = "look/erase.vsh";
    private static final String FRAG = "look/erase.fsh";
@@ -73,7 +75,7 @@ public final class EraseShader {
       }
 
       broken = false;
-      if (!OpenGlHelper.shadersSupported) {
+      if (!OpenGlHelper.field_148824_g) {
          broken = true;
       } else {
          String vertex = ShaderFiles.text("look/erase.vsh");
@@ -93,25 +95,25 @@ public final class EraseShader {
                GL20.glAttachShader(p, vs);
                GL20.glAttachShader(p, fs);
                GL20.glLinkProgram(p);
-               if (GL20.glGetProgrami(p, 35714) != 0) {
-                  program = p;
-                  uOrigin = GL20.glGetUniformLocation(p, "uOrigin");
-                  uRight = GL20.glGetUniformLocation(p, "uRight");
-                  uUp = GL20.glGetUniformLocation(p, "uUp");
-
-                  for (int i = 0; i < 3; i++) {
-                     uSeg[i] = GL20.glGetUniformLocation(p, "uSeg[" + i + "]");
-                     uRadius[i] = GL20.glGetUniformLocation(p, "uRadius[" + i + "]");
-                     uDone[i] = GL20.glGetUniformLocation(p, "uDone[" + i + "]");
-                  }
-
-                  GL20.glUseProgram(p);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
+               if (GL20.glGetProgrami(p, 35714) == 0) {
+                  LOG.warn("Erase shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
+                  fail("the shader did not link");
                   return;
                }
 
-               LOG.warn("Erase shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
-               fail("the shader did not link");
+               program = p;
+               uOrigin = GL20.glGetUniformLocation(p, "uOrigin");
+               uRight = GL20.glGetUniformLocation(p, "uRight");
+               uUp = GL20.glGetUniformLocation(p, "uUp");
+
+               for (int i = 0; i < 3; i++) {
+                  uSeg[i] = GL20.glGetUniformLocation(p, "uSeg[" + i + "]");
+                  uRadius[i] = GL20.glGetUniformLocation(p, "uRadius[" + i + "]");
+                  uDone[i] = GL20.glGetUniformLocation(p, "uDone[" + i + "]");
+               }
+
+               GL20.glUseProgram(p);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
             } catch (RuntimeException | LinkageError var10) {
                LOG.warn("Erase shader setup failed", var10);
                fail("shader setup failed");
@@ -119,6 +121,8 @@ public final class EraseShader {
             } finally {
                GL20.glUseProgram(before);
             }
+
+            return;
          }
       }
    }

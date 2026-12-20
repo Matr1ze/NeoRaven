@@ -2,11 +2,11 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
@@ -39,15 +39,15 @@ public final class SmokeStyle extends TrailStyleBase {
       SmokeStyle.Puffs pf = (SmokeStyle.Puffs)f.store(this.type);
       if (pf == null) {
          return true;
-      } else {
-         for (int o = 1; o < pf.n; o++) {
-            if (pf.dist[pf.order[o]] > pf.dist[pf.order[o - 1]] + 1.0E-9) {
-               return false;
-            }
-         }
-
-         return true;
       }
+
+      for (int o = 1; o < pf.n; o++) {
+         if (pf.dist[pf.order[o]] > pf.dist[pf.order[o - 1]] + 1.0E-9) {
+            return false;
+         }
+      }
+
+      return true;
    }
 
    @Override
@@ -205,11 +205,11 @@ public final class SmokeStyle extends TrailStyleBase {
       int add() {
          if (this.n < 320) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 320;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 320;
+         return i;
       }
 
       @Override
@@ -275,7 +275,7 @@ public final class SmokeStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Variant implements Displayable {
+   public enum Variant implements Displayable {
       SMOKE("Smoke", "Soft, see-through puffs"),
       MIST("Mist", "Bright, airy light"),
       INK("Ink", "Dark curls with a thin glowing edge");
@@ -283,7 +283,7 @@ public final class SmokeStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Variant(String name, String description) {
+      Variant(String name, String description) {
          this.name = name;
          this.description = description;
       }

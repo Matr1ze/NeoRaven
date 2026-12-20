@@ -1,77 +1,58 @@
 package xyz.daikirai.gui.onyx.render;
 
-/**
- * Critically-ish damped spring, the time-based motion model Material 3 Expressive uses for
- * "spatial" transitions (a keycap popping under a finger, a chip settling after a toggle).
- *
- * <p>{@link Anim} interpolates between two values on a fixed curve, so it can never overshoot
- * and come back. A spring keeps a velocity, which is what gives the small bounce that reads as
- * physical without adding a hand-tuned keyframe list. The integrator is a semi-implicit Euler
- * with a fixed 8ms sub-step, so a frame spike (the client occasionally stalls for 80ms) can
- * never make it explode.</p>
- */
 public final class Spring {
+   private static final float STEP_SECONDS = 0.008F;
+   private static final float MAX_SECONDS = 0.05F;
+   private float value;
+   private float velocity;
+   private float target;
+   private static final float STIFFNESS = 260.0F;
+   private static final float DAMPING = 18.0F;
 
-    private static final float STEP_SECONDS = 0.008F;
-    private static final float MAX_SECONDS = 0.05F;
+   public Spring(float initial) {
+      this.value = initial;
+      this.target = initial;
+   }
 
-    private float value;
-    private float velocity;
-    private float target;
+   public float value() {
+      return this.value;
+   }
 
-    public Spring(float initial) {
-        this.value = initial;
-        this.target = initial;
-    }
+   public float target() {
+      return this.target;
+   }
 
-    public float value() {
-        return value;
-    }
+   public Spring target(float value) {
+      this.target = value;
+      return this;
+   }
 
-    public float target() {
-        return target;
-    }
+   public Spring impulse(float velocity) {
+      this.velocity += velocity;
+      return this;
+   }
 
-    /** Moves towards {@code value}; the spring then settles there with a damped bounce. */
-    public Spring target(float value) {
-        this.target = value;
-        return this;
-    }
+   public void set(float value) {
+      this.value = value;
+      this.target = value;
+      this.velocity = 0.0F;
+   }
 
-    /** Adds velocity (units per second) for an impulse-style pop without moving the value. */
-    public Spring impulse(float velocity) {
-        this.velocity += velocity;
-        return this;
-    }
+   public void update(float deltaMs) {
+      float seconds = Math.min(Math.max(deltaMs, 0.0F) / 1000.0F, 0.05F);
+      if (!(seconds <= 0.0F)) {
+         int steps = Math.max(1, (int)Math.ceil(seconds / 0.008F));
+         float step = seconds / steps;
 
-    /** Sets both value and target, dropping any velocity. */
-    public void set(float value) {
-        this.value = value;
-        this.target = value;
-        this.velocity = 0.0F;
-    }
+         for (int i = 0; i < steps; i++) {
+            float acceleration = -260.0F * (this.value - this.target) - 18.0F * this.velocity;
+            this.velocity += acceleration * step;
+            this.value = this.value + this.velocity * step;
+         }
+      }
+   }
 
-    /** Advances the simulation; {@code deltaMs} is the frame delta in milliseconds. */
-    public void update(float deltaMs) {
-        float seconds = Math.min(Math.max(deltaMs, 0.0F) / 1000.0F, MAX_SECONDS);
-        if (seconds <= 0.0F) {
-            return;
-        }
-        int steps = Math.max(1, (int) Math.ceil(seconds / STEP_SECONDS));
-        float step = seconds / steps;
-        for (int i = 0; i < steps; i++) {
-            float acceleration = -STIFFNESS * (value - target) - DAMPING * velocity;
-            velocity += acceleration * step;
-            value += velocity * step;
-        }
-    }
-
-    /** Whether the spring is close enough to be considered at rest. */
-    public boolean settled() {
-        return Math.abs(value - target) < 0.0005F && Math.abs(velocity) < 0.01F;
-    }
-
-    // Under-damped on purpose: this is the "expressive" overshoot, roughly 8% of the distance.
-    private static final float STIFFNESS = 260.0F;
-    private static final float DAMPING = 18.0F;
+   public boolean settled() {
+      return Math.abs(this.value - this.target) < 5.0E-4F && Math.abs(this.velocity) < 0.01F;
+   }
 }

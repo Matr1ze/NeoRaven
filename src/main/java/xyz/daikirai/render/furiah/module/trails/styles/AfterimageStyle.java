@@ -2,14 +2,15 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.Arrays;
 import java.util.Locale;
+import net.minecraft.item.ItemStack;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailPose;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
@@ -22,7 +23,6 @@ import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.item.ItemStack;
 
 public final class AfterimageStyle extends TrailStyleBase {
    public final SliderSetting spacing;
@@ -38,12 +38,7 @@ public final class AfterimageStyle extends TrailStyleBase {
       super(
          module,
          TrailStyle.AFTERIMAGE,
-         spec()
-            .size(0.8, 1.2, 1.0, 0.05)
-            .sizeUnit("x")
-            .length(0.6)
-            .anchor(TrailAnchor.WAIST, true)
-            .along(TrailStyleBase.ColorAlong.HEAD_TO_TAIL)
+         spec().size(0.8, 1.2, 1.0, 0.05).sizeUnit("x").length(0.6).anchor(TrailAnchor.WAIST, true).along(TrailStyleBase.ColorAlong.HEAD_TO_TAIL)
       );
       this.mode = this.setting(new ModeSetting<>("afterimage.mode", "Mode", "How the ghosts look.", AfterimageStyle.Mode.class, AfterimageStyle.Mode.SOLID));
       this.spacing = this.setting(new SliderSetting("afterimage.spacing", "Spacing", "How far apart the ghosts are left.", 0.4, 3.0, 1.0, 0.1).unit(" blocks"));
@@ -104,38 +99,38 @@ public final class AfterimageStyle extends TrailStyleBase {
       AfterimageStyle.Ghosts g = (AfterimageStyle.Ghosts)f.store(this.type);
       if (g == null) {
          return "no ghosts";
-      } else {
-         int all = 0;
-         int mine = 0;
-         int armored = 0;
+      }
 
-         for (int i = 0; i < 24; i++) {
-            if (g.live[i]) {
-               all++;
-               if (g.owner[i] == owner) {
-                  mine++;
-                  armored += g.armored[i] ? 1 : 0;
-               }
+      int all = 0;
+      int mine = 0;
+      int armored = 0;
+
+      for (int i = 0; i < 24; i++) {
+         if (g.live[i]) {
+            all++;
+            if (g.owner[i] == owner) {
+               mine++;
+               armored += g.armored[i] ? 1 : 0;
             }
          }
-
-         return all + " ghosts, " + mine + " of them yours, " + armored + " of those shaped over armor";
       }
+
+      return all + " ghosts, " + mine + " of them yours, " + armored + " of those shaped over armor";
    }
 
    private static boolean wearsArmor(PlayerTrail p) {
       if (p.entity == null) {
          return false;
-      } else {
-         for (int slot = 0; slot < 4; slot++) {
-            ItemStack s = p.entity.getCurrentArmor(slot);
-            if (s != null) {
-               return true;
-            }
-         }
-
-         return false;
       }
+
+      for (int slot = 0; slot < 4; slot++) {
+         ItemStack s = p.entity.func_82169_q(slot);
+         if (s != null) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    private static void fromPose(TrailPose t, boolean slim, PoseSnapshot out) {
@@ -241,65 +236,65 @@ public final class AfterimageStyle extends TrailStyleBase {
       float a = this.opacity.getFloat() / 100.0F * g.alpha[i] * Easing.smoothstep(0.0F, 0.1F, age) * this.fade(u) * f.fog(ps.x, ps.y + 0.9, ps.z);
       if (a <= 0.004F) {
          return false;
-      } else {
-         boolean up = this.colorAlong == TrailStyleBase.ColorAlong.HEAD_TO_TAIL && g.tint[i] == 0 && !f.lit;
-         int whole = g.tint[i] != 0 ? g.tint[i] : (up ? 0 : this.colorAt(0.0F, u, g.speed[i], f.colorTime, 0.0F));
-         if (f.lit) {
-            whole = lit(whole, f, ps.x, ps.y + 1.0, ps.z);
-         }
-
-         this.look.reset();
-         this.look.color = up ? this.color : null;
-         this.look.staticColor = whole;
-         this.look.levels = up ? 2 : 1;
-         this.look.inflate = g.armored[i] ? 1.1F : 0.35F;
-         this.look.rimWidth = 0.9F;
-         this.look.nearInner = f.nearInner;
-         this.look.nearOuter = f.nearOuter * 1.4F;
-         if (this.drift.get()) {
-            this.look.shiftX = -g.fx[i] * 0.35 * u;
-            this.look.shiftY = 0.25 * u;
-            this.look.shiftZ = -g.fz[i] * 0.35 * u;
-         }
-
-         switch (m) {
-            case OUTLINE:
-               this.look.fill = 0.0F;
-               this.look.rim = 1.2F;
-               this.look.alpha = a;
-               break;
-            case HOLOGRAM:
-               this.look.fill = 0.32F;
-               this.look.rim = 0.85F;
-               this.look.alpha = a * (0.72F + 0.28F * (float)Math.sin(f.now * 41.0 + g.seed[i]));
-               break;
-            case GLITCH:
-               int slot = (int)Math.floor(f.now * 14.0);
-               float jump = Rng.hash(slot, g.seed[i]) > 0.7F ? (Rng.hash(slot + 7, g.seed[i]) * 2.0F - 1.0F) * 0.12F : 0.0F;
-               double split = 0.05 + 0.04 * Rng.hash(slot + 3, g.seed[i]);
-               this.look.fill = 0.4F;
-               this.look.rim = 0.9F;
-               this.look.alpha = a;
-               double shift = jump;
-               if (copy > 0) {
-                  this.look.fill = 0.0F;
-                  this.look.color = null;
-                  this.look.staticColor = copy == 1 ? -49810 : -12720385;
-                  this.look.alpha = a * 0.6F;
-                  shift = copy == 1 ? jump - split : jump + split;
-               }
-
-               this.look.shiftX = this.look.shiftX + cam.rightX * shift;
-               this.look.shiftZ = this.look.shiftZ + cam.rightZ * shift;
-               break;
-            default:
-               this.look.fill = 0.5F;
-               this.look.rim = 1.0F;
-               this.look.alpha = a;
-         }
-
-         return true;
       }
+
+      boolean up = this.colorAlong == TrailStyleBase.ColorAlong.HEAD_TO_TAIL && g.tint[i] == 0 && !f.lit;
+      int whole = g.tint[i] != 0 ? g.tint[i] : (up ? 0 : this.colorAt(0.0F, u, g.speed[i], f.colorTime, 0.0F));
+      if (f.lit) {
+         whole = lit(whole, f, ps.x, ps.y + 1.0, ps.z);
+      }
+
+      this.look.reset();
+      this.look.color = up ? this.color : null;
+      this.look.staticColor = whole;
+      this.look.levels = up ? 2 : 1;
+      this.look.inflate = g.armored[i] ? 1.1F : 0.35F;
+      this.look.rimWidth = 0.9F;
+      this.look.nearInner = f.nearInner;
+      this.look.nearOuter = f.nearOuter * 1.4F;
+      if (this.drift.get()) {
+         this.look.shiftX = -g.fx[i] * 0.35 * u;
+         this.look.shiftY = 0.25 * u;
+         this.look.shiftZ = -g.fz[i] * 0.35 * u;
+      }
+
+      switch (m) {
+         case OUTLINE:
+            this.look.fill = 0.0F;
+            this.look.rim = 1.2F;
+            this.look.alpha = a;
+            break;
+         case HOLOGRAM:
+            this.look.fill = 0.32F;
+            this.look.rim = 0.85F;
+            this.look.alpha = a * (0.72F + 0.28F * (float)Math.sin(f.now * 41.0 + g.seed[i]));
+            break;
+         case GLITCH:
+            int slot = (int)Math.floor(f.now * 14.0);
+            float jump = Rng.hash(slot, g.seed[i]) > 0.7F ? (Rng.hash(slot + 7, g.seed[i]) * 2.0F - 1.0F) * 0.12F : 0.0F;
+            double split = 0.05 + 0.04 * Rng.hash(slot + 3, g.seed[i]);
+            this.look.fill = 0.4F;
+            this.look.rim = 0.9F;
+            this.look.alpha = a;
+            double shift = jump;
+            if (copy > 0) {
+               this.look.fill = 0.0F;
+               this.look.color = null;
+               this.look.staticColor = copy == 1 ? -49810 : -12720385;
+               this.look.alpha = a * 0.6F;
+               shift = copy == 1 ? jump - split : jump + split;
+            }
+
+            this.look.shiftX = this.look.shiftX + cam.rightX * shift;
+            this.look.shiftZ = this.look.shiftZ + cam.rightZ * shift;
+            break;
+         default:
+            this.look.fill = 0.5F;
+            this.look.rim = 1.0F;
+            this.look.alpha = a;
+      }
+
+      return true;
    }
 
    private void glitchBars(TrailFrame f, Camera cam, PoseSnapshot ps, Silhouette.Look l, float a, int whole, int seed, int slot) {
@@ -425,7 +420,7 @@ public final class AfterimageStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Mode implements Displayable {
+   public enum Mode implements Displayable {
       SOLID("Solid", "A flat color with a brighter rim"),
       OUTLINE("Outline", "The rim only"),
       HOLOGRAM("Hologram", "Scan lines and a light flicker"),
@@ -434,7 +429,7 @@ public final class AfterimageStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Mode(String name, String description) {
+      Mode(String name, String description) {
          this.name = name;
          this.description = description;
       }

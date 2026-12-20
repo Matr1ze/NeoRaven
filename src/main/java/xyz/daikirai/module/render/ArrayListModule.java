@@ -1,15 +1,18 @@
 package xyz.daikirai.module.render;
 
+import java.util.ArrayList;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
+import net.minecraftforge.fml.common.gameevent.TickEvent.RenderTickEvent;
 import xyz.daikirai.client.Overlay;
 import xyz.daikirai.gui.ArrayListPositionEditor;
 import xyz.daikirai.gui.ColorEditor;
-import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.gui.onyx.hud.ArrayListHud;
+import xyz.daikirai.gui.onyx.hud.HudViewMotion;
 import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.module.Category;
+import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.setting.ButtonSetting;
@@ -17,361 +20,316 @@ import xyz.daikirai.module.setting.ColorSetting;
 import xyz.daikirai.module.setting.Setting;
 import xyz.daikirai.module.setting.SliderSetting;
 
-import java.util.ArrayList;
-
-/**
- * Material 3 Expressive module list, ported from OpenOnyx's {@code StyleModule} ("Array List").
- *
- * <p>Onyx listed every enabled module with an accent bar, a pill or plain text, coloured from the
- * theme, a static colour, a gradient, a pulse, a rainbow or the module's category, and let the
- * rows slide/fade/scale in. This port keeps all of that and adds the pieces the other ported HUDs
- * share: a scale slider, percentage position with an "Edit position" screen, chat dragging, and a
- * frosted-glass backdrop built on the shared blur pipeline.</p>
- */
 public final class ArrayListModule extends Module {
+   public static ArrayListModule instance;
+   private static final ArrayListHud HUD = new ArrayListHud();
+   private static Object listener;
+   private final SliderSetting mode = this.mode("Mode", 0, "Onyx", "Moon");
+   private final SliderSetting style = this.mode("Style", 0, "Accent Bar", "Pills", "Text");
+   private final SliderSetting animation = this.mode("Animation", 2, "Slide", "Fade", "Slide + Fade", "Scale");
+   private final SliderSetting sort = this.mode("Sort", 0, "Longest first", "Shortest first", "A-Z");
+   private final SliderSetting colors = this.mode("Colors", 0, "Accent", "Static", "Fade", "Gradient", "Rainbow", "Category");
+   private final ColorSetting color = this.colorSetting(new ColorSetting("Color", -8630785));
+   private final ColorSetting firstColor = this.colorSetting(new ColorSetting("First Color", -8630785));
+   private final ColorSetting secondColor = this.colorSetting(new ColorSetting("Second Color", Theme::hudHighlight));
+   private final SliderSetting colorSpeed = this.slider("Color speed", 1.0, 0.1, 5.0, 0.1, "x");
+   private final SliderSetting colorSpread = this.slider("Color spread", 12.0, 0.0, 60.0, 1.0, " deg");
+   private final ButtonSetting suffix = this.flag("Suffix", true);
+   private final ButtonSetting lowercase = this.flag("Lowercase", false);
+   private final ButtonSetting showCombat = this.flag("Show combat", true);
+   private final ButtonSetting showMovement = this.flag("Show movement", true);
+   private final ButtonSetting showPlayer = this.flag("Show player", true);
+   private final ButtonSetting showRender = this.flag("Show render", true);
+   private final ButtonSetting showOther = this.flag("Show other categories", false);
+   private final ButtonSetting background = this.flag("Background", true);
+   private final SliderSetting backgroundStyle = this.mode("Background style", 1, "Card", "Rows");
+   private final ButtonSetting blur = this.flag("Blur", true);
+   private final ButtonSetting dispersionBlur = this.flag("Dispersion blur", true);
+   private final SliderSetting dispersionStrength = this.slider("Dispersion strength", 160.0, 50.0, 300.0, 5.0, "%");
+   private final ButtonSetting textShadow = this.flag("Text shadow", true);
+   private final ButtonSetting outline = this.flag("Outline", false);
+   private final SliderSetting scale = this.slider("Scale", 1.0, 0.5, 2.0, 0.05, "x");
+   private final SliderSetting rowSpacing = this.slider("Row spacing", 0.0, 0.0, 6.0, 0.5, "");
+   private final SliderSetting animationSpeed = this.slider("Animation speed", 1.0, 0.25, 3.0, 0.05, "x");
+   private final SliderSetting positionX = this.slider("Position X", 100.0, 0.0, 100.0, 0.01, "%");
+   private final SliderSetting positionY = this.slider("Position Y", 12.0, 0.0, 100.0, 0.01, "%");
+   private final ButtonSetting editPosition = this.button("Edit position");
+   private final ArrayList<Setting> onyxSettings = new ArrayList<>(this.settings);
+   public final ArrayListModule.MoonSettings moon = new ArrayListModule.MoonSettings();
+   private final ArrayList<Setting> moonSettings = new ArrayList<>();
 
-    public static ArrayListModule instance;
+   public ArrayListModule(int key) {
+      super("ArrayList", Category.render, key);
+      instance = this;
+      this.moonSettings.add(this.mode);
+      this.moonSettings.addAll(this.settings.subList(this.onyxSettings.size(), this.settings.size()));
+   }
 
-    private static final ArrayListHud HUD = new ArrayListHud();
-    private static Object listener;
+   public boolean isMoon() {
+      return this.mode.getInput() == 1.0;
+   }
 
-    private final SliderSetting mode = mode("Mode", 0, "Onyx", "Moon");
-    private final SliderSetting style = mode("Style", 0, "Accent Bar", "Pills", "Text");
-    private final SliderSetting animation = mode("Animation", 2, "Slide", "Fade", "Slide + Fade", "Scale");
-    private final SliderSetting sort = mode("Sort", 0, "Longest first", "Shortest first", "A-Z");
-    private final SliderSetting colors = mode("Colors", 0, "Accent", "Static", "Fade", "Gradient", "Rainbow", "Category");
-    private final ColorSetting color = colorSetting(new ColorSetting("Color", 0xFF7C4DFF));
-    private final ColorSetting firstColor = colorSetting(new ColorSetting("First Color", 0xFF7C4DFF));
-    private final ColorSetting secondColor = colorSetting(new ColorSetting("Second Color", Theme::hudHighlight));
-    private final SliderSetting colorSpeed = slider("Color speed", 1, 0.1, 5, 0.1, "x");
-    private final SliderSetting colorSpread = slider("Color spread", 12, 0, 60, 1, " deg");
-    private final ButtonSetting suffix = flag("Suffix", true);
-    private final ButtonSetting lowercase = flag("Lowercase", false);
-    private final ButtonSetting showCombat = flag("Show combat", true);
-    private final ButtonSetting showMovement = flag("Show movement", true);
-    private final ButtonSetting showPlayer = flag("Show player", true);
-    private final ButtonSetting showRender = flag("Show render", true);
-    private final ButtonSetting showOther = flag("Show other categories", false);
-    private final ButtonSetting background = flag("Background", true);
-    /**
-     * How the accent-bar style paints its backdrop: {@code Card} is one block behind the whole list
-     * (as wide as the longest row), {@code Rows} gives every row its own block that hugs its text.
-     */
-    private final SliderSetting backgroundStyle = mode("Background style", 1, "Card", "Rows");
-    private final ButtonSetting blur = flag("Blur", true);
-    private final ButtonSetting dispersionBlur = flag("Dispersion blur", true);
-    private final SliderSetting dispersionStrength = slider("Dispersion strength", 160, 50, 300, 5, "%");
-    private final ButtonSetting textShadow = flag("Text shadow", true);
-    private final ButtonSetting outline = flag("Outline", false);
-    private final SliderSetting scale = slider("Scale", 1, 0.5, 2, 0.05, "x");
-    private final SliderSetting rowSpacing = slider("Row spacing", 0, 0, 6, 0.5, "");
-    private final SliderSetting animationSpeed = slider("Animation speed", 1, 0.25, 3, 0.05, "x");
-    private final SliderSetting positionX = slider("Position X", 100, 0, 100, 0.01, "%");
-    /** Right column, just under the watermark island, which owns the corner by default. */
-    private final SliderSetting positionY = slider("Position Y", 12, 0, 100, 0.01, "%");
-    private final ButtonSetting editPosition = button("Edit position");
-    private final ArrayList<Setting> onyxSettings = new ArrayList<>(settings);
-    public final MoonSettings moon = new MoonSettings();
-    private final ArrayList<Setting> moonSettings = new ArrayList<>();
+   @Override
+   public ArrayList<Setting> getSettings() {
+      return this.isMoon() ? this.moonSettings : this.onyxSettings;
+   }
 
-    public ArrayListModule(int key) {
-        super("ArrayList", Category.render, key);
-        instance = this;
-        moonSettings.add(mode);
-        moonSettings.addAll(settings.subList(onyxSettings.size(), settings.size()));
-    }
+   @Override
+   public ArrayList<Setting> persistedSettings() {
+      return this.settings;
+   }
 
-    public final class MoonSettings {
-        public final SliderSetting suffixStyle = mode("Suffix style", 0, "Space", "Dash", "Brackets", "None");
-        public final ButtonSetting lowercase = flag("Lowercase", false);
-        public final ButtonSetting shadow = flag("Text shadow", true);
-        public final SliderSetting colors = mode("Colors", 1, "Static", "Gradient", "Pulse", "Rainbow", "Category");
-        public final ColorSetting color = colorSetting(new ColorSetting("Color", 0xFF8DAEF8));
-        public final ColorSetting secondColor = colorSetting(new ColorSetting("Second Color", 0xFFFF9CCB, 75.0F));
-        public final SliderSetting colorSpeed = slider("Color speed", 0.8, 0.1, 3, 0.1, "x");
-        public final ButtonSetting background = flag("Background", true);
-        public final ButtonSetting blur = flag("Blur", true);
-        public final SliderSetting backgroundShape = mode("Background shape", 0, "Stepped", "Rows");
-        public final ColorSetting backgroundColor = colorSetting(new ColorSetting("Background color", () -> Theme.scheme().surfaceContainerHigh));
-        public final SliderSetting backgroundOpacity = slider("Background opacity", 70, 0, 100, 1, "%");
-        public final SliderSetting cornerRadius = slider("Corner radius", 3, 0, 6, 0.5, "");
-        public final SliderSetting sidebar = mode("Sidebar", 1, "None", "Right", "Left", "Outline");
-        public final ButtonSetting sidebarSync = flag("Sync sidebar color", true);
-        public final ColorSetting sidebarColor = colorSetting(new ColorSetting("Sidebar color", 0xFFFFFFFF));
-        public final SliderSetting sidebarWidth = slider("Sidebar width", 1.5, 0.5, 3, 0.25, "");
-        public final SliderSetting padding = slider("Horizontal padding", 5, 3, 9, 0.5, "");
-        private final SliderSetting rowSpacing = slider("Row spacing", 2, 0, 8, 0.5, "");
-        private final SliderSetting animationSpeed = slider("Animation speed", 1, 0.25, 3, 0.05, "x");
-        private final SliderSetting scale = slider("Scale", 1, 0.5, 2, 0.05, "x");
-        private final SliderSetting positionX = slider("Position X", 98, 0, 100, 0.01, "%");
-        private final SliderSetting positionY = slider("Position Y", 4, 0, 100, 0.01, "%");
-        private final ButtonSetting editPosition = button("Edit position");
-        private final ButtonSetting showCombat = flag("Show combat", true);
-        private final ButtonSetting showMovement = flag("Show movement", true);
-        private final ButtonSetting showPlayer = flag("Show player", true);
-        private final ButtonSetting showRender = flag("Show render", true);
-        private final ButtonSetting showOther = flag("Show other categories", true);
+   public String profileSettingKey(Setting setting) {
+      return this.onyxSettings.contains(setting) ? setting.getName() : "Moon." + setting.getName();
+   }
 
-        private MoonSettings() {
-            blur.nestInOnyx(background, "Blur");
-            backgroundShape.nestInOnyx(background, "Background shape");
-            backgroundColor.nestInOnyx(background, "Background color");
-            backgroundOpacity.nestInOnyx(background, "Background opacity");
-            cornerRadius.nestInOnyx(background, "Corner radius");
-        }
-    }
+   public void resetProfileMode() {
+      this.mode.setValue(this.mode.defaultValue);
+   }
 
-    public boolean isMoon() {
-        return mode.getInput() == 1.0D;
-    }
+   private SliderSetting slider(String name, double value, double min, double max, double step, String suffix) {
+      SliderSetting setting = new SliderSetting(name, "", suffix, value, min, max, step, null, null);
+      this.registerSetting(setting);
+      return setting;
+   }
 
-    @Override
-    public ArrayList<Setting> getSettings() {
-        return isMoon() ? moonSettings : onyxSettings;
-    }
+   private SliderSetting mode(String name, int value, String... options) {
+      SliderSetting setting = new SliderSetting(name, "", "", value, 0.0, options.length - 1, 1.0, options, null);
+      this.registerSetting(setting);
+      return setting;
+   }
 
-    @Override
-    public ArrayList<Setting> persistedSettings() {
-        return settings;
-    }
+   private ButtonSetting flag(String name, boolean value) {
+      ButtonSetting setting = new ButtonSetting(name, value);
+      this.registerSetting(setting);
+      return setting;
+   }
 
-    public String profileSettingKey(Setting setting) {
-        return onyxSettings.contains(setting) ? setting.getName() : "Moon." + setting.getName();
-    }
+   private ButtonSetting button(String name) {
+      ButtonSetting setting = new ButtonSetting(name);
+      this.registerSetting(setting);
+      return setting;
+   }
 
-    public void resetProfileMode() {
-        mode.setValue(mode.defaultValue);
-    }
+   private ColorSetting colorSetting(ColorSetting setting) {
+      this.registerSetting(setting);
+      return setting;
+   }
 
-    // ------------------------------------------------------------------ //
-    // Settings
-    // ------------------------------------------------------------------ //
+   @Override
+   public void link() {
+      registerRenderer();
+   }
 
-    private SliderSetting slider(String name, double value, double min, double max, double step, String suffix) {
-        SliderSetting setting = new SliderSetting(name, "", suffix, value, min, max, step, null, null);
-        registerSetting(setting);
-        return setting;
-    }
-
-    private SliderSetting mode(String name, int value, String... options) {
-        SliderSetting setting = new SliderSetting(name, "", "", value, 0, options.length - 1, 1, options, null);
-        registerSetting(setting);
-        return setting;
-    }
-
-    private ButtonSetting flag(String name, boolean value) {
-        ButtonSetting setting = new ButtonSetting(name, value);
-        registerSetting(setting);
-        return setting;
-    }
-
-    private ButtonSetting button(String name) {
-        ButtonSetting setting = new ButtonSetting(name);
-        registerSetting(setting);
-        return setting;
-    }
-
-    private ColorSetting colorSetting(ColorSetting setting) {
-        registerSetting(setting);
-        return setting;
-    }
-
-    @Override
-    public void link() {
-        registerRenderer();
-    }
-
-    /**
-     * Registered once and never unregistered: the list has to keep drawing (and fading out) after
-     * the module is disabled, exactly like the other ported HUD elements.
-     */
-    private static void registerRenderer() {
-        if (listener != null) {
-            return;
-        }
-        listener = new Object() {
+   private static void registerRenderer() {
+      if (listener == null) {
+         listener = new Object() {
             @SubscribeEvent
-            public void onRenderTick(TickEvent.RenderTickEvent event) {
-                if (event.phase != TickEvent.Phase.END || instance == null) {
-                    return;
-                }
-                if (!Overlay.canRender()) {
-                    return;
-                }
-                ClickGuiModule.sync();
-                xyz.daikirai.gui.onyx.hud.HudViewMotion.render(() -> HUD.render(instance, false));
+            public void onRenderTick(RenderTickEvent event) {
+               if (event.phase == Phase.END && ArrayListModule.instance != null) {
+                  if (Overlay.canRender()) {
+                     ClickGuiModule.sync();
+                     HudViewMotion.render(() -> ArrayListModule.HUD.render(ArrayListModule.instance, false));
+                  }
+               }
             }
-        };
-        MinecraftForge.EVENT_BUS.register(listener);
-    }
+         };
+         MinecraftForge.EVENT_BUS.register(listener);
+      }
+   }
 
-    @Override
-    public void guiButtonToggled(ButtonSetting setting) {
-        if (setting == editPosition || setting == moon.editPosition) {
-            mc.displayGuiScreen(new ArrayListPositionEditor());
-        } else if (setting instanceof ColorSetting) {
-            mc.displayGuiScreen(new ColorEditor(mc.currentScreen, (ColorSetting) setting));
-        }
-    }
+   @Override
+   public void guiButtonToggled(ButtonSetting setting) {
+      if (setting == this.editPosition || setting == this.moon.editPosition) {
+         mc.func_147108_a(new ArrayListPositionEditor());
+      } else if (setting instanceof ColorSetting) {
+         mc.func_147108_a(new ColorEditor(mc.field_71462_r, (ColorSetting)setting));
+      }
+   }
 
-    @Override
-    public void onEnable() {
-        HUD.reset();
-    }
+   @Override
+   public void onEnable() {
+      HUD.reset();
+   }
 
-    @Override
-    public void onDisable() {
-        // No reset here: the list has to keep its rows while it fades out.
-    }
+   @Override
+   public void onDisable() {
+   }
 
-    public static ArrayListHud hud() {
-        return HUD;
-    }
+   public static ArrayListHud hud() {
+      return HUD;
+   }
 
-    /**
-     * Draws the list once from inside a screen (see {@code HudPass}): the ClickGUI and the music
-     * window morph out of the island with the HUD still on screen instead of cutting it on frame 1.
-     */
-    public static void renderHud() {
-        if (instance != null) {
-            HUD.render(instance, false);
-        }
-    }
+   public static void renderHud() {
+      if (instance != null) {
+         HUD.render(instance, false);
+      }
+   }
 
-    // ------------------------------------------------------------------ //
-    // Accessors used by the renderer
-    // ------------------------------------------------------------------ //
+   public int style() {
+      return (int)this.style.getInput();
+   }
 
-    public int style() {
-        return (int) style.getInput();
-    }
+   public int animation() {
+      return (int)this.animation.getInput();
+   }
 
-    /** 0 = slide, 1 = fade, 2 = slide + fade, 3 = scale. */
-    public int animation() {
-        return (int) animation.getInput();
-    }
+   public int sortMode() {
+      return (int)this.sort.getInput();
+   }
 
-    /** 0 = longest first, 1 = shortest first, 2 = A-Z. */
-    public int sortMode() {
-        return (int) sort.getInput();
-    }
+   public int colors() {
+      return (int)this.colors.getInput();
+   }
 
-    /** 0 = accent, 1 = static, 2 = fade, 3 = gradient, 4 = rainbow, 5 = category. */
-    public int colors() {
-        return (int) colors.getInput();
-    }
+   public ColorSetting color() {
+      return this.color;
+   }
 
-    public ColorSetting color() {
-        return color;
-    }
+   public ColorSetting firstColor() {
+      return this.firstColor;
+   }
 
-    public ColorSetting firstColor() {
-        return firstColor;
-    }
+   public ColorSetting secondColor() {
+      return this.secondColor;
+   }
 
-    public ColorSetting secondColor() {
-        return secondColor;
-    }
+   public float colorSpeed() {
+      return (float)this.colorSpeed.getInput();
+   }
 
-    public float colorSpeed() {
-        return (float) colorSpeed.getInput();
-    }
+   public float colorSpread() {
+      return (float)this.colorSpread.getInput();
+   }
 
-    public float colorSpread() {
-        return (float) colorSpread.getInput();
-    }
+   public boolean suffix() {
+      return this.suffix.isToggled();
+   }
 
-    public boolean suffix() {
-        return suffix.isToggled();
-    }
+   public boolean lowercase() {
+      return this.lowercase.isToggled();
+   }
 
-    public boolean lowercase() {
-        return lowercase.isToggled();
-    }
+   public boolean background() {
+      return this.background.isToggled();
+   }
 
-    public boolean background() {
-        return background.isToggled();
-    }
+   public int backgroundStyle() {
+      return (int)this.backgroundStyle.getInput();
+   }
 
-    /** 0 = one card behind the whole list, 1 = one block per row (hugs each row's text). */
-    public int backgroundStyle() {
-        return (int) backgroundStyle.getInput();
-    }
+   public boolean blur() {
+      return this.blur.isToggled();
+   }
 
-    public boolean blur() {
-        return blur.isToggled();
-    }
+   public boolean dispersionBlur() {
+      return this.dispersionBlur.isToggled();
+   }
 
-    public boolean dispersionBlur() {
-        return dispersionBlur.isToggled();
-    }
+   public float dispersionStrength() {
+      return (float)this.dispersionStrength.getInput() / 100.0F;
+   }
 
-    public float dispersionStrength() {
-        return (float) dispersionStrength.getInput() / 100.0F;
-    }
+   public boolean textShadow() {
+      return this.textShadow.isToggled();
+   }
 
-    public boolean textShadow() {
-        return textShadow.isToggled();
-    }
+   public boolean outline() {
+      return this.outline.isToggled();
+   }
 
-    public boolean outline() {
-        return outline.isToggled();
-    }
+   public float scale() {
+      return (float)(this.isMoon() ? this.moon.scale : this.scale).getInput();
+   }
 
-    public float scale() {
-        return (float) (isMoon() ? moon.scale : scale).getInput();
-    }
+   public void setScale(float value) {
+      (this.isMoon() ? this.moon.scale : this.scale).setValue(value);
+   }
 
-    public void setScale(float value) {
-        (isMoon() ? moon.scale : scale).setValue(value);
-    }
+   public float rowSpacing() {
+      return (float)(this.isMoon() ? this.moon.rowSpacing : this.rowSpacing).getInput();
+   }
 
-    public float rowSpacing() {
-        return (float) (isMoon() ? moon.rowSpacing : rowSpacing).getInput();
-    }
+   public float animationSpeed() {
+      return (float)(this.isMoon() ? this.moon.animationSpeed : this.animationSpeed).getInput();
+   }
 
-    public float animationSpeed() {
-        return (float) (isMoon() ? moon.animationSpeed : animationSpeed).getInput();
-    }
+   public float positionX() {
+      return (float)(this.isMoon() ? this.moon.positionX : this.positionX).getInput();
+   }
 
-    public float positionX() {
-        return (float) (isMoon() ? moon.positionX : positionX).getInput();
-    }
+   public float positionY() {
+      return (float)(this.isMoon() ? this.moon.positionY : this.positionY).getInput();
+   }
 
-    public float positionY() {
-        return (float) (isMoon() ? moon.positionY : positionY).getInput();
-    }
+   public void setPosition(float percentX, float percentY) {
+      (this.isMoon() ? this.moon.positionX : this.positionX).setValue(percentX);
+      (this.isMoon() ? this.moon.positionY : this.positionY).setValue(percentY);
+   }
 
-    public void setPosition(float percentX, float percentY) {
-        (isMoon() ? moon.positionX : positionX).setValue(percentX);
-        (isMoon() ? moon.positionY : positionY).setValue(percentY);
-    }
+   public boolean includes(Module module) {
+      if (module == this || module == ModuleManager.hud || module == ModuleManager.gui || module == ModuleManager.commandLine) {
+         return false;
+      }
 
-    /**
-     * Whether the list shows this module: the category toggles from Onyx's multi-select, minus the
-     * entry itself, hidden modules, profiles and the GUI/HUD containers (those are windows, not
-     * features).
-     */
-    public boolean includes(Module module) {
-        if (module == this || module == ModuleManager.hud || module == ModuleManager.gui
-                || module == ModuleManager.commandLine) {
-            return false;
-        }
-        if (module.isHidden() || module.isProfile() || module.isScript()) {
-            return false;
-        }
-        boolean moonMode = isMoon();
-        switch (module.moduleCategory()) {
+      if (!module.isHidden() && !module.isProfile() && !module.isScript()) {
+         boolean moonMode = this.isMoon();
+         switch (module.moduleCategory()) {
             case combat:
-                return (moonMode ? moon.showCombat : showCombat).isToggled();
+               return (moonMode ? this.moon.showCombat : this.showCombat).isToggled();
             case movement:
-                return (moonMode ? moon.showMovement : showMovement).isToggled();
+               return (moonMode ? this.moon.showMovement : this.showMovement).isToggled();
             case player:
-                return (moonMode ? moon.showPlayer : showPlayer).isToggled();
+               return (moonMode ? this.moon.showPlayer : this.showPlayer).isToggled();
             case render:
-                return (moonMode ? moon.showRender : showRender).isToggled();
+               return (moonMode ? this.moon.showRender : this.showRender).isToggled();
             default:
-                return (moonMode ? moon.showOther : showOther).isToggled();
-        }
-    }
+               return (moonMode ? this.moon.showOther : this.showOther).isToggled();
+         }
+      } else {
+         return false;
+      }
+   }
+
+   public final class MoonSettings {
+      public final SliderSetting suffixStyle = ArrayListModule.this.mode("Suffix style", 0, "Space", "Dash", "Brackets", "None");
+      public final ButtonSetting lowercase = ArrayListModule.this.flag("Lowercase", false);
+      public final ButtonSetting shadow = ArrayListModule.this.flag("Text shadow", true);
+      public final SliderSetting colors = ArrayListModule.this.mode("Colors", 1, "Static", "Gradient", "Pulse", "Rainbow", "Category");
+      public final ColorSetting color = ArrayListModule.this.colorSetting(new ColorSetting("Color", -7491848));
+      public final ColorSetting secondColor = ArrayListModule.this.colorSetting(new ColorSetting("Second Color", -25397, 75.0F));
+      public final SliderSetting colorSpeed = ArrayListModule.this.slider("Color speed", 0.8, 0.1, 3.0, 0.1, "x");
+      public final ButtonSetting background = ArrayListModule.this.flag("Background", true);
+      public final ButtonSetting blur = ArrayListModule.this.flag("Blur", true);
+      public final SliderSetting backgroundShape = ArrayListModule.this.mode("Background shape", 0, "Stepped", "Rows");
+      public final ColorSetting backgroundColor = ArrayListModule.this.colorSetting(
+         new ColorSetting("Background color", () -> Theme.scheme().surfaceContainerHigh)
+      );
+      public final SliderSetting backgroundOpacity = ArrayListModule.this.slider("Background opacity", 70.0, 0.0, 100.0, 1.0, "%");
+      public final SliderSetting cornerRadius = ArrayListModule.this.slider("Corner radius", 3.0, 0.0, 6.0, 0.5, "");
+      public final SliderSetting sidebar = ArrayListModule.this.mode("Sidebar", 1, "None", "Right", "Left", "Outline");
+      public final ButtonSetting sidebarSync = ArrayListModule.this.flag("Sync sidebar color", true);
+      public final ColorSetting sidebarColor = ArrayListModule.this.colorSetting(new ColorSetting("Sidebar color", -1));
+      public final SliderSetting sidebarWidth = ArrayListModule.this.slider("Sidebar width", 1.5, 0.5, 3.0, 0.25, "");
+      public final SliderSetting padding = ArrayListModule.this.slider("Horizontal padding", 5.0, 3.0, 9.0, 0.5, "");
+      private final SliderSetting rowSpacing = ArrayListModule.this.slider("Row spacing", 2.0, 0.0, 8.0, 0.5, "");
+      private final SliderSetting animationSpeed = ArrayListModule.this.slider("Animation speed", 1.0, 0.25, 3.0, 0.05, "x");
+      private final SliderSetting scale = ArrayListModule.this.slider("Scale", 1.0, 0.5, 2.0, 0.05, "x");
+      private final SliderSetting positionX = ArrayListModule.this.slider("Position X", 98.0, 0.0, 100.0, 0.01, "%");
+      private final SliderSetting positionY = ArrayListModule.this.slider("Position Y", 4.0, 0.0, 100.0, 0.01, "%");
+      private final ButtonSetting editPosition = ArrayListModule.this.button("Edit position");
+      private final ButtonSetting showCombat = ArrayListModule.this.flag("Show combat", true);
+      private final ButtonSetting showMovement = ArrayListModule.this.flag("Show movement", true);
+      private final ButtonSetting showPlayer = ArrayListModule.this.flag("Show player", true);
+      private final ButtonSetting showRender = ArrayListModule.this.flag("Show render", true);
+      private final ButtonSetting showOther = ArrayListModule.this.flag("Show other categories", true);
+
+      private MoonSettings() {
+         this.blur.nestInOnyx(this.background, "Blur");
+         this.backgroundShape.nestInOnyx(this.background, "Background shape");
+         this.backgroundColor.nestInOnyx(this.background, "Background color");
+         this.backgroundOpacity.nestInOnyx(this.background, "Background opacity");
+         this.cornerRadius.nestInOnyx(this.background, "Corner radius");
+      }
+   }
 }

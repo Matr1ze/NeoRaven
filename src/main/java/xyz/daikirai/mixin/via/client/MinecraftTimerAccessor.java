@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(Minecraft.class)
 public interface MinecraftTimerAccessor {
-    @Accessor("timer")
-    Timer boop$getTimer();
+   @Accessor("timer")
+   Timer boop$getTimer();
 }

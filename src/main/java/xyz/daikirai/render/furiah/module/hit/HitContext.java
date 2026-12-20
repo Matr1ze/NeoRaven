@@ -1,7 +1,7 @@
 package xyz.daikirai.render.furiah.module.hit;
 
-import xyz.daikirai.render.furiah.render.PoseSnapshot;
 import net.minecraft.entity.Entity;
+import xyz.daikirai.render.furiah.render.PoseSnapshot;
 
 public final class HitContext {
    public Entity target;

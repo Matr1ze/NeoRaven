@@ -1,12 +1,10 @@
 package xyz.daikirai.render.furiah.module.hit.styles;
 
-import xyz.daikirai.render.furiah.fx.kit.Glitch;
-
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.Basis;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.kit.Cards;
+import xyz.daikirai.render.furiah.fx.kit.Glitch;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.module.hit.HitFx;
 import xyz.daikirai.render.furiah.module.hit.HitStyle;
@@ -20,10 +18,10 @@ import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class CardFlurryStyle extends HitStyleBase {
    private static final float FAN = 0.16F;
@@ -43,18 +41,14 @@ public final class CardFlurryStyle extends HitStyleBase {
    private int count;
 
    public CardFlurryStyle() {
-      super(
-         HitStyle.CARD_FLURRY,
-         0.75F,
-         new ThemeTint()
-      );
+      super(HitStyle.CARD_FLURRY, 0.75F, new ThemeTint());
       this.symbolColor = ThemeTint.detail(-1185802);
       this.foil = this.setting(
          new ModeSetting<>(
                "cardflurry.material", "Foil", "The borders' metal leaf: Gold, Silver, Rose gold, or Custom (the Foil Tint).", Cards.Foil.class, Cards.Foil.GOLD
             )
             .style(ModeSetting.Style.CHIPS)
-            .keywords(new String[]{"foil", "gold", "silver", "rose gold", "material", "metal"})
+            .keywords("foil", "gold", "silver", "rose gold", "material", "metal")
       );
       this.foilTint = ThemeTint.detail(-1851025);
       this.cards = this.look(this.setting(new SliderSetting("cardflurry.cards", "Cards", "How many cards fan out.", 2.0, 6.0, 3.0, 1.0)));
@@ -108,7 +102,7 @@ public final class CardFlurryStyle extends HitStyleBase {
       double pz = oz - b.uz * reach;
       double spread = Math.toRadians(n <= 3 ? 24.0 : (n == 4 ? 18.0 : (n == 5 ? 15.0 : 13.0)));
       float fan = Easing.outBack(Easing.clamp01(p / 0.16F), 1.6F);
-      double tau = Math.max(0.0, (double)((p - 0.16F) * this.baseSeconds()));
+      double tau = Math.max(0.0, (p - 0.16F) * this.baseSeconds());
       double spinAmount = this.spin.getFloat() / 100.0;
       int[] set = this.symbols.get().set;
       float e = exitOf(p);
@@ -300,7 +294,7 @@ public final class CardFlurryStyle extends HitStyleBase {
       return (h >>> 8 & 16777215) / 1.6777216E7;
    }
 
-   public static enum Exit implements Displayable {
+   public enum Exit implements Displayable {
       BURN("Burn away", "Each card burns away from its edges"),
       SPARKLE("Sparkle out", "The cards shrink away in sparkles"),
       FADE("Fade", "The cards fade out");
@@ -308,7 +302,7 @@ public final class CardFlurryStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private Exit(String displayName, String description) {
+      Exit(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

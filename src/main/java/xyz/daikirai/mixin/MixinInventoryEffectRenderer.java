@@ -12,17 +12,19 @@ import xyz.daikirai.module.render.CustomGuiModule;
 
 @Mixin(InventoryEffectRenderer.class)
 public abstract class MixinInventoryEffectRenderer extends GuiContainer {
-    protected MixinInventoryEffectRenderer(Container container) {
-        super(container);
-    }
+   protected MixinInventoryEffectRenderer(Container container) {
+      super(container);
+   }
 
-    @Inject(method = "updateActivePotionEffects", at = @At("RETURN"))
-    private void onyx$center(CallbackInfo ci) {
-        if (CustomGuiModule.centeredContainers()) guiLeft = (width - xSize) / 2;
-    }
+   @Inject(method = "updateActivePotionEffects", at = @At("RETURN"))
+   private void onyx$center(CallbackInfo ci) {
+      if (CustomGuiModule.centeredContainers()) {
+         this.field_147003_i = (this.field_146294_l - this.field_146999_f) / 2;
+      }
+   }
 
-    @ModifyVariable(method = "drawActivePotionEffects", at = @At("STORE"), ordinal = 0)
-    private int onyx$potionPanelX(int x) {
-        return CustomGuiModule.centeredContainers() ? Math.max(2, x) : x;
-    }
+   @ModifyVariable(method = "drawActivePotionEffects", at = @At("STORE"), ordinal = 0)
+   private int onyx$potionPanelX(int x) {
+      return CustomGuiModule.centeredContainers() ? Math.max(2, x) : x;
+   }
 }

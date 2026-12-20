@@ -15,8 +15,8 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ThornCrownEffect extends AuraEffect {
    private static final int MAX_VINES = 4;
@@ -73,12 +73,7 @@ public final class ThornCrownEffect extends AuraEffect {
    private boolean crownOn;
 
    public ThornCrownEffect() {
-      super(
-         EffectType.THORN_CROWN,
-         "thorncrown",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.THORN_CROWN, "thorncrown", new ThemeTint(), true);
       this.px = this.kit.px;
       this.py = this.kit.py;
       this.pz = this.kit.pz;
@@ -176,7 +171,6 @@ public final class ThornCrownEffect extends AuraEffect {
       this.crownR = this.radial * 0.38;
       double wx = 1.1 + 0.5 * Math.sin(t * 0.7);
       double wz = 0.6 + 0.4 * Math.sin(t * 0.53 + 1.3);
-
       double amount = this.sway.getFloat() / 100.0;
       this.swayX = clamp(wx / 5.0, -1.2, 1.2) * 0.17 * amount;
       this.swayZ = clamp(wz / 5.0, -1.2, 1.2) * 0.17 * amount;

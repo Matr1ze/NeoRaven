@@ -10,16 +10,14 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class SparkleBurstStyle extends LandingStyleBase {
    public final SliderSetting sparkles = this.setting(new SliderSetting("sparkle.count", "Sparkles", "How many sparkles shoot out.", 4.0, 16.0, 8.0, 1.0));
 
    public SparkleBurstStyle() {
-      super(
-         LandingStyle.SPARKLE_BURST, 0.9F, 2.2F, new ThemeTint()
-      );
+      super(LandingStyle.SPARKLE_BURST, 0.9F, 2.2F, new ThemeTint());
    }
 
    @Override

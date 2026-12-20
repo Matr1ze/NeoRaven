@@ -14,10 +14,10 @@ import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class InkEnsoEffect extends AuraEffect {
    private static final int POINTS = 120;
@@ -46,12 +46,7 @@ public final class InkEnsoEffect extends AuraEffect {
    private double radius;
 
    public InkEnsoEffect() {
-      super(
-         EffectType.INK_ENSO,
-         "inkenso",
-         ThemeTint.detail(-15461356),
-         true
-      );
+      super(EffectType.INK_ENSO, "inkenso", ThemeTint.detail(-15461356), true);
       this.sealColor = ThemeTint.detail(-3660241);
       this.placement = this.setting(
          new ModeSetting<>(
@@ -306,14 +301,14 @@ public final class InkEnsoEffect extends AuraEffect {
       return String.format(Locale.ROOT, "painted %.2f, outro %.2f, %s", this.painted(c), c.outro, this.placement.get().displayName());
    }
 
-   public static enum Placement implements Displayable {
+   public enum Placement implements Displayable {
       BODY("Around body", "A circle round the target, facing you"),
       GROUND("On the ground", "A circle flat on the ground round their feet");
 
       private final String displayName;
       private final String description;
 
-      private Placement(String displayName, String description) {
+      Placement(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

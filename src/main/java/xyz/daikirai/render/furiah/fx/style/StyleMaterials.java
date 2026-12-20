@@ -12,10 +12,10 @@ public final class StyleMaterials {
    public static ModeSetting<Material> material(String key, Material defaultMaterial, String description) {
       return new ModeSetting<>(key + ".material", "Material", description, Material.class, defaultMaterial)
          .style(ModeSetting.Style.CHIPS)
-         .keywords(new String[]{"material", "metal", "gold", "silver", "chrome", "brass", "bronze", "iron", "obsidian", "pearl", "jade", "custom"});
+         .keywords("material", "metal", "gold", "silver", "chrome", "brass", "bronze", "iron", "obsidian", "pearl", "jade", "custom");
    }
 
-   public static ModeSetting<Finish> finish(String key, Finish defaultFinish, final ModeSetting<Material> material) {
+   public static ModeSetting<Finish> finish(String key, Finish defaultFinish, ModeSetting<Material> material) {
       return new ModeSetting<>(
             key + ".finish",
             "Finish",
@@ -23,7 +23,7 @@ public final class StyleMaterials {
             Finish.class,
             defaultFinish
          )
-         .<ModeSetting>keywords(new String[]{"shine", "gloss", "matte", "glass", "pearl", "metallic", "satin", "toon", "cartoon", "cel"})
+         .<ModeSetting>keywords("shine", "gloss", "matte", "glass", "pearl", "metallic", "satin", "toon", "cartoon", "cel")
          .visibleWhen(new BooleanSupplier() {
             @Override
             public boolean getAsBoolean() {

@@ -6,17 +6,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import xyz.daikirai.module.setting.ColorSetting;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
-import xyz.daikirai.module.setting.ColorSetting;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SettingStyle;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 abstract class AmbientStyleBase implements SettingStyle {
    protected static final double TWO_PI = Math.PI * 2;
@@ -62,7 +62,7 @@ abstract class AmbientStyleBase implements SettingStyle {
    private float[] keys = new float[0];
    private int orderCount = -1;
 
-   AmbientStyleBase(final FuriahAmbienceModule module, final AmbientStyle type, AmbientStyleBase.Spec spec) {
+   AmbientStyleBase(FuriahAmbienceModule module, AmbientStyle type, AmbientStyleBase.Spec spec) {
       this.module = module;
       this.type = type;
       this.spec = spec;
@@ -71,7 +71,6 @@ abstract class AmbientStyleBase implements SettingStyle {
       String name = type.displayName();
       this.on = new BooleanSetting(k + ".on", name, "Turns " + name + " on or off. Any number of styles can be on at once.", spec.onByDefault).nested();
       this.palette = new ColorSetting(name + " — Color", spec.defaultColor, module.palette);
-
       this.density = new SliderSetting(k + ".density", "Density", spec.densityHelp, 0.0, 200.0, spec.density, 5.0).unit("%");
       this.density
          .info(
@@ -128,7 +127,6 @@ abstract class AmbientStyleBase implements SettingStyle {
       this.collides = spec.collides == null
          ? null
          : new BooleanSetting(k + ".collides", "Collides with Blocks", "Never passes into solid blocks.", spec.collides);
-
    }
 
    protected final <S extends Setting> S setting(S setting) {
@@ -214,10 +212,10 @@ abstract class AmbientStyleBase implements SettingStyle {
    final float radius(AmbientEnv env) {
       if (env.preview) {
          return env.radius;
-      } else {
-         float r = this.distanceMode.get() == AmbientStyleBase.DistanceMode.CUSTOM ? this.customDistance.getFloat() : this.module.renderDistance.getFloat();
-         return Math.max(4.0F, Math.min(r, this.module.minecraftDistance()));
       }
+
+      float r = this.distanceMode.get() == AmbientStyleBase.DistanceMode.CUSTOM ? this.customDistance.getFloat() : this.module.renderDistance.getFloat();
+      return Math.max(4.0F, Math.min(r, this.module.minecraftDistance()));
    }
 
    final float lowest() {
@@ -236,10 +234,10 @@ abstract class AmbientStyleBase implements SettingStyle {
    int estimate(float r) {
       if (!this.spec.volume) {
          return this.fixedCount();
-      } else {
-         double n = this.spec.baseDensity * this.density.get() / 100.0 * this.volume(Math.min(r, this.module.minecraftDistance()));
-         return (int)Math.min((long)this.cap.getInt(), Math.round(n));
       }
+
+      double n = this.spec.baseDensity * this.density.get() / 100.0 * this.volume(Math.min(r, this.module.minecraftDistance()));
+      return (int)Math.min(this.cap.getInt(), Math.round(n));
    }
 
    int fixedCount() {
@@ -249,15 +247,15 @@ abstract class AmbientStyleBase implements SettingStyle {
    final boolean timeAllows(AmbientEnv env) {
       if (!env.dayCycle) {
          return true;
-      } else {
-         switch ((AmbientStyleBase.TimeRule)this.time.get()) {
-            case DAY:
-               return env.daylight > 0.5F;
-            case NIGHT:
-               return env.daylight < 0.5F;
-            default:
-               return true;
-         }
+      }
+
+      switch ((AmbientStyleBase.TimeRule)this.time.get()) {
+         case DAY:
+            return env.daylight > 0.5F;
+         case NIGHT:
+            return env.daylight < 0.5F;
+         default:
+            return true;
       }
    }
 
@@ -408,39 +406,39 @@ abstract class AmbientStyleBase implements SettingStyle {
       double d2 = dx * dx + dz * dz;
       if (d2 <= (double)r * r) {
          return true;
-      } else {
-         double d = Math.sqrt(d2);
-         double back = r * 0.96;
-         if (this.spec.nearBias > 1.0F) {
-            back = Math.max(r * 0.12, Math.sqrt(Math.pow(this.rng.next(), this.spec.nearBias)) * back);
-         }
+      }
 
-         double k = -back / d;
-         double turn = this.rng.signed() * 0.35;
-         double cos = Math.cos(turn);
-         double sin = Math.sin(turn);
-         double nx = (dx * cos - dz * sin) * k;
-         double nz = (dx * sin + dz * cos) * k;
-         double oldGround = this.pool.ground[i];
-         double x = env.camX + nx;
-         double z = env.camZ + nz;
-         double y = this.pool.y[i];
-         if (!Double.isNaN(oldGround)) {
-            double g = env.outdoorsOnly ? env.groundAt(x, z) : env.floorBelow(x, y + 2.0, z, 24);
-            if (!Double.isNaN(g)) {
-               y = g + (this.pool.y[i] - oldGround);
-               this.pool.ground[i] = g;
-            }
-         }
+      double d = Math.sqrt(d2);
+      double back = r * 0.96;
+      if (this.spec.nearBias > 1.0F) {
+         back = Math.max(r * 0.12, Math.sqrt(Math.pow(this.rng.next(), this.spec.nearBias)) * back);
+      }
 
-         if (env.solidAt(x, y, z)) {
-            return false;
-         } else {
-            this.pool.teleport(i, x, y, z);
-            this.pool.fadeIn[i] = 0.0F;
-            return true;
+      double k = -back / d;
+      double turn = this.rng.signed() * 0.35;
+      double cos = Math.cos(turn);
+      double sin = Math.sin(turn);
+      double nx = (dx * cos - dz * sin) * k;
+      double nz = (dx * sin + dz * cos) * k;
+      double oldGround = this.pool.ground[i];
+      double x = env.camX + nx;
+      double z = env.camZ + nz;
+      double y = this.pool.y[i];
+      if (!Double.isNaN(oldGround)) {
+         double g = env.outdoorsOnly ? env.groundAt(x, z) : env.floorBelow(x, y + 2.0, z, 24);
+         if (!Double.isNaN(g)) {
+            y = g + (this.pool.y[i] - oldGround);
+            this.pool.ground[i] = g;
          }
       }
+
+      if (env.solidAt(x, y, z)) {
+         return false;
+      }
+
+      this.pool.teleport(i, x, y, z);
+      this.pool.fadeIn[i] = 0.0F;
+      return true;
    }
 
    protected final boolean randomPlace(AmbientEnv env, int i, float r, float minR) {
@@ -497,14 +495,14 @@ abstract class AmbientStyleBase implements SettingStyle {
       this.rz = this.wz - env.viewZ;
       if (!env.frustum.sphere(this.rx, this.ry, this.rz, cullRadius)) {
          return false;
-      } else {
-         double dx = this.wx - env.eyeX;
-         double dy = this.wy - env.eyeY;
-         double dz = this.wz - env.eyeZ;
-         this.dist = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
-         this.fogK = env.fog(this.dist);
-         return true;
       }
+
+      double dx = this.wx - env.eyeX;
+      double dy = this.wy - env.eyeY;
+      double dz = this.wz - env.eyeZ;
+      this.dist = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
+      this.fogK = env.fog(this.dist);
+      return true;
    }
 
    protected final float fade(AmbientEnv env, int i, float r) {
@@ -634,14 +632,14 @@ abstract class AmbientStyleBase implements SettingStyle {
       return String.format(Locale.ROOT, "%s %d", this.type.displayName(), this.count());
    }
 
-   public static enum DistanceMode implements Displayable {
+   public enum DistanceMode implements Displayable {
       SECTION("Section Default", "The section's Render Distance"),
       CUSTOM("Custom", "Its own distance, below");
 
       private final String displayName;
       private final String description;
 
-      private DistanceMode(String displayName, String description) {
+      DistanceMode(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -681,7 +679,7 @@ abstract class AmbientStyleBase implements SettingStyle {
       float nearBias = 1.0F;
    }
 
-   public static enum TimeRule implements Displayable {
+   public enum TimeRule implements Displayable {
       ALWAYS("Always", "Day and night"),
       DAY("Day Only", "Only while the sun is up"),
       NIGHT("Night Only", "Only at night");
@@ -689,7 +687,7 @@ abstract class AmbientStyleBase implements SettingStyle {
       private final String displayName;
       private final String description;
 
-      private TimeRule(String displayName, String description) {
+      TimeRule(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

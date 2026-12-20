@@ -415,7 +415,7 @@ public final class Strokes {
       }
    }
 
-   public static enum Tool {
+   public enum Tool {
       BRUSH,
       PENCIL,
       MARKER,

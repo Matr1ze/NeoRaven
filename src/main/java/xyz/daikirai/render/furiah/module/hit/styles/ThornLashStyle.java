@@ -17,8 +17,8 @@ import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ThornLashStyle extends HitStyleBase {
    private static final float WHIP = 0.13333334F;
@@ -48,11 +48,7 @@ public final class ThornLashStyle extends HitStyleBase {
    private final ArrayDeque<ThornLashStyle.State> pool = new ArrayDeque<>();
 
    public ThornLashStyle() {
-      super(
-         HitStyle.THORN_LASH,
-         0.9F,
-         new ThemeTint()
-      );
+      super(HitStyle.THORN_LASH, 0.9F, new ThemeTint());
       this.tipColor = ThemeTint.detail(-1452088);
       this.petalColor = ThemeTint.detail(-5041618);
       this.vines = this.look(this.setting(new SliderSetting("thornlash.vines", "Vines", "How many vines lash out.", 1.0, 4.0, 3.0, 1.0)));
@@ -412,7 +408,6 @@ public final class ThornLashStyle extends HitStyleBase {
          double t = (p - s.snapAt) * fx.life / Math.max(0.25F, fx.timeScale);
          double wx = fx.basis.fx * 0.6;
          double wz = fx.basis.fz * 0.6;
-
          double amount = this.drift.getFloat() / 100.0;
          int petal = this.petalColor.getColor(0.5F) | 0xFF000000;
 
@@ -448,32 +443,32 @@ public final class ThornLashStyle extends HitStyleBase {
       ThornLashStyle.State s = (ThornLashStyle.State)fx.data;
       if (s == null) {
          return null;
-      } else {
-         float p = fx.progress();
-         String phase = p < 0.13333334F
-            ? "whipping out"
-            : (p < 0.35555556F ? "coiling" : (p < 0.44444448F ? "holding" : (p < 0.5555556F ? "snapping" : "petals")));
-         int landed = 0;
-
-         for (int i = 0; i < s.petals; i++) {
-            landed += s.landed[i] ? 1 : 0;
-         }
-
-         return String.format(
-            Locale.ROOT,
-            "%s: %d vine(s) %.1f turn(s), grown %.2f, coil x%.2f; %d splinters, %d petals (%d landed); light %.2f, night %.2f",
-            phase,
-            Math.min(4, this.vines.getInt()),
-            this.coilTurns.getFloat(),
-            grown(p),
-            looseness(p),
-            s.splinters,
-            s.petals,
-            landed,
-            fx.light,
-            fx.night
-         );
       }
+
+      float p = fx.progress();
+      String phase = p < 0.13333334F
+         ? "whipping out"
+         : (p < 0.35555556F ? "coiling" : (p < 0.44444448F ? "holding" : (p < 0.5555556F ? "snapping" : "petals")));
+      int landed = 0;
+
+      for (int i = 0; i < s.petals; i++) {
+         landed += s.landed[i] ? 1 : 0;
+      }
+
+      return String.format(
+         Locale.ROOT,
+         "%s: %d vine(s) %.1f turn(s), grown %.2f, coil x%.2f; %d splinters, %d petals (%d landed); light %.2f, night %.2f",
+         phase,
+         Math.min(4, this.vines.getInt()),
+         this.coilTurns.getFloat(),
+         grown(p),
+         looseness(p),
+         s.splinters,
+         s.petals,
+         landed,
+         fx.light,
+         fx.night
+      );
    }
 
    private static double hash(int a, int b) {

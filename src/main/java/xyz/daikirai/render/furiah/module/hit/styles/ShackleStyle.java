@@ -1,13 +1,11 @@
 package xyz.daikirai.render.furiah.module.hit.styles;
 
-import xyz.daikirai.render.furiah.fx.kit.Glitch;
-
 import java.util.ArrayDeque;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.Basis;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.kit.Chains;
+import xyz.daikirai.render.furiah.fx.kit.Glitch;
 import xyz.daikirai.render.furiah.fx.kit.Surface;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.module.hit.HitFx;
@@ -20,10 +18,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ShackleStyle extends HitStyleBase {
    private static final float WHIP = 0.21428573F;
@@ -56,11 +54,7 @@ public final class ShackleStyle extends HitStyleBase {
    private final ArrayDeque<ShackleStyle.State> pool = new ArrayDeque<>();
 
    public ShackleStyle() {
-      super(
-         HitStyle.SHACKLE,
-         0.7F,
-         new ThemeTint()
-      );
+      super(HitStyle.SHACKLE, 0.7F, new ThemeTint());
       this.material = this.materialSetting("shackle", Material.GOLD, "What the chain is made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting("shackle", Finish.METALLIC, this.material);
       this.links = this.look(this.setting(new SliderSetting("shackle.links", "Links", "How many links the chain has.", 12.0, 36.0, 20.0, 1.0)));
@@ -485,42 +479,42 @@ public final class ShackleStyle extends HitStyleBase {
       ShackleStyle.State s = (ShackleStyle.State)fx.data;
       if (s == null) {
          return null;
-      } else {
-         this.measure(fx);
-         int chains = fx.crit ? 2 : 1;
-         StringBuilder sb = new StringBuilder(
-            String.format(
-               Locale.ROOT,
-               "%s, wrap %.2f up (%s), radius %.2f, %d x %d links of %.3f, %d turn(s)",
-               this.material.get().displayName(),
-               this.height(fx),
-               this.wrapHeight.get().displayName(),
-               this.radius,
-               chains,
-               this.n,
-               this.link,
-               this.turns
-            )
-         );
-         if (s.burst) {
-            int grounded = 0;
-            double lowest = Double.MAX_VALUE;
+      }
 
-            for (int k = 0; k < chains; k++) {
-               for (int i = 0; i < s.n; i++) {
-                  double above = s.ropes[k].y(i) - s.floor;
-                  lowest = Math.min(lowest, above);
-                  grounded += above < 0.03 ? 1 : 0;
-               }
+      this.measure(fx);
+      int chains = fx.crit ? 2 : 1;
+      StringBuilder sb = new StringBuilder(
+         String.format(
+            Locale.ROOT,
+            "%s, wrap %.2f up (%s), radius %.2f, %d x %d links of %.3f, %d turn(s)",
+            this.material.get().displayName(),
+            this.height(fx),
+            this.wrapHeight.get().displayName(),
+            this.radius,
+            chains,
+            this.n,
+            this.link,
+            this.turns
+         )
+      );
+      if (s.burst) {
+         int grounded = 0;
+         double lowest = Double.MAX_VALUE;
+
+         for (int k = 0; k < chains; k++) {
+            for (int i = 0; i < s.n; i++) {
+               double above = s.ropes[k].y(i) - s.floor;
+               lowest = Math.min(lowest, above);
+               grounded += above < 0.03 ? 1 : 0;
             }
-
-            sb.append(String.format(Locale.ROOT, "; burst: %d of %d links on the ground, the lowest %.3f above it", grounded, chains * s.n, lowest));
-         } else {
-            sb.append(fx.progress() < 0.35714287F ? "; whipping round" : "; locked");
          }
 
-         return sb.toString();
+         sb.append(String.format(Locale.ROOT, "; burst: %d of %d links on the ground, the lowest %.3f above it", grounded, chains * s.n, lowest));
+      } else {
+         sb.append(fx.progress() < 0.35714287F ? "; whipping round" : "; locked");
       }
+
+      return sb.toString();
    }
 
    private static double hash(int a, int b) {
@@ -555,7 +549,7 @@ public final class ShackleStyle extends HitStyleBase {
       }
    }
 
-   public static enum WrapHeight implements Displayable {
+   public enum WrapHeight implements Displayable {
       IMPACT("Impact point", "At the height you hit, on the torso"),
       CHEST("Chest", "Round the chest"),
       WAIST("Waist", "Round the waist");
@@ -563,7 +557,7 @@ public final class ShackleStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private WrapHeight(String displayName, String description) {
+      WrapHeight(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

@@ -11,10 +11,10 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class IconBurstStyle extends HitStyleBase {
    public final ModeSetting<IconBurstStyle.Icon> icon;
@@ -99,7 +99,7 @@ public final class IconBurstStyle extends HitStyleBase {
       }
    }
 
-   public static enum Icon implements Displayable {
+   public enum Icon implements Displayable {
       HEARTS("Hearts", "Hearts"),
       BROKEN_HEARTS("Broken Hearts", "Hearts split in two"),
       STARS("Stars", "Five-point stars"),
@@ -111,7 +111,7 @@ public final class IconBurstStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private Icon(String displayName, String description) {
+      Icon(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

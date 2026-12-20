@@ -7,8 +7,8 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class PulseWaveEffect extends AuraEffect {
    public final SliderSetting interval = this.setting(new SliderSetting("pulse.interval", "Interval", "Time between waves.", 0.3, 3.0, 1.0, 0.05).unit("s"));

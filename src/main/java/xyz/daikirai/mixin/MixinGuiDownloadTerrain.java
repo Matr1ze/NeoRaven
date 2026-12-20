@@ -13,36 +13,38 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.daikirai.gui.onyx.LoadingOverlay;
 import xyz.daikirai.gui.onyx.Text;
+import xyz.daikirai.module.render.WarpTransitionModule;
 
-/**
- * Same loading overlay for the "Downloading terrain" screen that follows a successful login, so the
- * join sequence does not flash back to the vanilla dirt background after the connect screen.
- */
 @Mixin(GuiDownloadTerrain.class)
 public class MixinGuiDownloadTerrain {
+   @Inject(method = "drawScreen", at = @At("HEAD"), cancellable = true)
+   private void clickgui$loadingOverlay(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+      if (WarpTransitionModule.hidesLoadingScreen()) {
+         ci.cancel();
+      } else {
+         Minecraft mc = Minecraft.func_71410_x();
+         ScaledResolution resolution = new ScaledResolution(mc);
+         ServerData server = mc.func_147104_D();
+         LoadingOverlay.render(
+            resolution.func_78326_a(),
+            resolution.func_78328_b(),
+            I18n.func_135052_a("multiplayer.downloadingTerrain", new Object[0]),
+            server == null ? "" : Text.strip(server.field_78847_a)
+         );
+      }
+   }
 
-    @Inject(method = "drawScreen", at = @At("HEAD"), cancellable = true)
-    private void clickgui$loadingOverlay(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
-        // Warp Transition covers the screen: no terrain screen on top of its sweep.
-        if (xyz.daikirai.module.render.WarpTransitionModule.hidesLoadingScreen()) {
-            ci.cancel();
-            return;
-        }
-        Minecraft mc = Minecraft.getMinecraft();
-        ScaledResolution resolution = new ScaledResolution(mc);
-        ServerData server = mc.getCurrentServerData();
-        LoadingOverlay.render(resolution.getScaledWidth(), resolution.getScaledHeight(),
-                I18n.format("multiplayer.downloadingTerrain"),
-                server == null ? "" : Text.strip(server.serverName));
-    }
+   @Redirect(method = "drawScreen", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiDownloadTerrain;drawBackground(I)V"))
+   private void clickgui$ownBackdrop(GuiDownloadTerrain screen, int tint) {
+   }
 
-    @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiDownloadTerrain;drawBackground(I)V"))
-    private void clickgui$ownBackdrop(GuiDownloadTerrain screen, int tint) {
-    }
-
-    @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiDownloadTerrain;drawCenteredString(Lnet/minecraft/client/gui/FontRenderer;Ljava/lang/String;III)V"))
-    private void clickgui$ownStatus(GuiDownloadTerrain screen, FontRenderer font, String text, int x, int y, int color) {
-    }
+   @Redirect(
+      method = "drawScreen",
+      at = @At(
+         value = "INVOKE",
+         target = "Lnet/minecraft/client/gui/GuiDownloadTerrain;drawCenteredString(Lnet/minecraft/client/gui/FontRenderer;Ljava/lang/String;III)V"
+      )
+   )
+   private void clickgui$ownStatus(GuiDownloadTerrain screen, FontRenderer font, String text, int x, int y, int color) {
+   }
 }

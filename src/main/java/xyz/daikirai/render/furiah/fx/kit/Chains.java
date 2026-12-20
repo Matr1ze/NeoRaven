@@ -388,55 +388,53 @@ public final class Chains {
       double al = Math.sqrt(ax * ax + ay * ay + az * az);
       if (al < 1.0E-6) {
          return false;
-      } else {
-         double bz;
-         double by;
-         double d;
-         double bx;
-         double bl;
-         if ((
-               bl = Math.sqrt(
-                  (bx = ux - (ax = ax / al) * (d = ux * ax + uy * (ay = ay / al) + uz * (az = az / al))) * bx
-                     + (by = uy - ay * d) * by
-                     + (bz = uz - az * d) * bz
-               )
-            )
-            < 1.0E-6) {
-            bx = Math.abs(ay) < 0.9 ? -az : 0.0;
-            by = Math.abs(ay) < 0.9 ? 0.0 : az;
-            bz = Math.abs(ay) < 0.9 ? ax : -ay;
-            bl = Math.sqrt(bx * bx + by * by + bz * bz);
-         }
-
-         double var49;
-         double var50;
-         double qx = ay * (var49 = bz / bl) - az * (var50 = by / bl);
-         double var51;
-         double qy = az * (var51 = bx / bl) - ax * var49;
-         double qz = ax * var50 - ay * var51;
-         if (turned) {
-            double tx = var51;
-            double ty = var50;
-            double tz = var49;
-            var51 = qx;
-            var50 = qy;
-            var49 = qz;
-            qx = -tx;
-            qy = -ty;
-            qz = -tz;
-         }
-
-         AXES[0] = ax;
-         AXES[1] = ay;
-         AXES[2] = az;
-         AXES[3] = var51;
-         AXES[4] = var50;
-         AXES[5] = var49;
-         AXES[6] = qx;
-         AXES[7] = qy;
-         AXES[8] = qz;
-         return true;
       }
+
+      double bz;
+      double by;
+      double d;
+      double bx;
+      double bl;
+      if ((
+            bl = Math.sqrt(
+               (bx = ux - (ax = ax / al) * (d = ux * ax + uy * (ay = ay / al) + uz * (az = az / al))) * bx + (by = uy - ay * d) * by + (bz = uz - az * d) * bz
+            )
+         )
+         < 1.0E-6) {
+         bx = Math.abs(ay) < 0.9 ? -az : 0.0;
+         by = Math.abs(ay) < 0.9 ? 0.0 : az;
+         bz = Math.abs(ay) < 0.9 ? ax : -ay;
+         bl = Math.sqrt(bx * bx + by * by + bz * bz);
+      }
+
+      double var49;
+      double var50;
+      double qx = ay * (var49 = bz / bl) - az * (var50 = by / bl);
+      double var51;
+      double qy = az * (var51 = bx / bl) - ax * var49;
+      double qz = ax * var50 - ay * var51;
+      if (turned) {
+         double tx = var51;
+         double ty = var50;
+         double tz = var49;
+         var51 = qx;
+         var50 = qy;
+         var49 = qz;
+         qx = -tx;
+         qy = -ty;
+         qz = -tz;
+      }
+
+      AXES[0] = ax;
+      AXES[1] = ay;
+      AXES[2] = az;
+      AXES[3] = var51;
+      AXES[4] = var50;
+      AXES[5] = var49;
+      AXES[6] = qx;
+      AXES[7] = qy;
+      AXES[8] = qz;
+      return true;
    }
 
    public static void padlock(

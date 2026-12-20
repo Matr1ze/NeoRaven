@@ -4,14 +4,16 @@ import java.nio.IntBuffer;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import xyz.daikirai.render.furiah.fx.Rng;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import xyz.daikirai.render.furiah.fx.Rng;
 
 public final class SkinSampler {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final int MAX_CACHED = 24;
    private static final Map<ResourceLocation, SkinSampler.Image> CACHE = new LinkedHashMap<ResourceLocation, SkinSampler.Image>(16, 0.75F, true) {
       @Override
@@ -34,29 +36,29 @@ public final class SkinSampler {
          SkinSampler.Image img = CACHE.get(r);
          if (img != null) {
             return img;
-         } else {
-            try {
-               int id = BodyProxy.texture(r);
-               GlStateManager.bindTexture(id);
-               Vfx.resetTextureBinding();
-               int w = GL11.glGetTexLevelParameteri(3553, 0, 4096);
-               int h = GL11.glGetTexLevelParameteri(3553, 0, 4097);
-               if (w > 0 && h > 0 && w <= 1024 && h <= 1024) {
-                  IntBuffer buf = BufferUtils.createIntBuffer(w * h);
-                  GL11.glGetTexImage(3553, 0, 32993, 33639, buf);
-                  int[] argb = new int[w * h];
-                  buf.get(argb);
-                  img = new SkinSampler.Image(w, h, argb);
-                  CACHE.put(r, img);
-                  return img;
-               } else {
-                  return null;
-               }
-            } catch (RuntimeException | LinkageError var7) {
-               failed = true;
-               LOG.warn("Skin colors could not be read; kill effects use plain colors instead", var7);
+         }
+
+         try {
+            int id = BodyProxy.texture(r);
+            GlStateManager.func_179144_i(id);
+            Vfx.resetTextureBinding();
+            int w = GL11.glGetTexLevelParameteri(3553, 0, 4096);
+            int h = GL11.glGetTexLevelParameteri(3553, 0, 4097);
+            if (w > 0 && h > 0 && w <= 1024 && h <= 1024) {
+               IntBuffer buf = BufferUtils.createIntBuffer(w * h);
+               GL11.glGetTexImage(3553, 0, 32993, 33639, buf);
+               int[] argb = new int[w * h];
+               buf.get(argb);
+               img = new SkinSampler.Image(w, h, argb);
+               CACHE.put(r, img);
+               return img;
+            } else {
                return null;
             }
+         } catch (RuntimeException | LinkageError var7) {
+            failed = true;
+            LOG.warn("Skin colors could not be read; kill effects use plain colors instead", var7);
+            return null;
          }
       } else {
          return null;
@@ -119,26 +121,26 @@ public final class SkinSampler {
       SkinSampler.Image img = image(s.skin);
       if (img == null) {
          return fallback;
-      } else {
-         PlayerModel.Box base = PlayerModel.base(part, s.slim);
-         PlayerModel.faceUV(base, 4, UV);
-         long r = 0L;
-         long g = 0L;
-         long b = 0L;
-         int n = 0;
-
-         for (int k = 0; k < 16; k++) {
-            double u = (UV[0] + (UV[2] - UV[0]) * (k % 4 + 0.5) / 4.0) / base.texW;
-            double v = (UV[1] + (UV[3] - UV[1]) * (k / 4 + 0.5) / 4.0) / base.texH;
-            int c = img.at(u, v);
-            r += c >> 16 & 0xFF;
-            g += c >> 8 & 0xFF;
-            b += c & 0xFF;
-            n++;
-         }
-
-         return 0xFF000000 | (int)(r / n) << 16 | (int)(g / n) << 8 | (int)(b / n);
       }
+
+      PlayerModel.Box base = PlayerModel.base(part, s.slim);
+      PlayerModel.faceUV(base, 4, UV);
+      long r = 0L;
+      long g = 0L;
+      long b = 0L;
+      int n = 0;
+
+      for (int k = 0; k < 16; k++) {
+         double u = (UV[0] + (UV[2] - UV[0]) * (k % 4 + 0.5) / 4.0) / base.texW;
+         double v = (UV[1] + (UV[3] - UV[1]) * (k / 4 + 0.5) / 4.0) / base.texH;
+         int c = img.at(u, v);
+         r += c >> 16 & 0xFF;
+         g += c >> 8 & 0xFF;
+         b += c & 0xFF;
+         n++;
+      }
+
+      return 0xFF000000 | (int)(r / n) << 16 | (int)(g / n) << 8 | (int)(b / n);
    }
 
    public static final class Image {

@@ -16,10 +16,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class TarotEffect extends AuraEffect {
    private static final double FLIP = 0.7;
@@ -44,19 +44,14 @@ public final class TarotEffect extends AuraEffect {
    private double puff;
 
    public TarotEffect() {
-      super(
-         EffectType.TAROT,
-         "tarot",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.TAROT, "tarot", new ThemeTint(), true);
       this.symbolColor = ThemeTint.detail(-1185802);
       this.foil = this.setting(
          new ModeSetting<>(
                "tarot.material", "Foil", "The borders' metal leaf: Gold, Silver, Rose gold, or Custom (the Foil Tint).", Cards.Foil.class, Cards.Foil.GOLD
             )
             .style(ModeSetting.Style.CHIPS)
-            .keywords(new String[]{"foil", "gold", "silver", "rose gold", "material", "metal"})
+            .keywords("foil", "gold", "silver", "rose gold", "material", "metal")
       );
       this.foilTint = ThemeTint.detail(-1851025);
       this.cards = this.look(this.setting(new SliderSetting("tarot.cards", "Cards", "How many cards float round the target.", 3.0, 5.0, 3.0, 1.0)));
@@ -330,7 +325,7 @@ public final class TarotEffect extends AuraEffect {
       CardArt.paintAllForTest();
    }
 
-   public static enum Arrangement implements Displayable {
+   public enum Arrangement implements Displayable {
       ARC("Arc", "An arc round the chest"),
       ORBIT("Orbit", "All the way round"),
       CROWN("Crown above head", "A small ring above the head");
@@ -338,7 +333,7 @@ public final class TarotEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private Arrangement(String displayName, String description) {
+      Arrangement(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

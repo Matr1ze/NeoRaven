@@ -41,17 +41,17 @@ final class FirefliesStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         p.a[i] = this.rng.next() * 10.0F;
-         p.b[i] = this.rng.range(2.2F, 5.5F);
-         p.c[i] = this.rng.range(0.35F, 0.6F);
-         p.d[i] = this.rng.next() * 500.0F;
-         p.size[i] = this.rng.range(0.7F, 1.3F);
-         p.e[i] = Double.isNaN(p.ground[i]) ? 1.5F : (float)(p.y[i] - p.ground[i]);
-         p.life[i] = 1.0E9F;
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      p.a[i] = this.rng.next() * 10.0F;
+      p.b[i] = this.rng.range(2.2F, 5.5F);
+      p.c[i] = this.rng.range(0.35F, 0.6F);
+      p.d[i] = this.rng.next() * 500.0F;
+      p.size[i] = this.rng.range(0.7F, 1.3F);
+      p.e[i] = Double.isNaN(p.ground[i]) ? 1.5F : (float)(p.y[i] - p.ground[i]);
+      p.life[i] = 1.0E9F;
+      return true;
    }
 
    @Override
@@ -72,12 +72,12 @@ final class FirefliesStyle extends AmbientStyleBase {
 
       if (env.solidAt(nx, ny, nz)) {
          return true;
-      } else {
-         p.x[i] = nx;
-         p.y[i] = ny;
-         p.z[i] = nz;
-         return true;
       }
+
+      p.x[i] = nx;
+      p.y[i] = ny;
+      p.z[i] = nz;
+      return true;
    }
 
    private float blink(AmbientEnv env, int i) {

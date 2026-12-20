@@ -10,112 +10,129 @@ import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.module.render.WatermarkModule;
 import xyz.daikirai.music.MusicScreen;
 
-/** OpenMoon's foreground transition, selected when the island is off. */
 public final class ClickGuiBlur {
-    private static WeakReference<GuiScreen> screen = new WeakReference<>(null);
-    private static long openedAt, closingAt, duration;
-    private static float closingFrom;
-    private static boolean selected, closeSelected;
+   private static WeakReference<GuiScreen> screen = new WeakReference<>(null);
+   private static long openedAt;
+   private static long closingAt;
+   private static long duration;
+   private static float closingFrom;
+   private static boolean selected;
+   private static boolean closeSelected;
 
-    private ClickGuiBlur() {}
+   private ClickGuiBlur() {
+   }
 
-    public static void screenOpening(GuiScreen previous, GuiScreen next) {
-        if (next instanceof OnyxClickGui || next instanceof SamsaraClickGui || next instanceof ClickGui
-                || next instanceof MusicScreen) {
-            if (next == screen.get() && previous != null && previous != next) {
-                // Editors and dialogs return to their already open parent.
-                openedAt = System.nanoTime() - duration;
-                closingAt = 0L;
-                closeSelected = false;
-                return;
-            }
-            screen = new WeakReference<>(next);
-            selected = islandOff();
-            closeSelected = false;
-            openedAt = System.nanoTime();
-            duration = ClickGuiModule.transitionDuration() * 1_000_000L;
-            closingAt = 0L;
-        } else if (next == null && previous == screen.get()) {
+   public static void screenOpening(GuiScreen previous, GuiScreen next) {
+      if (!(next instanceof OnyxClickGui) && !(next instanceof SamsaraClickGui) && !(next instanceof ClickGui) && !(next instanceof MusicScreen)) {
+         if (next == null && previous == screen.get()) {
             screen.clear();
-        }
-    }
+         }
+      } else {
+         if (next == screen.get() && previous != null && previous != next) {
+            openedAt = System.nanoTime() - duration;
+            closingAt = 0L;
+            closeSelected = false;
+            return;
+         }
 
-    public static boolean enabled(GuiScreen gui) {
-        return selected && gui != null && gui == screen.get();
-    }
+         screen = new WeakReference<>(next);
+         selected = islandOff();
+         closeSelected = false;
+         openedAt = System.nanoTime();
+         duration = ClickGuiModule.transitionDuration() * 1000000L;
+         closingAt = 0L;
+      }
+   }
 
-    public static boolean selectClose(GuiScreen gui) {
-        if (gui == null || gui != screen.get()) return false;
-        if (!closeSelected) {
+   public static boolean enabled(GuiScreen gui) {
+      return selected && gui != null && gui == screen.get();
+   }
+
+   public static boolean selectClose(GuiScreen gui) {
+      if (gui != null && gui == screen.get()) {
+         if (!closeSelected) {
             boolean blur = islandOff();
-            if (blur && !selected) openedAt = System.nanoTime() - duration;
+            if (blur && !selected) {
+               openedAt = System.nanoTime() - duration;
+            }
+
             selected = blur;
             closeSelected = true;
-        }
-        return selected;
-    }
+         }
 
-    /**
-     * The blur transition is the fallback whenever the island is not on screen: the whole Watermark
-     * module off, or just its island switch. Both leave nothing for a morph to grow out of.
-     */
-    private static boolean islandOff() {
-        WatermarkModule watermark = WatermarkModule.instance;
-        return watermark == null || !watermark.isEnabled() || !WatermarkModule.islandVisible();
-    }
+         return selected;
+      } else {
+         return false;
+      }
+   }
 
-    /** True while the GUI must stay open so the last frames can be drawn. */
-    public static boolean deferClose() {
-        long now = System.nanoTime();
-        if (closingAt == 0L) {
-            closingFrom = progress(now);
-            duration = ClickGuiModule.transitionDuration() * 1_000_000L;
-            closingAt = now;
-        }
-        return progress(now) > 0.0F;
-    }
+   private static boolean islandOff() {
+      WatermarkModule watermark = WatermarkModule.instance;
+      return watermark == null || !watermark.isEnabled() || !WatermarkModule.islandVisible();
+   }
 
-    public static boolean finishClosing(GuiScreen gui) {
-        if (!enabled(gui) || closingAt == 0L || progress(System.nanoTime()) > 0.0F) return false;
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.currentScreen != gui) return false;
-        mc.displayGuiScreen(null);
-        return true;
-    }
+   public static boolean deferClose() {
+      long now = System.nanoTime();
+      if (closingAt == 0L) {
+         closingFrom = progress(now);
+         duration = ClickGuiModule.transitionDuration() * 1000000L;
+         closingAt = now;
+      }
 
-    public static boolean interactive(GuiScreen gui) {
-        return !enabled(gui) || closingAt == 0L && progress(System.nanoTime()) >= 1.0F;
-    }
+      return progress(now) > 0.0F;
+   }
 
-    public static float visibility(GuiScreen gui) {
-        return enabled(gui) ? eased(progress(System.nanoTime())) : 1.0F;
-    }
+   public static boolean finishClosing(GuiScreen gui) {
+      if (enabled(gui) && closingAt != 0L && !(progress(System.nanoTime()) > 0.0F)) {
+         Minecraft mc = Minecraft.func_71410_x();
+         if (mc.field_71462_r != gui) {
+            return false;
+         }
 
-    static float scale(GuiScreen gui) {
-        return zoom(visibility(gui));
-    }
+         mc.func_147108_a(null);
+         return true;
+      } else {
+         return false;
+      }
+   }
 
-    static float zoom(float visibility) {
-        return 1.0F + 0.15F * (1.0F - visibility);
-    }
+   public static boolean interactive(GuiScreen gui) {
+      return !enabled(gui) || closingAt == 0L && progress(System.nanoTime()) >= 1.0F;
+   }
 
-    public static void draw(GuiScreen gui, Runnable drawPanels) {
-        float eased = visibility(gui);
-        if (eased >= 1.0F) {
-            drawPanels.run();
-            return;
-        }
-        GuiOpenAnimation.drawBlurred(gui.width, gui.height, drawPanels, eased, zoom(eased));
-    }
+   public static float visibility(GuiScreen gui) {
+      return enabled(gui) ? eased(progress(System.nanoTime())) : 1.0F;
+   }
 
-    private static float progress(long now) {
-        if (duration == 0L) return closingAt == 0L ? 1.0F : 0.0F;
-        return closingAt == 0L ? Math.min(1.0F, (now - openedAt) / (float) duration)
-                : Math.max(0.0F, closingFrom - (now - closingAt) / (float) duration);
-    }
+   static float scale(GuiScreen gui) {
+      return zoom(visibility(gui));
+   }
 
-    static float eased(float progress) {
-        float remaining = 1.0F - progress;
-        return 1.0F - remaining * remaining * remaining;
-    }
+   static float zoom(float visibility) {
+      return 1.0F + 0.15F * (1.0F - visibility);
+   }
+
+   public static void draw(GuiScreen gui, Runnable drawPanels) {
+      float eased = visibility(gui);
+      if (eased >= 1.0F) {
+         drawPanels.run();
+      } else {
+         GuiOpenAnimation.drawBlurred(gui.field_146294_l, gui.field_146295_m, drawPanels, eased, zoom(eased));
+      }
+   }
+
+   private static float progress(long now) {
+      if (duration == 0L) {
+         return closingAt == 0L ? 1.0F : 0.0F;
+      } else {
+         return closingAt == 0L
+            ? Math.min(1.0F, (float)(now - openedAt) / (float)duration)
+            : Math.max(0.0F, closingFrom - (float)(now - closingAt) / (float)duration);
+      }
+   }
+
+   static float eased(float progress) {
+      float remaining = 1.0F - progress;
+      return 1.0F - remaining * remaining * remaining;
+   }
 }

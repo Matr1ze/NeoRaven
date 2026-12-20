@@ -1,5 +1,6 @@
 package xyz.daikirai.render;
 
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -10,296 +11,360 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GLContext;
 import org.lwjgl.opengl.EXTBlendMinmax;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GLContext;
 import org.lwjgl.util.vector.Matrix4f;
 import xyz.daikirai.gui.onyx.render.Shader;
 
-/** Depth-clipped volumetric mist and independently depth-tested world motes. */
 public final class FloatingFogRenderer {
-    private static final int FRAMEBUFFER_BINDING = 0x8CA6;
-    private static final int READ_FRAMEBUFFER_BINDING = 0x8CAA;
-    private static final int READ_FRAMEBUFFER = 0x8CA8;
-    private static final float CELL_XZ = 8.0f;
-    private static final float CELL_Y = 4.5f;
-    private static final int NOISE_PERIOD = 128;
-    private static final double PARTICLE_CELL = 4.0;
+   private static final int FRAMEBUFFER_BINDING = 36006;
+   private static final int READ_FRAMEBUFFER_BINDING = 36010;
+   private static final int READ_FRAMEBUFFER = 36008;
+   private static final float CELL_XZ = 8.0F;
+   private static final float CELL_Y = 4.5F;
+   private static final int NOISE_PERIOD = 128;
+   private static final double PARTICLE_CELL = 4.0;
+   private final Minecraft mc = Minecraft.func_71410_x();
+   private final FloatBuffer matrices = BufferUtils.createFloatBuffer(16);
+   private final IntBuffer viewport = BufferUtils.createIntBuffer(16);
+   private final Matrix4f projection = new Matrix4f();
+   private final Matrix4f view = new Matrix4f();
+   private final Matrix4f inverse = new Matrix4f();
+   private final Matrix4f camera = new Matrix4f();
+   private Shader volume;
+   private Shader composite;
+   private Shader mote;
+   private int depthTexture;
+   private int fogTexture;
+   private int fogTarget;
+   private int width;
+   private int height;
+   private boolean failed;
+   private World world;
+   private long previousFrame;
+   private double drift;
 
-    private final Minecraft mc = Minecraft.getMinecraft();
-    private final FloatBuffer matrices = BufferUtils.createFloatBuffer(16);
-    private final IntBuffer viewport = BufferUtils.createIntBuffer(16);
-    private final Matrix4f projection = new Matrix4f();
-    private final Matrix4f view = new Matrix4f();
-    private final Matrix4f inverse = new Matrix4f();
-    private final Matrix4f camera = new Matrix4f();
-    private Shader volume, composite, mote;
-    private int depthTexture, fogTexture, fogTarget, width, height;
-    private boolean failed;
-    private World world;
-    private long previousFrame;
-    private double drift;
+   public void reset() {
+      this.failed = false;
+      this.previousFrame = 0L;
+   }
 
-    public void reset() {
-        failed = false;
-        previousFrame = 0;
-    }
+   public void dispose() {
+      if (this.fogTarget != 0) {
+         OpenGlHelper.func_153174_h(this.fogTarget);
+      }
 
-    public void dispose() {
-        if (fogTarget != 0) OpenGlHelper.glDeleteFramebuffers(fogTarget);
-        if (depthTexture != 0) GL11.glDeleteTextures(depthTexture);
-        if (fogTexture != 0) GL11.glDeleteTextures(fogTexture);
-        fogTarget = depthTexture = fogTexture = width = height = 0;
-        world = null;
-        previousFrame = 0;
-        drift = 0;
-    }
+      if (this.depthTexture != 0) {
+         GL11.glDeleteTextures(this.depthTexture);
+      }
 
-    public void render(float partial, float density, float range, float speed, int color, boolean particles) {
-        if (failed || !OpenGlHelper.shadersSupported || !OpenGlHelper.framebufferSupported) return;
-        if (density <= 0 && !particles) return;
-        GL11.glGetInteger(GL11.GL_VIEWPORT, viewport);
-        int x = viewport.get(0), y = viewport.get(1), w = viewport.get(2), h = viewport.get(3);
-        if (w < 2 || h < 2 || GL11.glGetInteger(GL11.GL_DEPTH_BITS) == 0) return;
+      if (this.fogTexture != 0) {
+         GL11.glDeleteTextures(this.fogTexture);
+      }
 
-        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, (FloatBuffer) matrices.clear());
-        projection.load(matrices);
-        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, (FloatBuffer) matrices.clear());
-        view.load(matrices);
-        if (Matrix4f.invert(view, camera) == null) return;
-        Matrix4f.mul(projection, view, inverse);
-        if (Matrix4f.invert(inverse, inverse) == null) return;
+      this.fogTarget = this.depthTexture = this.fogTexture = this.width = this.height = 0;
+      this.world = null;
+      this.previousFrame = 0L;
+      this.drift = 0.0;
+   }
 
-        RenderManager origin = mc.getRenderManager();
-        Vec3 player = WorldRenderState.position(mc.thePlayer, partial);
-        if (world != mc.theWorld) {
-            world = mc.theWorld;
-            previousFrame = 0;
-            drift = 0;
-        }
-        long now = System.nanoTime();
-        if (previousFrame != 0) drift += Math.min(.1, (now - previousFrame) * 1e-9) * speed;
-        previousFrame = now;
+   public void render(float partial, float density, float range, float speed, int color, boolean particles) {
+      if (!this.failed && OpenGlHelper.field_148824_g && OpenGlHelper.field_148823_f) {
+         if (!(density <= 0.0F) || particles) {
+            GL11.glGetInteger(2978, this.viewport);
+            int x = this.viewport.get(0);
+            int y = this.viewport.get(1);
+            int w = this.viewport.get(2);
+            int h = this.viewport.get(3);
+            if (w >= 2 && h >= 2 && GL11.glGetInteger(3414) != 0) {
+               GL11.glGetFloat(2983, (FloatBuffer)((Buffer)this.matrices).clear());
+               this.projection.load(this.matrices);
+               GL11.glGetFloat(2982, (FloatBuffer)((Buffer)this.matrices).clear());
+               this.view.load(this.matrices);
+               if (Matrix4f.invert(this.view, this.camera) != null) {
+                  Matrix4f.mul(this.projection, this.view, this.inverse);
+                  if (Matrix4f.invert(this.inverse, this.inverse) != null) {
+                     RenderManager origin = this.mc.func_175598_ae();
+                     Vec3 player = WorldRenderState.position(this.mc.field_71439_g, partial);
+                     if (this.world != this.mc.field_71441_e) {
+                        this.world = this.mc.field_71441_e;
+                        this.previousFrame = 0L;
+                        this.drift = 0.0;
+                     }
 
-        // Copying depth from a multisample framebuffer isn't supported by CopyTexSubImage2D.
-        // World-space particles can still use the original multisampled depth buffer.
-        boolean drawFog = density > 0 && GL11.glGetInteger(GL13.GL_SAMPLES) <= 1;
-        int scene = GL11.glGetInteger(FRAMEBUFFER_BINDING);
-        boolean splitFramebuffer = GLContext.getCapabilities().OpenGL30
-                || GLContext.getCapabilities().GL_ARB_framebuffer_object;
-        int read = splitFramebuffer ? GL11.glGetInteger(READ_FRAMEBUFFER_BINDING) : scene;
-        try (WorldRenderState state = new WorldRenderState(true)) {
-            int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-            OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit + 1);
-            int texture1 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-            try {
-                GL11.glDisable(GL11.GL_COLOR_LOGIC_OP);
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
-                GL11.glDisable(GL11.GL_STENCIL_TEST);
-                GL11.glColorMask(true, true, true, true);
-                if (GLContext.getCapabilities().OpenGL14) GL14.glBlendEquation(GL14.GL_FUNC_ADD);
-                else if (GLContext.getCapabilities().GL_EXT_blend_minmax) {
-                    EXTBlendMinmax.glBlendEquationEXT(GL14.GL_FUNC_ADD);
-                }
-                if (drawFog) drawVolume(x, y, w, h, scene, origin, player, density, range, color);
-                if (particles) drawMotes(origin, player, range, color);
-            } finally {
-                OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, scene);
-                if (splitFramebuffer && read != scene) OpenGlHelper.glBindFramebuffer(READ_FRAMEBUFFER, read);
-                bind(1, texture1);
-                bind(0, texture0);
+                     long now = System.nanoTime();
+                     if (this.previousFrame != 0L) {
+                        this.drift = this.drift + Math.min(0.1, (now - this.previousFrame) * 1.0E-9) * speed;
+                     }
+
+                     this.previousFrame = now;
+                     boolean drawFog = density > 0.0F && GL11.glGetInteger(32937) <= 1;
+                     int scene = GL11.glGetInteger(36006);
+                     boolean splitFramebuffer = GLContext.getCapabilities().OpenGL30 || GLContext.getCapabilities().GL_ARB_framebuffer_object;
+                     int read = splitFramebuffer ? GL11.glGetInteger(36010) : scene;
+
+                     try (WorldRenderState state = new WorldRenderState(true)) {
+                        int texture0 = GL11.glGetInteger(32873);
+                        OpenGlHelper.func_77473_a(OpenGlHelper.field_77478_a + 1);
+                        int texture1 = GL11.glGetInteger(32873);
+
+                        try {
+                           GL11.glDisable(3058);
+                           GL11.glDisable(3089);
+                           GL11.glDisable(2960);
+                           GL11.glColorMask(true, true, true, true);
+                           if (GLContext.getCapabilities().OpenGL14) {
+                              GL14.glBlendEquation(32774);
+                           } else if (GLContext.getCapabilities().GL_EXT_blend_minmax) {
+                              EXTBlendMinmax.glBlendEquationEXT(32774);
+                           }
+
+                           if (drawFog) {
+                              this.drawVolume(x, y, w, h, scene, origin, player, density, range, color);
+                           }
+
+                           if (particles) {
+                              this.drawMotes(origin, player, range, color);
+                           }
+                        } finally {
+                           OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, scene);
+                           if (splitFramebuffer && read != scene) {
+                              OpenGlHelper.func_153171_g(36008, read);
+                           }
+
+                           bind(1, texture1);
+                           bind(0, texture0);
+                        }
+                     } catch (RuntimeException error) {
+                        this.failed = true;
+                        this.dispose();
+                        System.err.println("[onyx] Floating Fog disabled after render failure: " + error);
+                     }
+                  }
+               }
             }
-        } catch (RuntimeException error) {
-            failed = true;
-            dispose();
-            System.err.println("[onyx] Floating Fog disabled after render failure: " + error);
-        }
-    }
+         }
+      }
+   }
 
-    private void drawVolume(int x, int y, int w, int h, int scene, RenderManager origin, Vec3 player,
-                            float density, float range, int color) {
-        if (volume == null || !volume.valid() || composite == null || !composite.valid()) {
-            volume = Shader.load("onyx_floating_fog");
-            composite = Shader.load("onyx_floating_fog_composite", "onyx_floating_fog");
-            if (!volume.valid() || !composite.valid()) throw new IllegalStateException("Floating Fog shader unavailable");
-        }
-        ensureTargets(w, h);
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, scene);
-        bind(0, depthTexture);
-        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, x, y, w, h);
+   private void drawVolume(int x, int y, int w, int h, int scene, RenderManager origin, Vec3 player, float density, float range, int color) {
+      if (this.volume == null || !this.volume.valid() || this.composite == null || !this.composite.valid()) {
+         this.volume = Shader.load("onyx_floating_fog");
+         this.composite = Shader.load("onyx_floating_fog_composite", "onyx_floating_fog");
+         if (!this.volume.valid() || !this.composite.valid()) {
+            throw new IllegalStateException("Floating Fog shader unavailable");
+         }
+      }
 
-        int fogWidth = (w + 1) / 2, fogHeight = (h + 1) / 2;
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, fogTarget);
-        GL11.glViewport(0, 0, fogWidth, fogHeight);
-        GL11.glDisable(GL11.GL_BLEND);
-        volume.use();
-        volume.uniform1i("DepthSampler", 0);
-        volume.uniform4f("uInverse0", inverse.m00, inverse.m01, inverse.m02, inverse.m03);
-        volume.uniform4f("uInverse1", inverse.m10, inverse.m11, inverse.m12, inverse.m13);
-        volume.uniform4f("uInverse2", inverse.m20, inverse.m21, inverse.m22, inverse.m23);
-        volume.uniform4f("uInverse3", inverse.m30, inverse.m31, inverse.m32, inverse.m33);
-        volume.uniform3f("uEye", camera.m30, camera.m31, camera.m32);
-        volume.uniform3f("uPlayer", (float) (player.xCoord - origin.viewerPosX),
-                (float) (player.yCoord + 1 - origin.viewerPosY), (float) (player.zCoord - origin.viewerPosZ));
-        volume.uniform3f("uNoiseOrigin", noiseOrigin(origin.viewerPosX - drift * .78, CELL_XZ),
-                noiseOrigin(origin.viewerPosY - drift * .16, CELL_Y),
-                noiseOrigin(origin.viewerPosZ + drift * .36, CELL_XZ));
-        volume.uniformColor("uColor", color);
-        volume.uniform2f("uFog", density, range);
-        quad();
+      this.ensureTargets(w, h);
+      OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, scene);
+      bind(0, this.depthTexture);
+      GL11.glCopyTexSubImage2D(3553, 0, 0, 0, x, y, w, h);
+      int fogWidth = (w + 1) / 2;
+      int fogHeight = (h + 1) / 2;
+      OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, this.fogTarget);
+      GL11.glViewport(0, 0, fogWidth, fogHeight);
+      GL11.glDisable(3042);
+      this.volume.use();
+      this.volume.uniform1i("DepthSampler", 0);
+      this.volume.uniform4f("uInverse0", this.inverse.m00, this.inverse.m01, this.inverse.m02, this.inverse.m03);
+      this.volume.uniform4f("uInverse1", this.inverse.m10, this.inverse.m11, this.inverse.m12, this.inverse.m13);
+      this.volume.uniform4f("uInverse2", this.inverse.m20, this.inverse.m21, this.inverse.m22, this.inverse.m23);
+      this.volume.uniform4f("uInverse3", this.inverse.m30, this.inverse.m31, this.inverse.m32, this.inverse.m33);
+      this.volume.uniform3f("uEye", this.camera.m30, this.camera.m31, this.camera.m32);
+      this.volume
+         .uniform3f(
+            "uPlayer",
+            (float)(player.field_72450_a - origin.field_78730_l),
+            (float)(player.field_72448_b + 1.0 - origin.field_78731_m),
+            (float)(player.field_72449_c - origin.field_78728_n)
+         );
+      this.volume
+         .uniform3f(
+            "uNoiseOrigin",
+            noiseOrigin(origin.field_78730_l - this.drift * 0.78, 8.0F),
+            noiseOrigin(origin.field_78731_m - this.drift * 0.16, 4.5F),
+            noiseOrigin(origin.field_78728_n + this.drift * 0.36, 8.0F)
+         );
+      this.volume.uniformColor("uColor", color);
+      this.volume.uniform2f("uFog", density, range);
+      quad();
+      OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, scene);
+      GL11.glViewport(x, y, w, h);
+      bind(1, this.fogTexture);
+      this.composite.use();
+      this.composite.uniform1i("DepthSampler", 0);
+      this.composite.uniform1i("FogSampler", 1);
+      this.composite.uniform2f("uFogSize", fogWidth, fogHeight);
+      this.composite.uniform2f("uProjection", this.projection.m22, this.projection.m32);
+      GL11.glEnable(3042);
+      OpenGlHelper.func_148821_a(1, 771, 0, 1);
+      quad();
+   }
 
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, scene);
-        GL11.glViewport(x, y, w, h);
-        bind(1, fogTexture);
-        composite.use();
-        composite.uniform1i("DepthSampler", 0);
-        composite.uniform1i("FogSampler", 1);
-        composite.uniform2f("uFogSize", fogWidth, fogHeight);
-        composite.uniform2f("uProjection", projection.m22, projection.m32);
-        GL11.glEnable(GL11.GL_BLEND);
-        OpenGlHelper.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-        quad();
-    }
+   private static float noiseOrigin(double position, float cellSize) {
+      double cell = position / cellSize;
+      return (float)(cell - 128.0 * Math.floor(cell / 128.0));
+   }
 
-    private static float noiseOrigin(double position, float cellSize) {
-        double cell = position / cellSize;
-        return (float) (cell - NOISE_PERIOD * Math.floor(cell / NOISE_PERIOD));
-    }
+   private void drawMotes(RenderManager origin, Vec3 player, float range, int color) {
+      if (this.mote == null || !this.mote.valid()) {
+         this.mote = Shader.load("onyx_floating_fog_mote");
+         if (!this.mote.valid()) {
+            throw new IllegalStateException("Floating Fog particle shader unavailable");
+         }
+      }
 
-    private void drawMotes(RenderManager origin, Vec3 player, float range, int color) {
-        if (mote == null || !mote.valid()) {
-            mote = Shader.load("onyx_floating_fog_mote");
-            if (!mote.valid()) throw new IllegalStateException("Floating Fog particle shader unavailable");
-        }
-        double span = Math.min(range * .66, 36);
-        double windX = drift * 1.08, windY = drift * .24, windZ = -drift * .5;
-        double eyeX = origin.viewerPosX + camera.m30, eyeY = origin.viewerPosY + camera.m31;
-        double eyeZ = origin.viewerPosZ + camera.m32;
-        int minX = cell(eyeX - windX - span), maxX = cell(eyeX - windX + span);
-        int minY = cell(player.yCoord - windY - 13), maxY = cell(player.yCoord - windY + 16);
-        int minZ = cell(eyeZ - windZ - span), maxZ = cell(eyeZ - windZ + span);
+      double span = Math.min(range * 0.66, 36.0);
+      double windX = this.drift * 1.08;
+      double windY = this.drift * 0.24;
+      double windZ = -this.drift * 0.5;
+      double eyeX = origin.field_78730_l + this.camera.m30;
+      double eyeY = origin.field_78731_m + this.camera.m31;
+      double eyeZ = origin.field_78728_n + this.camera.m32;
+      int minX = cell(eyeX - windX - span);
+      int maxX = cell(eyeX - windX + span);
+      int minY = cell(player.field_72448_b - windY - 13.0);
+      int maxY = cell(player.field_72448_b - windY + 16.0);
+      int minZ = cell(eyeZ - windZ - span);
+      int maxZ = cell(eyeZ - windZ + span);
+      GL11.glEnable(2929);
+      GL11.glDepthFunc(515);
+      GL11.glEnable(3042);
+      OpenGlHelper.func_148821_a(770, 771, 0, 1);
+      this.mote.use();
+      this.mote.uniformColor("uColor", color);
+      GL11.glBegin(7);
 
-        GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
-        GL11.glEnable(GL11.GL_BLEND);
-        OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-        mote.use();
-        mote.uniformColor("uColor", color);
-        GL11.glBegin(GL11.GL_QUADS);
-        for (int cy = minY; cy <= maxY; cy++) {
-            for (int cz = minZ; cz <= maxZ; cz++) {
-                for (int cx = minX; cx <= maxX; cx++) {
-                    long hash = seed(cx, cy, cz);
-                    double phase = fraction(hash, 30) * (2 * Math.PI) + drift * .56;
-                    double px = (cx + fraction(hash, 0)) * PARTICLE_CELL + windX + .55 * Math.sin(phase);
-                    double py = (cy + fraction(hash, 10)) * PARTICLE_CELL + windY + .35 * Math.cos(phase);
-                    double pz = (cz + fraction(hash, 20)) * PARTICLE_CELL + windZ + .55 * Math.cos(phase);
-                    double dx = px - eyeX, dy = py - eyeY, dz = pz - eyeZ;
-                    double forward = -(view.m02 * dx + view.m12 * dy + view.m22 * dz);
-                    double distance2 = dx * dx + dy * dy + dz * dz;
-                    if (forward < .55 || distance2 >= span * span) continue;
-                    double side = view.m00 * dx + view.m10 * dy + view.m20 * dz;
-                    double up = view.m01 * dx + view.m11 * dy + view.m21 * dz;
-                    if (Math.abs(side * projection.m00) > forward + .24
-                            || Math.abs(up * projection.m11) > forward + .24) continue;
-                    double distance = Math.sqrt(distance2);
-                    double fade = smooth((distance - .75) / 2.5) * smooth((span - distance) / 10)
-                            * smooth((14 - Math.abs(py - player.yCoord - 1)) / 7);
-                    float strength = (float) fraction(hash, 40);
-                    float alpha = (float) (fade * (.36 + .55 * strength));
-                    if (alpha < .01f) continue;
-                    double size = .034 + .104 * strength * strength;
-                    double tilt = phase * .38;
-                    double a = Math.cos(tilt), b = Math.sin(tilt);
-                    double rx = size * (camera.m00 * a + camera.m10 * b);
-                    double ry = size * (camera.m01 * a + camera.m11 * b);
-                    double rz = size * (camera.m02 * a + camera.m12 * b);
-                    double ux = size * .60 * (camera.m10 * a - camera.m00 * b);
-                    double uy = size * .60 * (camera.m11 * a - camera.m01 * b);
-                    double uz = size * .60 * (camera.m12 * a - camera.m02 * b);
-                    px -= origin.viewerPosX;
-                    py -= origin.viewerPosY;
-                    pz -= origin.viewerPosZ;
-                    GL11.glColor4f(1, 1, 1, alpha);
-                    vertex(0, 0, px - rx - ux, py - ry - uy, pz - rz - uz);
-                    vertex(1, 0, px + rx - ux, py + ry - uy, pz + rz - uz);
-                    vertex(1, 1, px + rx + ux, py + ry + uy, pz + rz + uz);
-                    vertex(0, 1, px - rx + ux, py - ry + uy, pz - rz + uz);
-                }
+      for (int cy = minY; cy <= maxY; cy++) {
+         for (int cz = minZ; cz <= maxZ; cz++) {
+            for (int cx = minX; cx <= maxX; cx++) {
+               long hash = seed(cx, cy, cz);
+               double phase = fraction(hash, 30) * (Math.PI * 2) + this.drift * 0.56;
+               double px = (cx + fraction(hash, 0)) * 4.0 + windX + 0.55 * Math.sin(phase);
+               double py = (cy + fraction(hash, 10)) * 4.0 + windY + 0.35 * Math.cos(phase);
+               double pz = (cz + fraction(hash, 20)) * 4.0 + windZ + 0.55 * Math.cos(phase);
+               double dx = px - eyeX;
+               double dy = py - eyeY;
+               double dz = pz - eyeZ;
+               double forward = -(this.view.m02 * dx + this.view.m12 * dy + this.view.m22 * dz);
+               double distance2 = dx * dx + dy * dy + dz * dz;
+               if (!(forward < 0.55) && !(distance2 >= span * span)) {
+                  double side = this.view.m00 * dx + this.view.m10 * dy + this.view.m20 * dz;
+                  double up = this.view.m01 * dx + this.view.m11 * dy + this.view.m21 * dz;
+                  if (!(Math.abs(side * this.projection.m00) > forward + 0.24) && !(Math.abs(up * this.projection.m11) > forward + 0.24)) {
+                     double distance = Math.sqrt(distance2);
+                     double fade = smooth((distance - 0.75) / 2.5)
+                        * smooth((span - distance) / 10.0)
+                        * smooth((14.0 - Math.abs(py - player.field_72448_b - 1.0)) / 7.0);
+                     float strength = (float)fraction(hash, 40);
+                     float alpha = (float)(fade * (0.36 + 0.55 * strength));
+                     if (!(alpha < 0.01F)) {
+                        double size = 0.034 + 0.104 * strength * strength;
+                        double tilt = phase * 0.38;
+                        double a = Math.cos(tilt);
+                        double b = Math.sin(tilt);
+                        double rx = size * (this.camera.m00 * a + this.camera.m10 * b);
+                        double ry = size * (this.camera.m01 * a + this.camera.m11 * b);
+                        double rz = size * (this.camera.m02 * a + this.camera.m12 * b);
+                        double ux = size * 0.6 * (this.camera.m10 * a - this.camera.m00 * b);
+                        double uy = size * 0.6 * (this.camera.m11 * a - this.camera.m01 * b);
+                        double uz = size * 0.6 * (this.camera.m12 * a - this.camera.m02 * b);
+                        px -= origin.field_78730_l;
+                        py -= origin.field_78731_m;
+                        pz -= origin.field_78728_n;
+                        GL11.glColor4f(1.0F, 1.0F, 1.0F, alpha);
+                        vertex(0.0F, 0.0F, px - rx - ux, py - ry - uy, pz - rz - uz);
+                        vertex(1.0F, 0.0F, px + rx - ux, py + ry - uy, pz + rz - uz);
+                        vertex(1.0F, 1.0F, px + rx + ux, py + ry + uy, pz + rz + uz);
+                        vertex(0.0F, 1.0F, px - rx + ux, py - ry + uy, pz - rz + uz);
+                     }
+                  }
+               }
             }
-        }
-        GL11.glEnd();
-    }
+         }
+      }
 
-    private static int cell(double value) {
-        return MathHelper.floor_double(value / PARTICLE_CELL);
-    }
+      GL11.glEnd();
+   }
 
-    private static long seed(int x, int y, int z) {
-        long hash = x * 0x9e3779b97f4a7c15L ^ y * 0x632be59bd9b4e019L ^ z * 0x94d049bb133111ebL;
-        hash = (hash ^ (hash >>> 30)) * 0xbf58476d1ce4e5b9L;
-        hash = (hash ^ (hash >>> 27)) * 0x94d049bb133111ebL;
-        return hash ^ (hash >>> 31);
-    }
+   private static int cell(double value) {
+      return MathHelper.func_76128_c(value / 4.0);
+   }
 
-    private static double fraction(long hash, int shift) {
-        return ((hash >>> shift) & 1023) / 1024.0;
-    }
+   private static long seed(int x, int y, int z) {
+      long hash = x * -7046029254386353131L ^ y * 7146057691288625177L ^ z * -7723592293110705685L;
+      hash = (hash ^ hash >>> 30) * -4658895280553007687L;
+      hash = (hash ^ hash >>> 27) * -7723592293110705685L;
+      return hash ^ hash >>> 31;
+   }
 
-    private static double smooth(double x) {
-        double t = MathHelper.clamp_double(x, 0, 1);
-        return t * t * (3 - 2 * t);
-    }
+   private static double fraction(long hash, int shift) {
+      return (hash >>> shift & 1023L) / 1024.0;
+   }
 
-    private void ensureTargets(int w, int h) {
-        if (width == w && height == h && fogTarget != 0) return;
-        if (fogTarget != 0) OpenGlHelper.glDeleteFramebuffers(fogTarget);
-        if (depthTexture != 0) GL11.glDeleteTextures(depthTexture);
-        if (fogTexture != 0) GL11.glDeleteTextures(fogTexture);
-        depthTexture = texture(w, h, GL14.GL_DEPTH_COMPONENT24, GL11.GL_DEPTH_COMPONENT, GL11.GL_UNSIGNED_INT);
-        fogTexture = texture((w + 1) / 2, (h + 1) / 2, GL11.GL_RGBA8, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE);
-        fogTarget = OpenGlHelper.glGenFramebuffers();
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, fogTarget);
-        OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
-                GL11.GL_TEXTURE_2D, fogTexture, 0);
-        if (OpenGlHelper.glCheckFramebufferStatus(OpenGlHelper.GL_FRAMEBUFFER) != OpenGlHelper.GL_FRAMEBUFFER_COMPLETE) {
+   private static double smooth(double x) {
+      double t = MathHelper.func_151237_a(x, 0.0, 1.0);
+      return t * t * (3.0 - 2.0 * t);
+   }
+
+   private void ensureTargets(int w, int h) {
+      if (this.width != w || this.height != h || this.fogTarget == 0) {
+         if (this.fogTarget != 0) {
+            OpenGlHelper.func_153174_h(this.fogTarget);
+         }
+
+         if (this.depthTexture != 0) {
+            GL11.glDeleteTextures(this.depthTexture);
+         }
+
+         if (this.fogTexture != 0) {
+            GL11.glDeleteTextures(this.fogTexture);
+         }
+
+         this.depthTexture = texture(w, h, 33190, 6402, 5125);
+         this.fogTexture = texture((w + 1) / 2, (h + 1) / 2, 32856, 6408, 5121);
+         this.fogTarget = OpenGlHelper.func_153165_e();
+         OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, this.fogTarget);
+         OpenGlHelper.func_153188_a(OpenGlHelper.field_153198_e, OpenGlHelper.field_153200_g, 3553, this.fogTexture, 0);
+         if (OpenGlHelper.func_153167_i(OpenGlHelper.field_153198_e) != OpenGlHelper.field_153202_i) {
             throw new IllegalStateException("Incomplete Floating Fog framebuffer");
-        }
-        width = w;
-        height = h;
-    }
+         }
 
-    private static int texture(int width, int height, int internal, int format, int type) {
-        int id = GL11.glGenTextures();
-        bind(0, id);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, internal, width, height, 0, format, type, (ByteBuffer) null);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, 0x812F);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, 0x812F);
-        return id;
-    }
+         this.width = w;
+         this.height = h;
+      }
+   }
 
-    // Restore the raw bindings before leaving WorldRenderState so the game cache stays intact.
-    private static void bind(int unit, int texture) {
-        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit + unit);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-    }
+   private static int texture(int width, int height, int internal, int format, int type) {
+      int id = GL11.glGenTextures();
+      bind(0, id);
+      GL11.glTexImage2D(3553, 0, internal, width, height, 0, format, type, (ByteBuffer)null);
+      GL11.glTexParameteri(3553, 10241, 9728);
+      GL11.glTexParameteri(3553, 10240, 9728);
+      GL11.glTexParameteri(3553, 10242, 33071);
+      GL11.glTexParameteri(3553, 10243, 33071);
+      return id;
+   }
 
-    private static void quad() {
-        GL11.glBegin(GL11.GL_QUADS);
-        vertex(0, 0, -1, -1, 0);
-        vertex(1, 0, 1, -1, 0);
-        vertex(1, 1, 1, 1, 0);
-        vertex(0, 1, -1, 1, 0);
-        GL11.glEnd();
-    }
+   private static void bind(int unit, int texture) {
+      OpenGlHelper.func_77473_a(OpenGlHelper.field_77478_a + unit);
+      GL11.glBindTexture(3553, texture);
+   }
 
-    private static void vertex(float u, float v, double x, double y, double z) {
-        GL11.glTexCoord2f(u, v);
-        GL11.glVertex3d(x, y, z);
-    }
+   private static void quad() {
+      GL11.glBegin(7);
+      vertex(0.0F, 0.0F, -1.0, -1.0, 0.0);
+      vertex(1.0F, 0.0F, 1.0, -1.0, 0.0);
+      vertex(1.0F, 1.0F, 1.0, 1.0, 0.0);
+      vertex(0.0F, 1.0F, -1.0, 1.0, 0.0);
+      GL11.glEnd();
+   }
+
+   private static void vertex(float u, float v, double x, double y, double z) {
+      GL11.glTexCoord2f(u, v);
+      GL11.glVertex3d(x, y, z);
+   }
 }

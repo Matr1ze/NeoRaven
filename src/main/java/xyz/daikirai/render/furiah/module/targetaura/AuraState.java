@@ -37,7 +37,7 @@ public final class AuraState {
       this.startNanos = now;
       this.lastAimNanos = now;
       long noise = System.nanoTime();
-      this.seed = (int)(noise ^ noise >>> 32) * -1640531535 + (entity == null ? 0 : entity.getEntityId());
+      this.seed = (int)(noise ^ noise >>> 32) * -1640531535 + (entity == null ? 0 : entity.func_145782_y());
       this.random = new Random(this.seed);
    }
 
@@ -51,12 +51,12 @@ public final class AuraState {
 
    void updateGround(World world) {
       if (this.entity != null) {
-         Vec3 from = new Vec3(this.entity.posX, this.entity.posY + 0.05, this.entity.posZ);
-         Vec3 to = new Vec3(this.entity.posX, this.entity.posY - 4.0, this.entity.posZ);
-         MovingObjectPosition hit = world.rayTraceBlocks(from, to, false, true, false);
-         this.groundTarget = hit != null && hit.typeOfHit == MovingObjectType.BLOCK && hit.hitVec != null
-            ? hit.hitVec.yCoord
-            : this.entity.posY - 4.0;
+         Vec3 from = new Vec3(this.entity.field_70165_t, this.entity.field_70163_u + 0.05, this.entity.field_70161_v);
+         Vec3 to = new Vec3(this.entity.field_70165_t, this.entity.field_70163_u - 4.0, this.entity.field_70161_v);
+         MovingObjectPosition hit = world.func_147447_a(from, to, false, true, false);
+         this.groundTarget = hit != null && hit.field_72313_a == MovingObjectType.BLOCK && hit.field_72307_f != null
+            ? hit.field_72307_f.field_72448_b
+            : this.entity.field_70163_u - 4.0;
       }
    }
 }

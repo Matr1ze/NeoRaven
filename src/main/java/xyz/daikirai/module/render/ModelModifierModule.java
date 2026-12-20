@@ -6,48 +6,52 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import xyz.daikirai.module.setting.ButtonSetting;
 
-/** Moon's independent player model flags, applied only during living entity rendering. */
 public final class ModelModifierModule extends VisualModule {
-    public static final String NAME = "Model Modifier";
-    private static ModelModifierModule instance;
+   public static final String NAME = "Model Modifier";
+   private static ModelModifierModule instance;
+   private final ModelModifierModule.Options self = new ModelModifierModule.Options("Self");
+   private final ModelModifierModule.Options others = new ModelModifierModule.Options("Others");
 
-    private final class Options {
-        final ButtonSetting baby, riding, hideArmor;
+   public ModelModifierModule(int key) {
+      super("Model Modifier", key);
+      instance = this;
+   }
 
-        Options(String group) {
-            baby = toggle(group + ": Baby", true);
-            riding = toggle(group + ": Riding", false);
-            hideArmor = toggle(group + ": Hide armor", false);
-        }
-    }
+   private static ModelModifierModule.Options options(EntityLivingBase player) {
+      if (player instanceof EntityPlayer && instance != null && instance.isEnabled()) {
+         return player == Minecraft.func_71410_x().field_71439_g ? instance.self : instance.others;
+      } else {
+         return null;
+      }
+   }
 
-    private final Options self = new Options("Self");
-    private final Options others = new Options("Others");
+   public static void apply(EntityLivingBase player, ModelBase model) {
+      ModelModifierModule.Options flags = options(player);
+      if (flags != null) {
+         model.field_78091_s = flags.baby.isToggled();
+         model.field_78093_q = flags.riding.isToggled();
+      }
+   }
 
-    public ModelModifierModule(int key) {
-        super(NAME, key);
-        instance = this;
-    }
+   public static boolean baby(EntityLivingBase player) {
+      ModelModifierModule.Options flags = options(player);
+      return flags != null && flags.baby.isToggled();
+   }
 
-    private static Options options(EntityLivingBase player) {
-        if (!(player instanceof EntityPlayer) || instance == null || !instance.isEnabled()) return null;
-        return player == Minecraft.getMinecraft().thePlayer ? instance.self : instance.others;
-    }
+   public static boolean hideArmor(EntityLivingBase player) {
+      ModelModifierModule.Options flags = options(player);
+      return flags != null && flags.hideArmor.isToggled();
+   }
 
-    public static void apply(EntityLivingBase player, ModelBase model) {
-        Options flags = options(player);
-        if (flags == null) return;
-        model.isChild = flags.baby.isToggled();
-        model.isRiding = flags.riding.isToggled();
-    }
+   private final class Options {
+      final ButtonSetting baby;
+      final ButtonSetting riding;
+      final ButtonSetting hideArmor;
 
-    public static boolean baby(EntityLivingBase player) {
-        Options flags = options(player);
-        return flags != null && flags.baby.isToggled();
-    }
-
-    public static boolean hideArmor(EntityLivingBase player) {
-        Options flags = options(player);
-        return flags != null && flags.hideArmor.isToggled();
-    }
+      Options(String group) {
+         this.baby = ModelModifierModule.this.toggle(group + ": Baby", true);
+         this.riding = ModelModifierModule.this.toggle(group + ": Riding", false);
+         this.hideArmor = ModelModifierModule.this.toggle(group + ": Hide armor", false);
+      }
+   }
 }

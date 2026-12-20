@@ -60,7 +60,7 @@ public abstract class Setting {
       return (S)this;
    }
 
-   public final <S extends Setting> S visibleWhen(final BooleanSupplier condition) {
+   public final <S extends Setting> S visibleWhen(BooleanSupplier condition) {
       final BooleanSupplier previous = this.visibility;
       this.visibility = previous == null ? condition : new BooleanSupplier() {
          @Override

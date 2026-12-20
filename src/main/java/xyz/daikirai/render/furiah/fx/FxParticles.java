@@ -426,10 +426,10 @@ public final class FxParticles {
       ThemeTint s = this.source[i];
       if (s == null) {
          return this.color[i];
-      } else {
-         float to = this.colorTo[i];
-         return s.getColor(to != to ? this.colorT[i] : this.colorT[i] + (to - this.colorT[i]) * this.lifeT(i), this.colorTime);
       }
+
+      float to = this.colorTo[i];
+      return s.getColor(to != to ? this.colorT[i] : this.colorT[i] + (to - this.colorT[i]) * this.lifeT(i), this.colorTime);
    }
 
    private float lifeT(int i) {

@@ -45,20 +45,20 @@ final class CometSparksStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         boolean dot = this.rng.next() * 100.0F < this.dots.get();
-         p.d[i] = dot ? 1.0F : 0.0F;
-         p.a[i] = this.rng.signed() * 0.8F;
-         p.b[i] = this.rng.signed() * 1.6F;
-         p.c[i] = this.rng.next() * 6.283F;
-         p.e[i] = this.rng.next() * 6.283F;
-         p.size[i] = dot ? this.rng.range(0.7F, 1.6F) : this.rng.range(0.6F, 1.2F);
-         p.life[i] = dot ? this.rng.range(6.0F, 14.0F) : this.rng.range(1.6F, 4.0F);
-         p.age[i] = fresh ? this.rng.next() * p.life[i] * 0.7F : 0.0F;
-         p.vx[i] = this.rng.range(0.7F, 1.5F);
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      boolean dot = this.rng.next() * 100.0F < this.dots.get();
+      p.d[i] = dot ? 1.0F : 0.0F;
+      p.a[i] = this.rng.signed() * 0.8F;
+      p.b[i] = this.rng.signed() * 1.6F;
+      p.c[i] = this.rng.next() * 6.283F;
+      p.e[i] = this.rng.next() * 6.283F;
+      p.size[i] = dot ? this.rng.range(0.7F, 1.6F) : this.rng.range(0.6F, 1.2F);
+      p.life[i] = dot ? this.rng.range(6.0F, 14.0F) : this.rng.range(1.6F, 4.0F);
+      p.age[i] = fresh ? this.rng.next() * p.life[i] * 0.7F : 0.0F;
+      p.vx[i] = this.rng.range(0.7F, 1.5F);
+      return true;
    }
 
    @Override
@@ -66,43 +66,43 @@ final class CometSparksStyle extends AmbientStyleBase {
       AmbientPool p = this.pool;
       if (p.age[i] >= p.life[i]) {
          return false;
-      } else {
-         float sp = this.speed.getFloat();
-         this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
-         double nz;
-         double ny;
-         double nx;
-         if (p.d[i] > 0.5F) {
-            float wx = 0.25F * (float)Math.sin(p.age[i] * 0.7F + p.c[i]);
-            float wz = 0.25F * (float)Math.cos(p.age[i] * 0.6F + p.e[i]);
-            nx = p.x[i] + (this.flow[0] * 0.45F + wx) * sp * dt;
-            ny = p.y[i] + (this.flow[1] * 0.4F + 0.12F * (float)Math.sin(p.age[i] * 0.9F + p.c[i])) * sp * dt;
-            nz = p.z[i] + (this.flow[2] * 0.45F + wz) * sp * dt;
-         } else {
-            float hs = Math.max(2.5F, (float)Math.sqrt(this.flow[0] * this.flow[0] + this.flow[2] * this.flow[2]));
-            float spd = hs * p.vx[i] * 1.35F;
-            float bend = this.curve.getFloat() / 100.0F;
-            p.a[i] = p.a[i] + p.b[i] * bend * dt * 1.4F;
-            float base = (float)Math.atan2(this.flow[2], this.flow[0]);
-            if (this.flow[0] == 0.0F && this.flow[2] == 0.0F) {
-               base = (float)Math.atan2(env.wind.dirZ, env.wind.dirX);
-            }
-
-            float head = base + p.a[i];
-            nx = p.x[i] + Math.cos(head) * spd * sp * dt;
-            nz = p.z[i] + Math.sin(head) * spd * sp * dt;
-            ny = p.y[i] + (0.9F * bend * (float)Math.sin(p.age[i] * 2.2F + p.c[i]) + this.flow[1] * 0.5F) * sp * dt;
-         }
-
-         if (env.solidAt(nx, ny, nz)) {
-            return p.d[i] > 0.5F;
-         } else {
-            p.x[i] = nx;
-            p.y[i] = ny;
-            p.z[i] = nz;
-            return true;
-         }
       }
+
+      float sp = this.speed.getFloat();
+      this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
+      double nz;
+      double ny;
+      double nx;
+      if (p.d[i] > 0.5F) {
+         float wx = 0.25F * (float)Math.sin(p.age[i] * 0.7F + p.c[i]);
+         float wz = 0.25F * (float)Math.cos(p.age[i] * 0.6F + p.e[i]);
+         nx = p.x[i] + (this.flow[0] * 0.45F + wx) * sp * dt;
+         ny = p.y[i] + (this.flow[1] * 0.4F + 0.12F * (float)Math.sin(p.age[i] * 0.9F + p.c[i])) * sp * dt;
+         nz = p.z[i] + (this.flow[2] * 0.45F + wz) * sp * dt;
+      } else {
+         float hs = Math.max(2.5F, (float)Math.sqrt(this.flow[0] * this.flow[0] + this.flow[2] * this.flow[2]));
+         float spd = hs * p.vx[i] * 1.35F;
+         float bend = this.curve.getFloat() / 100.0F;
+         p.a[i] = p.a[i] + p.b[i] * bend * dt * 1.4F;
+         float base = (float)Math.atan2(this.flow[2], this.flow[0]);
+         if (this.flow[0] == 0.0F && this.flow[2] == 0.0F) {
+            base = (float)Math.atan2(env.wind.dirZ, env.wind.dirX);
+         }
+
+         float head = base + p.a[i];
+         nx = p.x[i] + Math.cos(head) * spd * sp * dt;
+         nz = p.z[i] + Math.sin(head) * spd * sp * dt;
+         ny = p.y[i] + (0.9F * bend * (float)Math.sin(p.age[i] * 2.2F + p.c[i]) + this.flow[1] * 0.5F) * sp * dt;
+      }
+
+      if (env.solidAt(nx, ny, nz)) {
+         return p.d[i] > 0.5F;
+      }
+
+      p.x[i] = nx;
+      p.y[i] = ny;
+      p.z[i] = nz;
+      return true;
    }
 
    @Override
@@ -172,24 +172,24 @@ final class CometSparksStyle extends AmbientStyleBase {
    private float spark(AmbientEnv env, int i, float r, float len) {
       if (!this.place(env, i, len)) {
          return 0.0F;
-      } else {
-         AmbientPool p = this.pool;
-         float life = Easing.smoothstep(0.0F, 0.25F, p.age[i]) * (1.0F - Easing.smoothstep(p.life[i] - 0.5F, p.life[i], p.age[i]));
-         float a = this.fogged(this.fade(env, i, r)) * life;
-         return a > 0.004F ? a : 0.0F;
       }
+
+      AmbientPool p = this.pool;
+      float life = Easing.smoothstep(0.0F, 0.25F, p.age[i]) * (1.0F - Easing.smoothstep(p.life[i] - 0.5F, p.life[i], p.age[i]));
+      float a = this.fogged(this.fade(env, i, r)) * life;
+      return a > 0.004F ? a : 0.0F;
    }
 
    private float dot(AmbientEnv env, int i, float r) {
       if (!this.place(env, i, 0.3F)) {
          return 0.0F;
-      } else {
-         AmbientPool p = this.pool;
-         float life = Easing.smoothstep(0.0F, 1.5F, p.age[i]) * (1.0F - Easing.smoothstep(p.life[i] - 2.0F, p.life[i], p.age[i]));
-         float tw = 0.65F + 0.35F * (float)Math.sin(env.time * 2.3 + p.e[i]);
-         float a = this.fogged(this.fade(env, i, r)) * life * tw * 0.7F;
-         return a > 0.004F ? a : 0.0F;
       }
+
+      AmbientPool p = this.pool;
+      float life = Easing.smoothstep(0.0F, 1.5F, p.age[i]) * (1.0F - Easing.smoothstep(p.life[i] - 2.0F, p.life[i], p.age[i]));
+      float tw = 0.65F + 0.35F * (float)Math.sin(env.time * 2.3 + p.e[i]);
+      float a = this.fogged(this.fade(env, i, r)) * life * tw * 0.7F;
+      return a > 0.004F ? a : 0.0F;
    }
 
    private int tail(AmbientEnv env, int i, float maxLen) {

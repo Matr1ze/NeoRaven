@@ -1,29 +1,29 @@
 package xyz.daikirai.mixin;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Timer;
 import net.minecraft.util.Session;
+import net.minecraft.util.Timer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(Minecraft.class)
 public interface IMinecraft {
-    @Accessor("session")
-    void setSession(Session session);
+   @Accessor("session")
+   void setSession(Session var1);
 
-    @Accessor("timer")
-    Timer getTimer();
+   @Accessor("timer")
+   Timer getTimer();
 
-    @Invoker("clickMouse")
-    void invokeClickMouse();
+   @Invoker("clickMouse")
+   void invokeClickMouse();
 
-    @Invoker("rightClickMouse")
-    void invokeRightClickMouse();
+   @Invoker("rightClickMouse")
+   void invokeRightClickMouse();
 
-    @Accessor("rightClickDelayTimer")
-    void setRightClickDelayTimer(int value);
+   @Accessor("rightClickDelayTimer")
+   void setRightClickDelayTimer(int var1);
 
-    @Accessor("rightClickDelayTimer")
-    int getRightClickDelayTimer();
+   @Accessor("rightClickDelayTimer")
+   int getRightClickDelayTimer();
 }

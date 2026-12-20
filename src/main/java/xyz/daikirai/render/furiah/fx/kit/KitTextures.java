@@ -6,11 +6,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.stroke.StrokeTextures;
 
 public final class KitTextures {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final ConcurrentLinkedQueue<KitTextures.Painted> READY = new ConcurrentLinkedQueue<>();
    private static final AtomicInteger PENDING = new AtomicInteger();
    private static ExecutorService painter;
@@ -181,9 +183,9 @@ public final class KitTextures {
                      long start = System.nanoTime();
                      Painted.this.images = Painted.this.painter.paint();
                      KitTextures.READY.add(Painted.this);
-                     LOG.debug("Kit texture {} painted in {} ms", new Object[]{Painted.this.name, (System.nanoTime() - start) / 1000000L});
+                     KitTextures.LOG.debug("Kit texture {} painted in {} ms", new Object[]{Painted.this.name, (System.nanoTime() - start) / 1000000L});
                   } catch (RuntimeException | LinkageError var3) {
-                     LOG.warn("Painting the kit texture {} ahead failed", new Object[]{Painted.this.name, var3});
+                     KitTextures.LOG.warn("Painting the kit texture {} ahead failed", new Object[]{Painted.this.name, var3});
                      KitTextures.done();
                   }
                }

@@ -16,10 +16,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class RoseWindowEffect extends AuraEffect {
    private static final int RUBY = 0;
@@ -80,12 +80,7 @@ public final class RoseWindowEffect extends AuraEffect {
    }
 
    public RoseWindowEffect() {
-      super(
-         EffectType.ROSE_WINDOW,
-         "rosewindow",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.ROSE_WINDOW, "rosewindow", new ThemeTint(), true);
       this.glass2 = ThemeTint.detail(-4184513);
       this.glass3 = ThemeTint.detail(-868018);
       this.leadColor = ThemeTint.detail(-15066594);
@@ -213,48 +208,48 @@ public final class RoseWindowEffect extends AuraEffect {
       float grow = Easing.clamp01((float)((t - appear) / 0.12));
       if (grow <= 0.0F) {
          return false;
-      } else {
-         double sc = Easing.outBack(grow, 1.6F);
-         float a = Easing.clamp01(grow * 2.0F);
-         float out = c.outro;
-         double f = out <= 0.0F ? 0.0 : Easing.clamp01((out - 0.2F * hash(i, 5)) / 0.8F);
-         double spin = (hash(i, 7) - 0.5) * 3.0 * f;
-         double drift = 0.3 * f;
-         this.dy = -1.5 * f * f;
-         this.dz = 0.12 * f * hash(i, 11);
-         float var52;
-         this.cellAlpha = var52 = a * (1.0F - Easing.smoothstep(0.5F, 1.0F, (float)f));
-         if (var52 <= 0.003F) {
-            return false;
-         } else {
-            double ct = p.turns[i] ? Math.cos(this.turn) : 1.0;
-            double st = p.turns[i] ? Math.sin(this.turn) : 0.0;
-            double cu = p.cu[i] * ct - p.cv[i] * st;
-            double cv = p.cu[i] * st + p.cv[i] * ct;
-            double len = Math.sqrt(cu * cu + cv * cv);
-            double ou = len > 1.0E-6 ? cu / len : 0.0;
-            double ov = len > 1.0E-6 ? cv / len : -1.0;
-            this.tcu = cu + ou * drift;
-            this.tcv = cv + ov * drift;
-            double cs = Math.cos(spin);
-            double ss = Math.sin(spin);
-            int from = p.start[i];
-            int n = Math.min(p.count[i], this.tu.length);
-
-            for (int k = 0; k < n; k++) {
-               double ru = p.u[from + k] - p.cu[i];
-               double rv = p.v[from + k] - p.cv[i];
-               double au = ru * ct - rv * st;
-               double av = ru * st + rv * ct;
-               double bu = au * cs - av * ss;
-               double bv = au * ss + av * cs;
-               this.tu[k] = this.tcu + bu * sc;
-               this.tv[k] = this.tcv + bv * sc;
-            }
-
-            return true;
-         }
       }
+
+      double sc = Easing.outBack(grow, 1.6F);
+      float a = Easing.clamp01(grow * 2.0F);
+      float out = c.outro;
+      double f = out <= 0.0F ? 0.0 : Easing.clamp01((out - 0.2F * hash(i, 5)) / 0.8F);
+      double spin = (hash(i, 7) - 0.5) * 3.0 * f;
+      double drift = 0.3 * f;
+      this.dy = -1.5 * f * f;
+      this.dz = 0.12 * f * hash(i, 11);
+      float var52;
+      this.cellAlpha = var52 = a * (1.0F - Easing.smoothstep(0.5F, 1.0F, (float)f));
+      if (var52 <= 0.003F) {
+         return false;
+      }
+
+      double ct = p.turns[i] ? Math.cos(this.turn) : 1.0;
+      double st = p.turns[i] ? Math.sin(this.turn) : 0.0;
+      double cu = p.cu[i] * ct - p.cv[i] * st;
+      double cv = p.cu[i] * st + p.cv[i] * ct;
+      double len = Math.sqrt(cu * cu + cv * cv);
+      double ou = len > 1.0E-6 ? cu / len : 0.0;
+      double ov = len > 1.0E-6 ? cv / len : -1.0;
+      this.tcu = cu + ou * drift;
+      this.tcv = cv + ov * drift;
+      double cs = Math.cos(spin);
+      double ss = Math.sin(spin);
+      int from = p.start[i];
+      int n = Math.min(p.count[i], this.tu.length);
+
+      for (int k = 0; k < n; k++) {
+         double ru = p.u[from + k] - p.cu[i];
+         double rv = p.v[from + k] - p.cv[i];
+         double au = ru * ct - rv * st;
+         double av = ru * st + rv * ct;
+         double bu = au * cs - av * ss;
+         double bv = au * ss + av * cs;
+         this.tu[k] = this.tcu + bu * sc;
+         this.tv[k] = this.tcv + bv * sc;
+      }
+
+      return true;
    }
 
    private Glass.Pane pane() {
@@ -461,7 +456,7 @@ public final class RoseWindowEffect extends AuraEffect {
       return Math.round(255.0F * Easing.clamp01(a) * ((color >>> 24) / 255.0F)) << 24 | color & 16777215;
    }
 
-   public static enum Pattern implements Displayable {
+   public enum Pattern implements Displayable {
       ROSE("Rose", "Petals round a golden heart"),
       MANDALA("Mandala", "Rings of pointed stars"),
       LANCET("Lancet trio", "Three tall pointed windows");
@@ -469,7 +464,7 @@ public final class RoseWindowEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private Pattern(String displayName, String description) {
+      Pattern(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -485,14 +480,14 @@ public final class RoseWindowEffect extends AuraEffect {
       }
    }
 
-   public static enum Position implements Displayable {
+   public enum Position implements Displayable {
       HEAD("Behind head", "A halo behind the head and shoulders"),
       BODY("Behind body", "Larger, behind the whole body");
 
       private final String displayName;
       private final String description;
 
-      private Position(String displayName, String description) {
+      Position(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

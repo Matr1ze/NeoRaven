@@ -1,5 +1,6 @@
 package xyz.daikirai.render.furiah.module.ambience;
 
+import net.minecraft.util.MathHelper;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
@@ -9,7 +10,6 @@ import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.util.MathHelper;
 
 final class SnowfallStyle extends AmbientStyleBase {
    final ModeSetting<SnowfallStyle.Flakes> flakes;
@@ -55,29 +55,29 @@ final class SnowfallStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         if (!fresh && !Double.isNaN(p.ground[i])) {
-            double top = this.bandTop(env, i);
-            double y = Math.max(p.ground[i] + this.lowest(), top - this.rng.next() * Math.min(2.0, top - p.ground[i]));
-            if (!env.solidAt(p.x[i], y, p.z[i])) {
-               p.teleport(i, p.x[i], y, p.z[i]);
-            }
-         }
-
-         p.a[i] = this.rng.next() * 6.283F;
-         p.b[i] = this.rng.signed() * 1.4F;
-         p.c[i] = this.rng.next() * 6.283F;
-         p.vx[i] = MathHelper.cos(p.c[i] * 3.1F);
-         p.vz[i] = MathHelper.sin(p.c[i] * 3.1F);
-         SnowfallStyle.Flakes f = this.flakes.get();
-         p.d[i] = f == SnowfallStyle.Flakes.SOFT ? 0.0F : (f == SnowfallStyle.Flakes.CRYSTAL ? 1.0F : (this.rng.next() < 0.45F ? 1.0F : 0.0F));
-         p.e[i] = 0.0F;
-         p.size[i] = this.rng.range(0.6F, 1.35F);
-         p.life[i] = this.rng.range(0.75F, 1.25F);
-         p.age[i] = 0.0F;
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      if (!fresh && !Double.isNaN(p.ground[i])) {
+         double top = this.bandTop(env, i);
+         double y = Math.max(p.ground[i] + this.lowest(), top - this.rng.next() * Math.min(2.0, top - p.ground[i]));
+         if (!env.solidAt(p.x[i], y, p.z[i])) {
+            p.teleport(i, p.x[i], y, p.z[i]);
+         }
+      }
+
+      p.a[i] = this.rng.next() * 6.283F;
+      p.b[i] = this.rng.signed() * 1.4F;
+      p.c[i] = this.rng.next() * 6.283F;
+      p.vx[i] = MathHelper.func_76134_b(p.c[i] * 3.1F);
+      p.vz[i] = MathHelper.func_76126_a(p.c[i] * 3.1F);
+      SnowfallStyle.Flakes f = this.flakes.get();
+      p.d[i] = f == SnowfallStyle.Flakes.SOFT ? 0.0F : (f == SnowfallStyle.Flakes.CRYSTAL ? 1.0F : (this.rng.next() < 0.45F ? 1.0F : 0.0F));
+      p.e[i] = 0.0F;
+      p.size[i] = this.rng.range(0.6F, 1.35F);
+      p.life[i] = this.rng.range(0.75F, 1.25F);
+      p.age[i] = 0.0F;
+      return true;
    }
 
    @Override
@@ -86,52 +86,54 @@ final class SnowfallStyle extends AmbientStyleBase {
       if (p.e[i] > 0.0F) {
          p.e[i] = p.e[i] + dt / 1.5F;
          return p.e[i] < 1.0F;
-      } else {
-         float sp = this.speed.getFloat();
-         this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
-         float fall = 1.15F * this.fallSpeed.getFloat() * p.life[i] * (p.d[i] > 0.5F ? 0.85F : 1.0F);
-         float sw = this.sway.getFloat() / 100.0F * 0.9F;
-         float swing = sw * MathHelper.sin(p.age[i] * 2.1F * sp + p.c[i]);
-         float swayX = p.vx[i] * swing;
-         float swayZ = p.vz[i] * swing;
-         double nx = p.x[i] + (this.flow[0] * sp + swayX) * dt;
-         double ny = p.y[i] + (this.flow[1] * 0.3F - fall) * sp * dt;
-         double nz = p.z[i] + (this.flow[2] * sp + swayZ) * dt;
-         p.a[i] = p.a[i] + p.b[i] * dt * sp;
-         double top = env.outdoorsOnly ? env.groundAt(nx, nz) : Double.NaN;
-         boolean hit = !Double.isNaN(top) && ny <= top;
-         boolean collide = this.collides.get();
-         if (!hit && collide && !env.outdoorsOnly && env.solidAt(nx, ny, nz)) {
-            top = Math.floor(ny) + 1.0;
-            if (env.solidAt(nx, top + 0.05, nz)) {
-               return false;
-            }
+      }
 
-            hit = true;
-         }
-
-         if (hit && collide) {
-            if (this.landAndMelt.get() && !env.liquidAt(nx, top - 0.5, nz)) {
-               p.x[i] = nx;
-               p.y[i] = top + 0.03;
-               p.z[i] = nz;
-               p.e[i] = 0.001F;
-               return true;
-            } else {
-               return false;
-            }
-         } else if (!Double.isNaN(p.ground[i]) && ny < p.ground[i] - 3.0) {
+      float sp = this.speed.getFloat();
+      this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
+      float fall = 1.15F * this.fallSpeed.getFloat() * p.life[i] * (p.d[i] > 0.5F ? 0.85F : 1.0F);
+      float sw = this.sway.getFloat() / 100.0F * 0.9F;
+      float swing = sw * MathHelper.func_76126_a(p.age[i] * 2.1F * sp + p.c[i]);
+      float swayX = p.vx[i] * swing;
+      float swayZ = p.vz[i] * swing;
+      double nx = p.x[i] + (this.flow[0] * sp + swayX) * dt;
+      double ny = p.y[i] + (this.flow[1] * 0.3F - fall) * sp * dt;
+      double nz = p.z[i] + (this.flow[2] * sp + swayZ) * dt;
+      p.a[i] = p.a[i] + p.b[i] * dt * sp;
+      double top = env.outdoorsOnly ? env.groundAt(nx, nz) : Double.NaN;
+      boolean hit = !Double.isNaN(top) && ny <= top;
+      boolean collide = this.collides.get();
+      if (!hit && collide && !env.outdoorsOnly && env.solidAt(nx, ny, nz)) {
+         top = Math.floor(ny) + 1.0;
+         if (env.solidAt(nx, top + 0.05, nz)) {
             return false;
-         } else {
-            p.x[i] = nx;
-            p.y[i] = ny;
-            p.z[i] = nz;
-            if (!Double.isNaN(top)) {
-               p.ground[i] = top;
-            }
-
-            return true;
          }
+
+         hit = true;
+      }
+
+      if (hit && collide) {
+         if (this.landAndMelt.get() && !env.liquidAt(nx, top - 0.5, nz)) {
+            p.x[i] = nx;
+            p.y[i] = top + 0.03;
+            p.z[i] = nz;
+            p.e[i] = 0.001F;
+            return true;
+         } else {
+            return false;
+         }
+      } else {
+         if (!Double.isNaN(p.ground[i]) && ny < p.ground[i] - 3.0) {
+            return false;
+         }
+
+         p.x[i] = nx;
+         p.y[i] = ny;
+         p.z[i] = nz;
+         if (!Double.isNaN(top)) {
+            p.ground[i] = top;
+         }
+
+         return true;
       }
    }
 
@@ -215,7 +217,7 @@ final class SnowfallStyle extends AmbientStyleBase {
       }
    }
 
-   static enum Flakes implements Displayable {
+   enum Flakes implements Displayable {
       SOFT("Soft", "Soft round flakes"),
       CRYSTAL("Crystal", "Crisp six-pointed crystals"),
       MIXED("Mixed", "Both");
@@ -223,7 +225,7 @@ final class SnowfallStyle extends AmbientStyleBase {
       private final String displayName;
       private final String description;
 
-      private Flakes(String displayName, String description) {
+      Flakes(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

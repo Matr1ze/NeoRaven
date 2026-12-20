@@ -14,28 +14,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.daikirai.gui.onyx.LoadingOverlay;
 import xyz.daikirai.gui.onyx.Text;
 
-/**
- * Replaces the "Connecting to the server..." dirt screen with the client's loading overlay.
- *
- * <p>The vanilla button still handles clicks and the vanilla screen owns the connection.</p>
- */
 @Mixin(GuiConnecting.class)
 public class MixinGuiConnecting {
+   @Shadow
+   private NetworkManager field_146371_g;
 
-    @Shadow
-    private NetworkManager networkManager;
-
-    @Inject(method = "drawScreen", at = @At("HEAD"), cancellable = true)
-    private void clickgui$loadingOverlay(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
-        Minecraft mc = Minecraft.getMinecraft();
-        ScaledResolution resolution = new ScaledResolution(mc);
-        ServerData server = mc.getCurrentServerData();
-        String title = I18n.format(this.networkManager == null ? "connect.connecting" : "connect.authorizing");
-        // The address, like vanilla: the name is useless when the address was typed in directly
-        // ("Direct Connect"), and the address is the thing the player is waiting on.
-        String subtitle = server == null ? "" : Text.strip(server.serverIP == null ? server.serverName : server.serverIP);
-        LoadingOverlay.renderConnecting(resolution.getScaledWidth(), resolution.getScaledHeight(), title, subtitle,
-                mouseX, mouseY);
-        ci.cancel();
-    }
+   @Inject(method = "drawScreen", at = @At("HEAD"), cancellable = true)
+   private void clickgui$loadingOverlay(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+      Minecraft mc = Minecraft.func_71410_x();
+      ScaledResolution resolution = new ScaledResolution(mc);
+      ServerData server = mc.func_147104_D();
+      String title = I18n.func_135052_a(this.field_146371_g == null ? "connect.connecting" : "connect.authorizing", new Object[0]);
+      String subtitle = server == null ? "" : Text.strip(server.field_78845_b == null ? server.field_78847_a : server.field_78845_b);
+      LoadingOverlay.renderConnecting(resolution.func_78326_a(), resolution.func_78328_b(), title, subtitle, mouseX, mouseY);
+      ci.cancel();
+   }
 }

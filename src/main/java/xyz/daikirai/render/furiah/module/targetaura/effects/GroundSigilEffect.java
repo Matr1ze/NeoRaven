@@ -8,8 +8,8 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class GroundSigilEffect extends AuraEffect {
    private static final int RUNES = 12;
@@ -18,11 +18,7 @@ public final class GroundSigilEffect extends AuraEffect {
    public final SliderSetting pulse = this.setting(new SliderSetting("sigil.pulse", "Pulse", "How much the brightness breathes.", 0.0, 1.0, 0.5, 0.05));
 
    public GroundSigilEffect() {
-      super(
-         EffectType.GROUND_SIGIL,
-         "sigil",
-         new ThemeTint()
-      );
+      super(EffectType.GROUND_SIGIL, "sigil", new ThemeTint());
    }
 
    @Override

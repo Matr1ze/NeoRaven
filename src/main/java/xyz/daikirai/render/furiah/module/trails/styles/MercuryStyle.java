@@ -3,17 +3,17 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
+import net.minecraft.util.MathHelper;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.kit.Liquid;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
@@ -21,9 +21,7 @@ import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.util.MathHelper;
 
 public final class MercuryStyle extends TrailStyleBase {
    static final int MAX_DROPS = 24;
@@ -66,7 +64,7 @@ public final class MercuryStyle extends TrailStyleBase {
       super(module, TrailStyle.MERCURY, spec().length(1.2).anchor(TrailAnchor.WAIST, false));
       this.material = this.materialSetting(Material.CHROME, "What the drops are made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting(Finish.METALLIC, this.material);
-      this.doesNotApply(new Setting[]{this.size, this.glow});
+      this.doesNotApply(this.size, this.glow);
       this.dropSize = this.setting(new SliderSetting("mercury.dropSize", "Drop Size", "How big the drops are.", 50.0, 150.0, 100.0, 5.0).unit("%"));
       this.mergeStrength = this.setting(
          new SliderSetting("mercury.mergeStrength", "Merge Strength", "How readily nearby drops flow into one.", 0.0, 100.0, 60.0, 1.0).unit("%")
@@ -230,9 +228,7 @@ public final class MercuryStyle extends TrailStyleBase {
          p.sy[i] = p.sy[i] + p.svy[i] * dt;
          p.sz[i] = p.sz[i] + p.svz[i] * dt;
          double g = p.svy[i] < 0.0 ? this.groundUnder(p.sx[i], p.sy[i] + 0.3, p.sz[i]) : Double.NaN;
-         if (!(p.sage[i] >= 0.5F) && (Double.isNaN(g) || !(p.sy[i] <= g))) {
-            i++;
-         } else {
+         if (p.sage[i] >= 0.5F || !Double.isNaN(g) && p.sy[i] <= g) {
             int last = --p.splashes;
             p.sx[i] = p.sx[last];
             p.sy[i] = p.sy[last];
@@ -242,6 +238,8 @@ public final class MercuryStyle extends TrailStyleBase {
             p.svz[i] = p.svz[last];
             p.sr[i] = p.sr[last];
             p.sage[i] = p.sage[last];
+         } else {
+            i++;
          }
       }
    }
@@ -285,9 +283,9 @@ public final class MercuryStyle extends TrailStyleBase {
          p.sx[s] = p.dx[i];
          p.sy[s] = g + r * 0.5;
          p.sz[s] = p.dz[i];
-         p.svx[s] = MathHelper.cos((float)a) * 0.7;
+         p.svx[s] = MathHelper.func_76134_b((float)a) * 0.7;
          p.svy[s] = 1.3 + 0.4 * kx;
-         p.svz[s] = MathHelper.sin((float)a) * 0.7;
+         p.svz[s] = MathHelper.func_76126_a((float)a) * 0.7;
          p.sr[s] = r * (0.35 + 0.1 * kx);
          p.sage[s] = 0.0F;
       }
@@ -336,7 +334,7 @@ public final class MercuryStyle extends TrailStyleBase {
             float age = pool.page[var49];
             double spread = Easing.outCubic(Easing.clamp01(age / 0.15F));
             double shrink = 1.0 - Easing.smoothstep(0.45F, 1.0F, age);
-            double ripple = 1.0 + 0.09 * MathHelper.sin(age * 22.0F + pool.pphase[var49]) * Math.exp(-age * 3.0);
+            double ripple = 1.0 + 0.09 * MathHelper.func_76126_a(age * 22.0F + pool.pphase[var49]) * Math.exp(-age * 3.0);
             double r = pool.pr[var49] * (0.4 + 0.6 * spread) * ripple * shrink;
             if (r > 0.01) {
                floor.ball(pool.px[var49] - vx, pool.py[var49] + r * 0.06 - vy, pool.pz[var49] - vz, r, 1.0, 0.0, 1.0, 0.0, 4.5);
@@ -571,7 +569,7 @@ public final class MercuryStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Quality implements Displayable {
+   public enum Quality implements Displayable {
       LOW("Low", "Coarse drops, the least work", 0.9),
       MEDIUM("Medium", "Round drops", 0.65),
       HIGH("High", "The smoothest surface", 0.5);
@@ -580,7 +578,7 @@ public final class MercuryStyle extends TrailStyleBase {
       private final String description;
       final double cell;
 
-      private Quality(String displayName, String description, double cell) {
+      Quality(String displayName, String description, double cell) {
          this.displayName = displayName;
          this.description = description;
          this.cell = cell;

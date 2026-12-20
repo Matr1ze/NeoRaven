@@ -1,38 +1,48 @@
 package xyz.daikirai.gui.onyx;
 
-/** Critically damped scrolling in design pixels. Wheel events only change the destination. */
 final class NotificationScroll {
-    private float position, target, velocity;
+   private float position;
+   private float target;
+   private float velocity;
 
-    float position() { return position; }
-    float target() { return target; }
+   float position() {
+      return this.position;
+   }
 
-    void wheel(float steps, float maximum) {
-        target = clamp(target - steps * 48, maximum);
-    }
+   float target() {
+      return this.target;
+   }
 
-    void clampTo(float maximum) {
-        target = clamp(target, maximum);
-        position = clamp(position, maximum);
-        if (position == 0 && velocity < 0 || position == maximum && velocity > 0) velocity = 0;
-    }
+   void wheel(float steps, float maximum) {
+      this.target = clamp(this.target - steps * 48.0F, maximum);
+   }
 
-    void reset() { position = target = velocity = 0; }
+   void clampTo(float maximum) {
+      this.target = clamp(this.target, maximum);
+      this.position = clamp(this.position, maximum);
+      if (this.position == 0.0F && this.velocity < 0.0F || this.position == maximum && this.velocity > 0.0F) {
+         this.velocity = 0.0F;
+      }
+   }
 
-    void update(float milliseconds) {
-        // Exact spring solution stays consistent across 30/60/144+ fps and rapid wheel reversals.
-        float dt = Math.max(0, milliseconds) / 1000;
-        float displacement = position - target;
-        float impulse = velocity + 18 * displacement;
-        float decay = (float) Math.exp(-18 * dt);
-        position = target + (displacement + impulse * dt) * decay;
-        velocity = (velocity - 18 * impulse * dt) * decay;
-        if (Math.abs(position - target) < 0.02F && Math.abs(velocity) < 0.1F) {
-            position = target; velocity = 0;
-        }
-    }
+   void reset() {
+      this.position = this.target = this.velocity = 0.0F;
+   }
 
-    private static float clamp(float value, float maximum) {
-        return Math.max(0, Math.min(value, maximum));
-    }
+   void update(float milliseconds) {
+      float dt = Math.max(0.0F, milliseconds) / 1000.0F;
+      float displacement = this.position - this.target;
+      float impulse = this.velocity + 18.0F * displacement;
+      float decay = (float)Math.exp(-18.0F * dt);
+      this.position = this.target + (displacement + impulse * dt) * decay;
+      this.velocity = (this.velocity - 18.0F * impulse * dt) * decay;
+      if (Math.abs(this.position - this.target) < 0.02F && Math.abs(this.velocity) < 0.1F) {
+         this.position = this.target;
+         this.velocity = 0.0F;
+      }
+   }
+
+   private static float clamp(float value, float maximum) {
+      return Math.max(0.0F, Math.min(value, maximum));
+   }
 }

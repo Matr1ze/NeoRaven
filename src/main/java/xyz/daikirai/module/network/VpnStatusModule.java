@@ -5,13 +5,13 @@ import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 
 public class VpnStatusModule extends Module {
-    public VpnStatusModule(int key) {
-        super("VPN Status", Category.network, key);
-    }
+   public VpnStatusModule(int key) {
+      super("VPN Status", Category.network, key);
+   }
 
-    @Override
-    public boolean canBeEnabled() {
-        Chat.moduleMessage(this, "&cThere was an error, try relaunching.");
-        return false;
-    }
+   @Override
+   public boolean canBeEnabled() {
+      Chat.moduleMessage(this, "&cThere was an error, try relaunching.");
+      return false;
+   }
 }

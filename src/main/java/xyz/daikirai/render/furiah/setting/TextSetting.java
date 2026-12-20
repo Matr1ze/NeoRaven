@@ -37,18 +37,18 @@ public class TextSetting extends Setting {
    public static String clean(String text, int maxLength) {
       if (text == null) {
          return "";
-      } else {
-         StringBuilder sb = new StringBuilder(Math.min(text.length(), maxLength));
-
-         for (int i = 0; i < text.length() && sb.length() < maxLength; i++) {
-            char c = text.charAt(i);
-            if (c >= ' ' && c != 127 && c != 167) {
-               sb.append(c);
-            }
-         }
-
-         return sb.toString();
       }
+
+      StringBuilder sb = new StringBuilder(Math.min(text.length(), maxLength));
+
+      for (int i = 0; i < text.length() && sb.length() < maxLength; i++) {
+         char c = text.charAt(i);
+         if (c >= ' ' && c != 127 && c != 167) {
+            sb.append(c);
+         }
+      }
+
+      return sb.toString();
    }
 
    @Override

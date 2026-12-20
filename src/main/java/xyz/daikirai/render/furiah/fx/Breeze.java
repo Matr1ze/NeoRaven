@@ -1,6 +1,7 @@
 package xyz.daikirai.render.furiah.fx;
 
 import xyz.daikirai.render.furiah.core.GameClock;
+import xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule;
 
 public final class Breeze {
    public static final float GENTLE = 0.55F;
@@ -9,9 +10,10 @@ public final class Breeze {
    }
 
    public static float[] at(double x, double y, double z, boolean preview, float[] out) {
-      if (preview || !xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule.sampleWind(x, y, z, 1, out)) {
+      if (preview || !FuriahAmbienceModule.sampleWind(x, y, z, 1.0F, out)) {
          gentle(GameClock.seconds(), out);
       }
+
       return out;
    }
 

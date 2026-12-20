@@ -15,7 +15,7 @@ public enum TrailAnchor implements Displayable {
    private final String name;
    private final String description;
 
-   private TrailAnchor(String name, String description) {
+   TrailAnchor(String name, String description) {
       this.name = name;
       this.description = description;
    }

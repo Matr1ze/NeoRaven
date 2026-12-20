@@ -1,38 +1,37 @@
 package xyz.daikirai.module;
 
-import xyz.daikirai.gui.CategoryComponent;
 import net.minecraft.init.Items;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import xyz.daikirai.gui.CategoryComponent;
 
 public enum Category {
-    combat(new ItemStack(Items.diamond_sword)),
-    movement(new ItemStack(Items.diamond_boots)),
-    player(new ItemStack(Items.golden_apple, 1, 1), new ItemStack(Items.golden_apple, 1, 0)),
-    world(new ItemStack((Item) Items.filled_map)),
-    render(new ItemStack(Items.ender_eye)),
-    network(new ItemStack(Items.comparator)),
-    minigames(new ItemStack(Items.gold_ingot)),
-    other(new ItemStack(Items.clock)),
-    client(new ItemStack(Items.compass)),
-    scripts(new ItemStack(Items.redstone)),
-    lua(new ItemStack(Items.writable_book)),
-    profiles(new ItemStack(Items.book));
+   combat(new ItemStack(Items.field_151048_u)),
+   movement(new ItemStack(Items.field_151175_af)),
+   player(new ItemStack(Items.field_151153_ao, 1, 1), new ItemStack(Items.field_151153_ao, 1, 0)),
+   world(new ItemStack(Items.field_151098_aY)),
+   render(new ItemStack(Items.field_151061_bv)),
+   network(new ItemStack(Items.field_151132_bS)),
+   minigames(new ItemStack(Items.field_151043_k)),
+   other(new ItemStack(Items.field_151113_aN)),
+   client(new ItemStack(Items.field_151111_aL)),
+   scripts(new ItemStack(Items.field_151137_ax)),
+   lua(new ItemStack(Items.field_151099_bA)),
+   profiles(new ItemStack(Items.field_151122_aG));
 
-    public final ItemStack activeIcon;
-    public final ItemStack icon;
-    public CategoryComponent manager;
+   public final ItemStack activeIcon;
+   public final ItemStack icon;
+   public CategoryComponent manager;
 
-    Category(ItemStack icon) {
-        this(icon, icon);
-    }
+   Category(ItemStack icon) {
+      this(icon, icon);
+   }
 
-    Category(ItemStack activeIcon, ItemStack icon) {
-        this.activeIcon = activeIcon;
-        this.icon = icon;
-    }
+   Category(ItemStack activeIcon, ItemStack icon) {
+      this.activeIcon = activeIcon;
+      this.icon = icon;
+   }
 
-    public void setManager(CategoryComponent c) {
-        this.manager = c;
-    }
+   public void setManager(CategoryComponent c) {
+      this.manager = c;
+   }
 }

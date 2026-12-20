@@ -1,7 +1,8 @@
 package xyz.daikirai.module.render;
 
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
+import net.minecraftforge.fml.common.gameevent.TickEvent.RenderTickEvent;
 import xyz.daikirai.client.Overlay;
 import xyz.daikirai.gui.onyx.hud.HudViewMotion;
 import xyz.daikirai.module.ClickGuiModule;
@@ -9,38 +10,41 @@ import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.music.LyricCardHud;
 
 public final class LyricCardModule extends VisualModule {
-    public static final String NAME = "Lyric Card";
-    public static LyricCardModule instance;
+   public static final String NAME = "Lyric Card";
+   public static LyricCardModule instance;
+   public final SliderSetting scale = this.slider("HUD scale", 100.0, 60.0, 160.0, 5.0, "%");
+   public final SliderSetting opacity = this.slider("Background opacity", 88.0, 0.0, 100.0, 1.0, "%");
+   public final SliderSetting positionX = this.slider("Position X", 50.0, 0.0, 100.0, 1.0, "%");
+   public final SliderSetting positionY = this.slider("Position Y", 0.0, 0.0, 100.0, 1.0, "%");
+   private final LyricCardHud hud = new LyricCardHud();
 
-    public final SliderSetting scale = slider("HUD scale", 100, 60, 160, 5, "%");
-    public final SliderSetting opacity = slider("Background opacity", 88, 0, 100, 1, "%");
-    public final SliderSetting positionX = slider("Position X", 50, 0, 100, 1, "%");
-    public final SliderSetting positionY = slider("Position Y", 0, 0, 100, 1, "%");
-    private final LyricCardHud hud = new LyricCardHud();
+   public LyricCardModule(int key) {
+      super("Lyric Card", key);
+      instance = this;
+   }
 
-    public LyricCardModule(int key) {
-        super(NAME, key);
-        instance = this;
-    }
+   @Override
+   public void onDisable() {
+      this.hud.reset();
+   }
 
-    @Override
-    public void onDisable() {
-        hud.reset();
-    }
+   @SubscribeEvent
+   public void onRenderTick(RenderTickEvent event) {
+      if (event.phase == Phase.END && Overlay.canRender()) {
+         ClickGuiModule.sync();
+         HudViewMotion.render(this::draw);
+      }
+   }
 
-    @SubscribeEvent
-    public void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && Overlay.canRender()) {
-            ClickGuiModule.sync();
-            HudViewMotion.render(this::draw);
-        }
-    }
+   public static void renderHud() {
+      if (instance != null && instance.isEnabled()) {
+         instance.draw();
+      }
+   }
 
-    public static void renderHud() {
-        if (instance != null && instance.isEnabled()) instance.draw();
-    }
-
-    private void draw() {
-        if (!mc.gameSettings.hideGUI && !mc.gameSettings.showDebugInfo) hud.render(this);
-    }
+   private void draw() {
+      if (!mc.field_71474_y.field_74319_N && !mc.field_71474_y.field_74330_P) {
+         this.hud.render(this);
+      }
+   }
 }

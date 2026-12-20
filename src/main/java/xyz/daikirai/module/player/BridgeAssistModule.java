@@ -1,8 +1,11 @@
 package xyz.daikirai.module.player;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
@@ -10,6 +13,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
+import net.minecraft.util.MovingObjectPosition.MovingObjectType;
+import xyz.daikirai.mixin.IMinecraft;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
@@ -22,545 +27,456 @@ import xyz.daikirai.util.RotationManager;
 import xyz.daikirai.util.RotationSource;
 import xyz.daikirai.util.WorldUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * Port of {@code keystrokesmod.module.impl.player.BridgeAssist} from raven-bS 16.1.
- *
- * <p>Bridging means walking backwards off the edge you are building; the module holds sneak for you
- * whenever your feet are (about to be) past the block under them, so you stop on the edge instead of
- * falling, then lets go again once you are safely back over solid ground. Everything is optional: it
- * can require the sneak key, a block in hand, looking down, and it can add a sneak window after a
- * jump.</p>
- *
- * <p><b>{@code Pre place}</b> is the part that makes this a legit scaffold rather than just an auto
- * sneak. raven-bS hooks its {@code ClientRotationEvent}, which that client also uses for the
- * placement ray — so looking roughly at the edge is enough and the block still lands on the right
- * face. This client separates the two: {@code RotationManager} only changes the angles that go out in
- * the C03 packet, while vanilla's {@code mc.objectMouseOver} (what a right click places against) is
- * computed from the real view. This port therefore does both halves:</p>
- * <ul>
- *   <li>{@link #getRotations} sends the solved angles silently (a 20% step per tick, capped at 20°
- *       per axis, so the turn stays legal);</li>
- *   <li>{@link #overrideMouseOver} ray-casts at <i>those</i> angles and installs the result as
- *       {@code mc.objectMouseOver}, so holding right click places exactly where the silent aim points
- *       and the block outline shows it. Registered in {@code Hooks.getMouseOver} next to GhostHand /
- *       AimAssist / Reach, which is the hook this client provides for exactly this.</li>
- * </ul>
- *
- * <p>Wiring differences from the original (this client has no {@code PrePlayerInputEvent} /
- * {@code ClientRotationEvent} / {@code SimulatedPlayer}): input is written from
- * {@link #onPostPlayerInput()} (the {@code updatePlayerMoveState} RETURN hook, the only place a module
- * may touch {@code movementInput}), and the edge is measured on the current box offset by the player's
- * own motion instead of raven-bS's full movement simulation.</p>
- */
 public class BridgeAssistModule extends Module {
+   private static final EnumFacing[] SIDES = new EnumFacing[]{EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.EAST, EnumFacing.WEST};
+   public static BridgeAssistModule instance;
+   private SliderSetting edgeOffset;
+   private SliderSetting unsneakDelay;
+   private SliderSetting sneakOnJump;
+   private ButtonSetting sneakKeyPressed;
+   private ButtonSetting holdingBlocks;
+   private ButtonSetting lookingDown;
+   private ButtonSetting notMovingForward;
+   private ButtonSetting prePlace;
+   private boolean sneakingFromModule;
+   private boolean placed;
+   private boolean forceRelease;
+   private int sneakJumpDelayTicks = -1;
+   private int sneakJumpStartTick = -1;
+   private int unsneakDelayTicks = -1;
+   private int unsneakStartTick = -1;
+   private int lastGroundTick = -1;
+   private float aimYaw;
+   private float aimPitch;
+   private boolean aimValid;
+   private int aimTick = -1;
+   public String aimDebug = "init";
 
-    private static final EnumFacing[] SIDES = {
-            EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.EAST, EnumFacing.WEST
-    };
+   public BridgeAssistModule(int key) {
+      super("Bridge Assist", Category.player, key);
+      instance = this;
+   }
 
-    public static BridgeAssistModule instance;
+   @Override
+   public void link() {
+      this.prePlace = this.button("Pre place");
+      this.edgeOffset = this.slider("Edge offset");
+      this.unsneakDelay = this.slider("Unsneak delay");
+      this.sneakOnJump = this.slider("Sneak on jump");
+      this.sneakKeyPressed = this.button("Sneak key pressed");
+      this.holdingBlocks = this.button("Holding blocks");
+      this.lookingDown = this.button("Looking down");
+      this.notMovingForward = this.button("Not moving forward");
+   }
 
-    private SliderSetting edgeOffset, unsneakDelay, sneakOnJump;
-    private ButtonSetting sneakKeyPressed, holdingBlocks, lookingDown, notMovingForward, prePlace;
+   private SliderSetting slider(String name) {
+      return (SliderSetting)ModuleManager.setting(this, name);
+   }
 
-    private boolean sneakingFromModule;
-    private boolean placed;
-    private boolean forceRelease;
-    private int sneakJumpDelayTicks = -1;
-    private int sneakJumpStartTick = -1;
-    private int unsneakDelayTicks = -1;
-    private int unsneakStartTick = -1;
-    /** Tick the player was last seen standing on something. */
-    private int lastGroundTick = -1;
+   private ButtonSetting button(String name) {
+      return (ButtonSetting)ModuleManager.setting(this, name);
+   }
 
-    /** Solved pre-place aim; refreshed once per tick and shared by the rotation and the placement ray. */
-    private float aimYaw;
-    private float aimPitch;
-    private boolean aimValid;
-    private int aimTick = -1;
-    /** Last pre-place failure reason, for the debug readout (and for support requests). */
-    public String aimDebug = "init";
+   @Override
+   public String getInfo() {
+      double offset = this.edgeOffset.getInput();
+      return offset == Math.rint(offset) ? Integer.toString((int)offset) : Double.toString(Math.round(offset * 100.0) / 100.0);
+   }
 
-    public BridgeAssistModule(int key) {
-        super("Bridge Assist", Category.player, key);
-        instance = this;
-    }
+   @Override
+   public void onEnable() {
+      this.sneakingFromModule = false;
+      this.placed = false;
+      this.forceRelease = false;
+      this.aimValid = false;
+      this.resetUnsneak();
+   }
 
-    @Override
-    public void link() {
-        prePlace = button("Pre place");
-        edgeOffset = slider("Edge offset");
-        unsneakDelay = slider("Unsneak delay");
-        sneakOnJump = slider("Sneak on jump");
-        sneakKeyPressed = button("Sneak key pressed");
-        holdingBlocks = button("Holding blocks");
-        lookingDown = button("Looking down");
-        notMovingForward = button("Not moving forward");
-    }
+   @Override
+   public void onDisable() {
+      this.sneakingFromModule = false;
+      this.forceRelease = false;
+      this.aimValid = false;
+      this.resetUnsneak();
+   }
 
-    private SliderSetting slider(String name) {
-        return (SliderSetting) ModuleManager.setting(this, name);
-    }
+   @Override
+   public void onPostPlayerInput() {
+      if (mc.field_71439_g != null && mc.field_71441_e != null && mc.field_71462_r == null && !mc.field_71439_g.field_71075_bZ.field_75100_b) {
+         if (this.prePlace.isToggled() && mc.field_71439_g.field_70173_aa != this.aimTick) {
+            this.aimTick = mc.field_71439_g.field_70173_aa;
+            this.updateAim();
+         }
 
-    private ButtonSetting button(String name) {
-        return (ButtonSetting) ModuleManager.setting(this, name);
-    }
+         boolean manualSneak = mc.field_71439_g.field_71158_b.field_78899_d;
+         boolean requireSneak = this.sneakKeyPressed.isToggled();
+         if (manualSneak && !requireSneak) {
+            this.resetUnsneak();
+         } else {
+            float forward = mc.field_71439_g.field_71158_b.field_78900_b;
+            float strafe = mc.field_71439_g.field_71158_b.field_78902_a;
+            if (!requireSneak || manualSneak && (forward != 0.0F || strafe != 0.0F)) {
+               if (this.notMovingForward.isToggled() && forward > 0.0F) {
+                  this.clearSneak();
+               } else if (this.lookingDown.isToggled() && mc.field_71439_g.field_70125_A < 70.0F) {
+                  this.clearSneak();
+               } else if (this.holdingBlocks.isToggled() && !this.holdingBlock()) {
+                  this.clearSneak();
+               } else {
+                  if (mc.field_71439_g.field_70122_E) {
+                     this.lastGroundTick = mc.field_71439_g.field_70173_aa;
+                  }
 
-    @Override
-    public String getInfo() {
-        double offset = edgeOffset.getInput();
-        return offset == Math.rint(offset) ? Integer.toString((int) offset)
-                : Double.toString(Math.round(offset * 100.0) / 100.0);
-    }
+                  boolean ground = mc.field_71439_g.field_70122_E
+                     || mc.field_71439_g.field_70181_x > 0.0 && this.lastGroundTick >= 0 && mc.field_71439_g.field_70173_aa - this.lastGroundTick <= 1;
+                  boolean jump = mc.field_71439_g.field_71158_b.field_78901_c;
+                  if (!jump || !ground || forward == 0.0F && strafe == 0.0F || !(this.sneakOnJump.getInput() > 0.0) || requireSneak && !this.forceRelease) {
+                     double offset = this.computeEdgeOffset(this.predictedBox());
+                     if (!Double.isNaN(offset)) {
+                        if (offset > this.edgeOffset.getInput()) {
+                           this.pressSneak(true);
+                        } else if (this.sneakingFromModule) {
+                           this.tryReleaseSneak(true);
+                        }
+                     } else {
+                        if (jump && (this.sneakOnJump.getInput() <= 0.0 || forward == 0.0F && strafe == 0.0F)) {
+                           if (this.sneakingFromModule) {
+                              this.tryReleaseSneak(true);
+                           }
+                        } else if (ground) {
+                           this.pressSneak(true);
+                        } else if (this.sneakingFromModule) {
+                           this.tryReleaseSneak(true);
+                        }
+                     }
+                  } else {
+                     this.sneakJumpStartTick = mc.field_71439_g.field_70173_aa;
+                     this.sneakJumpDelayTicks = randomTicks(this.sneakOnJump.getInput(), 0.0);
+                     this.pressSneak(true);
+                  }
+               }
+            } else {
+               if (!manualSneak) {
+                  this.resetUnsneak();
+               }
 
-    @Override
-    public void onEnable() {
-        sneakingFromModule = false;
-        placed = false;
-        forceRelease = false;
-        aimValid = false;
-        resetUnsneak();
-    }
-
-    @Override
-    public void onDisable() {
-        sneakingFromModule = false;
-        forceRelease = false;
-        aimValid = false;
-        resetUnsneak();
-    }
-
-    // ------------------------------------------------------------------ //
-    // Sneak logic (raven-bS onPrePlayerInput)
-    // ------------------------------------------------------------------ //
-
-    @Override
-    public void onPostPlayerInput() {
-        if (mc.thePlayer == null || mc.theWorld == null || mc.currentScreen != null
-                || mc.thePlayer.capabilities.isFlying) {
-            aimValid = false;
-            return;
-        }
-        if (prePlace.isToggled() && mc.thePlayer.ticksExisted != aimTick) {
-            aimTick = mc.thePlayer.ticksExisted;
-            updateAim();
-        }
-        // raven-bS reads the sneak/jump state from its PrePlayerInputEvent, i.e. the values vanilla
-        // just derived from the keys. This hook (updatePlayerMoveState RETURN) has exactly those
-        // values in movementInput, so read them before this method starts writing to it.
-        boolean manualSneak = mc.thePlayer.movementInput.sneak;
-        boolean requireSneak = sneakKeyPressed.isToggled();
-        if (manualSneak && !requireSneak) {
-            resetUnsneak();
-            return;
-        }
-        float forward = mc.thePlayer.movementInput.moveForward;
-        float strafe = mc.thePlayer.movementInput.moveStrafe;
-        if (requireSneak && (!manualSneak || (forward == 0.0F && strafe == 0.0F))) {
-            if (!manualSneak) {
-                resetUnsneak();
+               this.repressSneak();
             }
-            repressSneak();
-            return;
-        }
-        if (notMovingForward.isToggled() && forward > 0.0F) {
-            clearSneak();
-            return;
-        }
-        if (lookingDown.isToggled() && mc.thePlayer.rotationPitch < 70.0F) {
-            clearSneak();
-            return;
-        }
-        if (holdingBlocks.isToggled() && !holdingBlock()) {
-            clearSneak();
-            return;
-        }
-        if (mc.thePlayer.onGround) {
-            lastGroundTick = mc.thePlayer.ticksExisted;
-        }
-        // raven-bS sees the jump key before vanilla applies it, so onGround is still true there.
-        // This hook runs after the jump was applied, so an ascending player that was grounded on the
-        // previous tick counts as "on ground" for the jump window and the no-support branch.
-        boolean ground = mc.thePlayer.onGround
-                || (mc.thePlayer.motionY > 0.0D && lastGroundTick >= 0
-                && mc.thePlayer.ticksExisted - lastGroundTick <= 1);
-        boolean jump = mc.thePlayer.movementInput.jump;
-        if (jump && ground && (forward != 0.0F || strafe != 0.0F) && sneakOnJump.getInput() > 0.0D) {
-            if (!requireSneak || forceRelease) {
-                sneakJumpStartTick = mc.thePlayer.ticksExisted;
-                sneakJumpDelayTicks = randomTicks(sneakOnJump.getInput(), 0.0D);
-                pressSneak(true);
-                return;
-            }
-        }
-        double offset = computeEdgeOffset(predictedBox());
-        if (Double.isNaN(offset)) {
-            if (jump && (sneakOnJump.getInput() <= 0.0D || (forward == 0.0F && strafe == 0.0F))) {
-                if (sneakingFromModule) {
-                    tryReleaseSneak(true);
-                }
-            } else if (ground) {
-                pressSneak(true);
-            } else if (sneakingFromModule) {
-                tryReleaseSneak(true);
-            }
-            return;
-        }
-        if (offset > edgeOffset.getInput()) {
-            pressSneak(true);
-        } else if (sneakingFromModule) {
-            tryReleaseSneak(true);
-        }
-    }
+         }
+      } else {
+         this.aimValid = false;
+      }
+   }
 
-    // ------------------------------------------------------------------ //
-    // Pre place: silent aim + the placement ray that follows it
-    // ------------------------------------------------------------------ //
+   @Override
+   public float[] getRotations(float yaw, float pitch) {
+      if (this.aimValid && this.prePlaceActive()) {
+         float dYaw = MathHelper.func_76142_g(this.aimYaw - yaw);
+         float dPitch = this.aimPitch - pitch;
+         float stepYaw = MathHelper.func_76131_a(dYaw * 0.2F, -20.0F, 20.0F);
+         float stepPitch = MathHelper.func_76131_a(dPitch * 0.2F, -20.0F, 20.0F);
+         return new float[]{yaw + stepYaw, pitch + stepPitch};
+      } else {
+         return null;
+      }
+   }
 
-    /** {@code ClientRotationEvent}: the silent rotation that goes out with the player's packets. */
-    @Override
-    public float[] getRotations(float yaw, float pitch) {
-        if (!aimValid || !prePlaceActive()) {
-            return null;
-        }
-        float dYaw = MathHelper.wrapAngleTo180_float(aimYaw - yaw);
-        float dPitch = aimPitch - pitch;
-        float stepYaw = MathHelper.clamp_float(dYaw * 0.2F, -20.0F, 20.0F);
-        float stepPitch = MathHelper.clamp_float(dPitch * 0.2F, -20.0F, 20.0F);
-        return new float[]{yaw + stepYaw, pitch + stepPitch};
-    }
-
-    /**
-     * The half raven-bS got for free: make vanilla's block ray use the silent aim, so a right click
-     * places against the face the module chose instead of whatever the real view points at.
-     */
-    @Override
-    public boolean overrideMouseOver() {
-        if (!aimValid || !prePlaceActive()) {
-            return false;
-        }
-        float yaw;
-        float pitch;
-        if (RotationManager.rotating && RotationManager.source == RotationSource.BRIDGEASSIST) {
+   @Override
+   public boolean overrideMouseOver() {
+      if (this.aimValid && this.prePlaceActive()) {
+         float yaw;
+         float pitch;
+         if (RotationManager.rotating && RotationManager.source == RotationSource.BRIDGEASSIST) {
             yaw = RotationManager.serverYaw;
             pitch = RotationManager.serverPitch;
-        } else {
-            yaw = mc.thePlayer.rotationYaw;
-            pitch = mc.thePlayer.rotationPitch;
-        }
-        MovingObjectPosition hit = WorldUtils.rayTraceBlocks(
-                mc.playerController.getBlockReachDistance(), yaw, pitch);
-        if (hit == null || hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
+         } else {
+            yaw = mc.field_71439_g.field_70177_z;
+            pitch = mc.field_71439_g.field_70125_A;
+         }
+
+         MovingObjectPosition hit = WorldUtils.rayTraceBlocks(mc.field_71442_b.func_78757_d(), yaw, pitch);
+         if (hit != null && hit.field_72313_a == MovingObjectType.BLOCK) {
+            mc.field_71476_x = hit;
+            mc.field_147125_j = null;
+            return true;
+         } else {
             return false;
-        }
-        mc.objectMouseOver = hit;
-        mc.pointedEntity = null;
-        return true;
-    }
+         }
+      } else {
+         return false;
+      }
+   }
 
-    private boolean prePlaceActive() {
-        return instance != null && instance.isEnabled() && prePlace.isToggled()
-                && mc.thePlayer != null && mc.theWorld != null && mc.currentScreen == null
-                && !mc.thePlayer.capabilities.isFlying && holdingBlock()
-                && (!lookingDown.isToggled() || mc.thePlayer.rotationPitch >= 70.0F)
-                && (!notMovingForward.isToggled() || mc.thePlayer.movementInput.moveForward <= 0.0F);
-    }
+   private boolean prePlaceActive() {
+      return instance != null
+         && instance.isEnabled()
+         && this.prePlace.isToggled()
+         && mc.field_71439_g != null
+         && mc.field_71441_e != null
+         && mc.field_71462_r == null
+         && !mc.field_71439_g.field_71075_bZ.field_75100_b
+         && this.holdingBlock()
+         && (!this.lookingDown.isToggled() || mc.field_71439_g.field_70125_A >= 70.0F)
+         && (!this.notMovingForward.isToggled() || mc.field_71439_g.field_71158_b.field_78900_b <= 0.0F);
+   }
 
-    /** Recomputes the pre-place aim for this tick; a miss clears it so nothing stale is sent. */
-    private void updateAim() {
-        aimValid = false;
-        if (!prePlaceActive()) {
-            aimDebug = "inactive";
-            return;
-        }
-        FaceTarget target = findTarget();
-        if (target == null) {
-            return;
-        }
-        aimYaw = target.yaw;
-        aimPitch = target.pitch;
-        aimValid = true;
-    }
+   private void updateAim() {
+      this.aimValid = false;
+      if (!this.prePlaceActive()) {
+         this.aimDebug = "inactive";
+      } else {
+         BridgeAssistModule.FaceTarget target = this.findTarget();
+         if (target != null) {
+            this.aimYaw = target.yaw;
+            this.aimPitch = target.pitch;
+            this.aimValid = true;
+         }
+      }
+   }
 
-    /**
-     * Picks a free side face of a block under the feet and returns the angles to it.
-     *
-     * <p>The face is chosen geometrically rather than by ray-casting at the player's own view:
-     * raven-bS scanned pitches because its rotation event also drove the placement ray, while this
-     * client needs the aim and the placement to agree even when the view is nowhere near the block.
-     * The placement itself is built from the face directly (see {@link #placeOnce()}), so it lands in
-     * the hole regardless of where the crosshair really points — the silent rotation only has to make
-     * it look legitimate.</p>
-     */
-    private FaceTarget findTarget() {
-        AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox();
-        double reach = mc.playerController.getBlockReachDistance();
-        Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
-        int standY = MathHelper.floor_double(box.minY) - 1;
-        int minX = MathHelper.floor_double(box.minX);
-        int maxX = MathHelper.floor_double(box.maxX);
-        int minZ = MathHelper.floor_double(box.minZ);
-        int maxZ = MathHelper.floor_double(box.maxZ);
-        List<FaceTarget> targets = new ArrayList<FaceTarget>();
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                BlockPos support = new BlockPos(x, standY, z);
-                if (BlockUtils.isReplaceable(support)) {
-                    continue;
-                }
-                for (EnumFacing face : SIDES) {
-                    BlockPos placeAt = support.offset(face);
-                    if (!BlockUtils.isReplaceable(placeAt)) {
-                        continue;
-                    }
-                    targets.add(new FaceTarget(support, face, faceCenter(support, face), placeAt));
-                }
+   private BridgeAssistModule.FaceTarget findTarget() {
+      AxisAlignedBB box = mc.field_71439_g.func_174813_aQ();
+      double reach = mc.field_71442_b.func_78757_d();
+      Vec3 eyes = mc.field_71439_g.func_174824_e(1.0F);
+      int standY = MathHelper.func_76128_c(box.field_72338_b) - 1;
+      int minX = MathHelper.func_76128_c(box.field_72340_a);
+      int maxX = MathHelper.func_76128_c(box.field_72336_d);
+      int minZ = MathHelper.func_76128_c(box.field_72339_c);
+      int maxZ = MathHelper.func_76128_c(box.field_72334_f);
+      List<BridgeAssistModule.FaceTarget> targets = new ArrayList<>();
+
+      for (int x = minX; x <= maxX; x++) {
+         for (int z = minZ; z <= maxZ; z++) {
+            BlockPos support = new BlockPos(x, standY, z);
+            if (!BlockUtils.isReplaceable(support)) {
+               for (EnumFacing face : SIDES) {
+                  BlockPos placeAt = support.func_177972_a(face);
+                  if (BlockUtils.isReplaceable(placeAt)) {
+                     targets.add(new BridgeAssistModule.FaceTarget(support, face, faceCenter(support, face), placeAt));
+                  }
+               }
             }
-        }
-        if (targets.isEmpty()) {
-            aimDebug = "no targets";
-            return null;
-        }
-        FaceTarget best = null;
-        float bestScore = Float.MAX_VALUE;
-        for (FaceTarget target : targets) {
-            double dx = target.point.xCoord - eyes.xCoord;
-            double dy = target.point.yCoord - eyes.yCoord;
-            double dz = target.point.zCoord - eyes.zCoord;
-            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (distance > reach || distance < 1.0E-4D) {
-                continue;
-            }
-            target.yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
-            target.pitch = MathHelper.clamp_float(
-                    (float) (-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))), -90.0F, 90.0F);
+         }
+      }
+
+      if (targets.isEmpty()) {
+         this.aimDebug = "no targets";
+         return null;
+      }
+
+      BridgeAssistModule.FaceTarget best = null;
+      float bestScore = Float.MAX_VALUE;
+
+      for (BridgeAssistModule.FaceTarget target : targets) {
+         double dx = target.point.field_72450_a - eyes.field_72450_a;
+         double dy = target.point.field_72448_b - eyes.field_72448_b;
+         double dz = target.point.field_72449_c - eyes.field_72449_c;
+         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+         if (!(distance > reach) && !(distance < 1.0E-4)) {
+            target.yaw = (float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+            target.pitch = MathHelper.func_76131_a((float)(-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))), -90.0F, 90.0F);
             target.hit = new MovingObjectPosition(target.point, target.face, target.block);
-            // Prefer the face the player is walking away from (that is the side a bridge grows on),
-            // then the one closest to the current pitch so the silent turn stays small.
-            double behind = 0.0D;
-            double motion = mc.thePlayer.motionX * mc.thePlayer.motionX
-                    + mc.thePlayer.motionZ * mc.thePlayer.motionZ;
-            if (motion > 1.0E-4D) {
-                behind = -(target.face.getFrontOffsetX() * -mc.thePlayer.motionX
-                        + target.face.getFrontOffsetZ() * -mc.thePlayer.motionZ);
+            double behind = 0.0;
+            double motion = mc.field_71439_g.field_70159_w * mc.field_71439_g.field_70159_w + mc.field_71439_g.field_70179_y * mc.field_71439_g.field_70179_y;
+            if (motion > 1.0E-4) {
+               behind = -(target.face.func_82601_c() * -mc.field_71439_g.field_70159_w + target.face.func_82599_e() * -mc.field_71439_g.field_70179_y);
             }
-            float score = Math.abs(target.pitch - mc.thePlayer.rotationPitch) + (float) (behind * 20.0D);
+
+            float score = Math.abs(target.pitch - mc.field_71439_g.field_70125_A) + (float)(behind * 20.0);
             if (score < bestScore) {
-                bestScore = score;
-                best = target;
+               bestScore = score;
+               best = target;
             }
-        }
-        aimDebug = best == null ? "no reachable face" : "ok";
-        return best;
-    }
+         }
+      }
 
-    /**
-     * One placement against the solved face. Called while right click is held; the vanilla click is
-     * then skipped for a few ticks so a single click cannot place twice.
-     */
-    public boolean placeOnce() {
-        FaceTarget target = findTarget();
-        if (target == null || target.hit == null) {
+      this.aimDebug = best == null ? "no reachable face" : "ok";
+      return best;
+   }
+
+   public boolean placeOnce() {
+      BridgeAssistModule.FaceTarget target = this.findTarget();
+      if (target != null && target.hit != null) {
+         this.aimYaw = target.yaw;
+         this.aimPitch = target.pitch;
+         this.aimValid = true;
+         this.aimTick = mc.field_71439_g.field_70173_aa;
+         ItemStack stack = mc.field_71439_g.func_70694_bm();
+         if (stack == null) {
             return false;
-        }
-        aimYaw = target.yaw;
-        aimPitch = target.pitch;
-        aimValid = true;
-        aimTick = mc.thePlayer.ticksExisted;
-        ItemStack stack = mc.thePlayer.getHeldItem();
-        if (stack == null) {
-            return false;
-        }
-        PlayerUtils.place(target.hit, stack);
-        ((xyz.daikirai.mixin.IMinecraft) mc).setRightClickDelayTimer(4);
-        placed = true;
-        return true;
-    }
+         }
 
-    /** Centre of one side face of a block, nudged 0.02 into the block so the ray cannot slip past it. */
-    private static Vec3 faceCenter(BlockPos pos, EnumFacing face) {
-        double x = pos.getX() + 0.5D + face.getFrontOffsetX() * 0.5D;
-        double y = pos.getY() + 0.5D + face.getFrontOffsetY() * 0.5D;
-        double z = pos.getZ() + 0.5D + face.getFrontOffsetZ() * 0.5D;
-        return new Vec3(
-                x - face.getFrontOffsetX() * 0.02D,
-                y - face.getFrontOffsetY() * 0.02D,
-                z - face.getFrontOffsetZ() * 0.02D);
-    }
+         PlayerUtils.place(target.hit, stack);
+         ((IMinecraft)mc).setRightClickDelayTimer(4);
+         this.placed = true;
+         return true;
+      } else {
+         return false;
+      }
+   }
 
-    // ------------------------------------------------------------------ //
-    // Sneak helpers
-    // ------------------------------------------------------------------ //
+   private static Vec3 faceCenter(BlockPos pos, EnumFacing face) {
+      double x = pos.func_177958_n() + 0.5 + face.func_82601_c() * 0.5;
+      double y = pos.func_177956_o() + 0.5 + face.func_96559_d() * 0.5;
+      double z = pos.func_177952_p() + 0.5 + face.func_82599_e() * 0.5;
+      return new Vec3(x - face.func_82601_c() * 0.02, y - face.func_96559_d() * 0.02, z - face.func_82599_e() * 0.02);
+   }
 
-    private void pressSneak(boolean resetDelay) {
-        PlayerUtils.setSneak(true);
-        sneakingFromModule = true;
-        if (resetDelay) {
-            unsneakStartTick = -1;
-        }
-        repressSneak();
-    }
+   private void pressSneak(boolean resetDelay) {
+      PlayerUtils.setSneak(true);
+      this.sneakingFromModule = true;
+      if (resetDelay) {
+         this.unsneakStartTick = -1;
+      }
 
-    private void tryReleaseSneak(boolean resetDelay) {
-        int existed = mc.thePlayer.ticksExisted;
-        if (unsneakStartTick == -1 && sneakJumpStartTick == -1) {
-            unsneakStartTick = existed;
-            unsneakDelayTicks = randomTicks(unsneakDelay.getInput(), 50.0D);
-        }
-        if (sneakJumpStartTick != -1 && existed - sneakJumpStartTick < sneakJumpDelayTicks) {
-            pressSneak(false);
-            return;
-        }
-        if (unsneakStartTick != -1 && existed - unsneakStartTick < unsneakDelayTicks) {
-            pressSneak(false);
-            return;
-        }
-        releaseSneak(resetDelay);
-    }
+      this.repressSneak();
+   }
 
-    private void releaseSneak(boolean resetDelay) {
-        if (!sneakKeyPressed.isToggled()) {
+   private void tryReleaseSneak(boolean resetDelay) {
+      int existed = mc.field_71439_g.field_70173_aa;
+      if (this.unsneakStartTick == -1 && this.sneakJumpStartTick == -1) {
+         this.unsneakStartTick = existed;
+         this.unsneakDelayTicks = randomTicks(this.unsneakDelay.getInput(), 50.0);
+      }
+
+      if (this.sneakJumpStartTick != -1 && existed - this.sneakJumpStartTick < this.sneakJumpDelayTicks) {
+         this.pressSneak(false);
+      } else if (this.unsneakStartTick != -1 && existed - this.unsneakStartTick < this.unsneakDelayTicks) {
+         this.pressSneak(false);
+      } else {
+         this.releaseSneak(resetDelay);
+      }
+   }
+
+   private void releaseSneak(boolean resetDelay) {
+      if (!this.sneakKeyPressed.isToggled()) {
+         PlayerUtils.setSneak(false);
+      } else if (!this.sneakingFromModule || !this.isManualSneak() || !this.placed && mc.field_71439_g.field_70122_E) {
+         if (this.forceRelease) {
             PlayerUtils.setSneak(false);
-        } else if (sneakingFromModule && isManualSneak() && (placed || !mc.thePlayer.onGround)) {
-            KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), false);
-            PlayerUtils.setSneak(false);
-            forceRelease = true;
-        } else if (forceRelease) {
-            PlayerUtils.setSneak(false);
-        }
-        sneakingFromModule = false;
-        placed = false;
-        if (resetDelay) {
-            resetUnsneak();
-        }
-    }
+         }
+      } else {
+         KeyBinding.func_74510_a(mc.field_71474_y.field_74311_E.func_151463_i(), false);
+         PlayerUtils.setSneak(false);
+         this.forceRelease = true;
+      }
 
-    private void repressSneak() {
-        if (forceRelease && isManualSneak()) {
-            KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), true);
-            PlayerUtils.setSneak(true);
-        }
-        forceRelease = false;
-    }
+      this.sneakingFromModule = false;
+      this.placed = false;
+      if (resetDelay) {
+         this.resetUnsneak();
+      }
+   }
 
-    private void clearSneak() {
-        sneakingFromModule = false;
-        resetUnsneak();
-        if (sneakKeyPressed.isToggled()) {
-            repressSneak();
-        }
-    }
+   private void repressSneak() {
+      if (this.forceRelease && this.isManualSneak()) {
+         KeyBinding.func_74510_a(mc.field_71474_y.field_74311_E.func_151463_i(), true);
+         PlayerUtils.setSneak(true);
+      }
 
-    private void resetUnsneak() {
-        unsneakStartTick = -1;
-        sneakJumpStartTick = -1;
-        sneakJumpDelayTicks = -1;
-        unsneakDelayTicks = -1;
-    }
+      this.forceRelease = false;
+   }
 
-    /**
-     * raven-bS turns a millisecond setting into whole ticks with random rounding:
-     * {@code base = (ms - floor) / 50} plus one tick with the fractional chance.
-     */
-    private static int randomTicks(double millis, double floor) {
-        double raw = (millis - floor) / 50.0D;
-        if (raw <= 0.0D) {
-            return 0;
-        }
-        int base = (int) raw;
-        return base + (Math.random() < raw - base ? 1 : 0);
-    }
+   private void clearSneak() {
+      this.sneakingFromModule = false;
+      this.resetUnsneak();
+      if (this.sneakKeyPressed.isToggled()) {
+         this.repressSneak();
+      }
+   }
 
-    private boolean isManualSneak() {
-        return KeyUtils.isDown(mc.gameSettings.keyBindSneak);
-    }
+   private void resetUnsneak() {
+      this.unsneakStartTick = -1;
+      this.sneakJumpStartTick = -1;
+      this.sneakJumpDelayTicks = -1;
+      this.unsneakDelayTicks = -1;
+   }
 
-    private boolean holdingBlock() {
-        ItemStack held = mc.thePlayer.getHeldItem();
-        return held != null && held.getItem() instanceof ItemBlock;
-    }
+   private static int randomTicks(double millis, double floor) {
+      double raw = (millis - floor) / 50.0;
+      if (raw <= 0.0) {
+         return 0;
+      }
 
-    // ------------------------------------------------------------------ //
-    // Edge measurement
-    // ------------------------------------------------------------------ //
+      int base = (int)raw;
+      return base + (Math.random() < raw - base ? 1 : 0);
+   }
 
-    /** Distance from the feet centre to the closest edge of the block supporting them. */
-    private double computeEdgeOffset(AxisAlignedBB box) {
-        AxisAlignedBB groundCheck = new AxisAlignedBB(
-                box.minX, box.minY - 0.01D, box.minZ,
-                box.maxX, box.minY, box.maxZ);
-        List<AxisAlignedBB> groundBoxes = mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, groundCheck);
-        if (groundBoxes.isEmpty()) {
-            return Double.NaN;
-        }
-        double feetX = (box.minX + box.maxX) / 2.0D;
-        double feetZ = (box.minZ + box.maxZ) / 2.0D;
-        double minDistance = Double.MAX_VALUE;
-        for (AxisAlignedBB ground : groundBoxes) {
-            double closestX = Math.max(ground.minX, Math.min(feetX, ground.maxX));
-            double closestZ = Math.max(ground.minZ, Math.min(feetZ, ground.maxZ));
-            double distance = Math.max(Math.abs(feetX - closestX), Math.abs(feetZ - closestZ));
-            minDistance = Math.min(minDistance, distance);
-        }
-        return minDistance;
-    }
+   private boolean isManualSneak() {
+      return KeyUtils.isDown(mc.field_71474_y.field_74311_E);
+   }
 
-    /** One tick of horizontal travel applied to the current box (this port's {@code SimulatedPlayer}). */
-    private AxisAlignedBB predictedBox() {
-        return mc.thePlayer.getEntityBoundingBox()
-                .offset(mc.thePlayer.motionX, 0.0D, mc.thePlayer.motionZ);
-    }
+   private boolean holdingBlock() {
+      ItemStack held = mc.field_71439_g.func_70694_bm();
+      return held != null && held.func_77973_b() instanceof ItemBlock;
+   }
 
-    /**
-     * While the use key is held, place from the pre-tick hook (before the tick's C03, the order
-     * vanilla uses) so the click lands on the silently aimed face. {@code rightClickDelayTimer} then
-     * keeps vanilla's own right click from placing a second block in the same window.
-     */
-    @Override
-    public void onPreUpdate() {
-        if (!prePlace.isToggled() || !isEnabled() || mc.thePlayer == null || mc.theWorld == null) {
-            return;
-        }
-        if (mc.currentScreen != null || mc.thePlayer.capabilities.isFlying) {
-            return;
-        }
-        if (!KeyUtils.isDown(mc.gameSettings.keyBindUseItem) || !xyz.daikirai.util.PlayerUtils.canRightClick()) {
-            return;
-        }
-        if (!holdingBlock()) {
-            return;
-        }
-        placeOnce();
-    }
+   private double computeEdgeOffset(AxisAlignedBB box) {
+      AxisAlignedBB groundCheck = new AxisAlignedBB(
+         box.field_72340_a, box.field_72338_b - 0.01, box.field_72339_c, box.field_72336_d, box.field_72338_b, box.field_72334_f
+      );
+      List<AxisAlignedBB> groundBoxes = mc.field_71441_e.func_72945_a(mc.field_71439_g, groundCheck);
+      if (groundBoxes.isEmpty()) {
+         return Double.NaN;
+      }
 
-    @Override
-    public boolean onSendPacket(net.minecraft.network.Packet<?> packet) {
-        if (packet instanceof C08PacketPlayerBlockPlacement) {
-            C08PacketPlayerBlockPlacement place = (C08PacketPlayerBlockPlacement) packet;
-            if (place.getPlacedBlockDirection() != 255 && sneakingFromModule && sneakKeyPressed.isToggled()) {
-                placed = true;
+      double feetX = (box.field_72340_a + box.field_72336_d) / 2.0;
+      double feetZ = (box.field_72339_c + box.field_72334_f) / 2.0;
+      double minDistance = Double.MAX_VALUE;
+
+      for (AxisAlignedBB ground : groundBoxes) {
+         double closestX = Math.max(ground.field_72340_a, Math.min(feetX, ground.field_72336_d));
+         double closestZ = Math.max(ground.field_72339_c, Math.min(feetZ, ground.field_72334_f));
+         double distance = Math.max(Math.abs(feetX - closestX), Math.abs(feetZ - closestZ));
+         minDistance = Math.min(minDistance, distance);
+      }
+
+      return minDistance;
+   }
+
+   private AxisAlignedBB predictedBox() {
+      return mc.field_71439_g.func_174813_aQ().func_72317_d(mc.field_71439_g.field_70159_w, 0.0, mc.field_71439_g.field_70179_y);
+   }
+
+   @Override
+   public void onPreUpdate() {
+      if (this.prePlace.isToggled() && this.isEnabled() && mc.field_71439_g != null && mc.field_71441_e != null) {
+         if (mc.field_71462_r == null && !mc.field_71439_g.field_71075_bZ.field_75100_b) {
+            if (KeyUtils.isDown(mc.field_71474_y.field_74313_G) && PlayerUtils.canRightClick()) {
+               if (this.holdingBlock()) {
+                  this.placeOnce();
+               }
             }
-        }
-        return true;
-    }
+         }
+      }
+   }
 
-    private static final class FaceTarget {
-        final BlockPos block;
-        final EnumFacing face;
-        final Vec3 point;
-        final BlockPos placeAt;
-        float yaw;
-        float pitch;
-        MovingObjectPosition hit;
+   @Override
+   public boolean onSendPacket(Packet<?> packet) {
+      if (packet instanceof C08PacketPlayerBlockPlacement) {
+         C08PacketPlayerBlockPlacement place = (C08PacketPlayerBlockPlacement)packet;
+         if (place.func_149568_f() != 255 && this.sneakingFromModule && this.sneakKeyPressed.isToggled()) {
+            this.placed = true;
+         }
+      }
 
-        FaceTarget(BlockPos block, EnumFacing face, Vec3 point, BlockPos placeAt) {
-            this.block = block;
-            this.face = face;
-            this.point = point;
-            this.placeAt = placeAt;
-        }
-    }
+      return true;
+   }
+
+   private static final class FaceTarget {
+      final BlockPos block;
+      final EnumFacing face;
+      final Vec3 point;
+      final BlockPos placeAt;
+      float yaw;
+      float pitch;
+      MovingObjectPosition hit;
+
+      FaceTarget(BlockPos block, EnumFacing face, Vec3 point, BlockPos placeAt) {
+         this.block = block;
+         this.face = face;
+         this.point = point;
+         this.placeAt = placeAt;
+      }
+   }
 }

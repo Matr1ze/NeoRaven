@@ -1,7 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.kit.Clockwork;
 import xyz.daikirai.render.furiah.fx.look.NearCamera;
@@ -19,10 +17,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ClockfaceStyle extends LandingStyleBase {
    private static final float SLAM = 0.12F;
@@ -39,37 +37,30 @@ public final class ClockfaceStyle extends LandingStyleBase {
    private static final float RIM = 0.16F;
    private static final int ENGRAVING = -15068148;
    private static final float DUST_WIND = 0.3F;
-   public final ModeSetting<Material> material;
-   public final ModeSetting<Finish> finish;
-   public final ThemeTint tint;
-   public final SliderSetting gears;
-   public final ModeSetting<ClockfaceStyle.Numerals> numerals;
-   public final BooleanSetting handSweep;
-   public final SliderSetting size;
-   public final ModeSetting<ClockfaceStyle.Motion> motion;
+   public final ModeSetting<Material> material = this.materialSetting(
+      "clockface", Material.BRASS, "What the dial and the gears are made of. Custom takes the Tint, with a finish."
+   );
+   public final ModeSetting<Finish> finish = this.finishSetting("clockface", Finish.METALLIC, this.material);
+   public final ThemeTint tint = ThemeTint.detail(-3562674);
+   public final SliderSetting gears = this.look(
+      this.setting(new SliderSetting("clockface.gears", "Gears", "How many gears turn round the rim.", 3.0, 8.0, 5.0, 1.0))
+   );
+   public final ModeSetting<ClockfaceStyle.Numerals> numerals = this.setting(
+      new ModeSetting<>("clockface.numerals", "Numerals", "What is engraved round the dial.", ClockfaceStyle.Numerals.class, ClockfaceStyle.Numerals.ROMAN)
+         .style(ModeSetting.Style.CHIPS)
+   );
+   public final BooleanSetting handSweep = this.setting(new BooleanSetting("clockface.handSweep", "Hand Sweep", "A hand sweeps once round the dial.", true));
+   public final SliderSetting size = this.look(
+      this.setting(new SliderSetting("clockface.size", "Size", "How big the dial is.", 50.0, 150.0, 100.0, 5.0).unit("%"))
+   );
+   public final ModeSetting<ClockfaceStyle.Motion> motion = this.setting(
+      new ModeSetting<>("clockface.motion", "Motion", "Ratchet ticks, or gliding round.", ClockfaceStyle.Motion.class, ClockfaceStyle.Motion.CLOCKWORK)
+         .style(ModeSetting.Style.CHIPS)
+   );
    private static final double[] E = new double[6];
 
    public ClockfaceStyle() {
-      super(
-         LandingStyle.CLOCKFACE,
-         1.42F,
-         1.8F,
-         new ThemeTint()
-      );
-      this.material = this.materialSetting("clockface", Material.BRASS, "What the dial and the gears are made of. Custom takes the Tint, with a finish.");
-      this.finish = this.finishSetting("clockface", Finish.METALLIC, this.material);
-      this.tint = ThemeTint.detail(-3562674);
-      this.gears = this.look(this.setting(new SliderSetting("clockface.gears", "Gears", "How many gears turn round the rim.", 3.0, 8.0, 5.0, 1.0)));
-      this.numerals = this.setting(
-         new ModeSetting<>("clockface.numerals", "Numerals", "What is engraved round the dial.", ClockfaceStyle.Numerals.class, ClockfaceStyle.Numerals.ROMAN)
-            .style(ModeSetting.Style.CHIPS)
-      );
-      this.handSweep = this.setting(new BooleanSetting("clockface.handSweep", "Hand Sweep", "A hand sweeps once round the dial.", true));
-      this.size = this.look(this.setting(new SliderSetting("clockface.size", "Size", "How big the dial is.", 50.0, 150.0, 100.0, 5.0).unit("%")));
-      this.motion = this.setting(
-         new ModeSetting<>("clockface.motion", "Motion", "Ratchet ticks, or gliding round.", ClockfaceStyle.Motion.class, ClockfaceStyle.Motion.CLOCKWORK)
-            .style(ModeSetting.Style.CHIPS)
-      );
+      super(LandingStyle.CLOCKFACE, 1.42F, 1.8F, new ThemeTint());
    }
 
    @Override
@@ -358,14 +349,14 @@ public final class ClockfaceStyle extends LandingStyleBase {
       }
    }
 
-   public static enum Motion implements Displayable {
+   public enum Motion implements Displayable {
       CLOCKWORK("Clockwork", "In ratchet ticks"),
       SMOOTH("Smooth", "Gliding round");
 
       private final String displayName;
       private final String description;
 
-      private Motion(String displayName, String description) {
+      Motion(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -381,7 +372,7 @@ public final class ClockfaceStyle extends LandingStyleBase {
       }
    }
 
-   public static enum Numerals implements Displayable {
+   public enum Numerals implements Displayable {
       ROMAN("Roman", "I to XII round the dial"),
       TICKS("Ticks", "Tick marks only"),
       NONE("None", "A plain dial");
@@ -389,7 +380,7 @@ public final class ClockfaceStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private Numerals(String displayName, String description) {
+      Numerals(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

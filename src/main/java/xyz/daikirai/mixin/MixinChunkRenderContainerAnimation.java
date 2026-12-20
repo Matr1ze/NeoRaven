@@ -10,8 +10,8 @@ import xyz.daikirai.render.ChunkLoadAnimator;
 
 @Mixin(ChunkRenderContainer.class)
 public abstract class MixinChunkRenderContainerAnimation {
-    @Inject(method = "preRenderChunk", at = @At("RETURN"))
-    private void clickgui$animateChunk(RenderChunk chunk, CallbackInfo ci) {
-        ChunkLoadAnimator.render(chunk);
-    }
+   @Inject(method = "preRenderChunk", at = @At("RETURN"))
+   private void clickgui$animateChunk(RenderChunk chunk, CallbackInfo ci) {
+      ChunkLoadAnimator.render(chunk);
+   }
 }

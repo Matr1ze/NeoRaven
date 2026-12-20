@@ -4,10 +4,10 @@ import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 
 public class NoCameraClipModule extends Module {
-    public static NoCameraClipModule instance;
+   public static NoCameraClipModule instance;
 
-    public NoCameraClipModule(int key) {
-        super("NoCameraClip", Category.render, key);
-        instance = this;
-    }
+   public NoCameraClipModule(int key) {
+      super("NoCameraClip", Category.render, key);
+      instance = this;
+   }
 }

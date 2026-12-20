@@ -2,7 +2,9 @@ package xyz.daikirai.render.furiah.module.landing.styles;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.Vec3;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
 import xyz.daikirai.render.furiah.fx.kit.Comic;
@@ -19,15 +21,12 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.EnumSetSetting;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
 import xyz.daikirai.render.furiah.setting.TextSetting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Vec3;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ThudStyle extends LandingStyleBase {
    private static final float SPLAT = 0.1F;
@@ -60,12 +59,7 @@ public final class ThudStyle extends LandingStyleBase {
    private final double[] ws = new double[2];
 
    public ThudStyle() {
-      super(
-         LandingStyle.THUD,
-         0.9F,
-         2.0F,
-         new ThemeTint()
-      );
+      super(LandingStyle.THUD, 0.9F, 2.0F, new ThemeTint());
       this.lettering = ThemeTint.detail(-1689274);
       this.outline = ThemeTint.detail(-15658735);
       this.words = this.setting(
@@ -74,9 +68,7 @@ public final class ThudStyle extends LandingStyleBase {
          )
       );
       this.wordList = this.setting(
-         new EnumSetSetting<>(
-            "thud.wordList", "Word List", "The words it says.", ThudStyle.Word.class, false, new ThudStyle.Word[]{ThudStyle.Word.THUD, ThudStyle.Word.WHUMP}
-         )
+         new EnumSetSetting<>("thud.wordList", "Word List", "The words it says.", ThudStyle.Word.class, false, ThudStyle.Word.THUD, ThudStyle.Word.WHUMP)
       );
       this.custom = this.setting(
          new TextSetting("thud.custom", "Custom Words", "Your own words for the list, separated by commas, up to 8 characters each.", "", 72)
@@ -143,19 +135,19 @@ public final class ThudStyle extends LandingStyleBase {
       }
 
       Comic.word(s.word);
-      Minecraft mc = Minecraft.getMinecraft();
-      boolean firstPerson = fx.land.self && mc.gameSettings.thirdPersonView == 0 && !fx.preview;
+      Minecraft mc = Minecraft.func_71410_x();
+      boolean firstPerson = fx.land.self && mc.field_71474_y.field_74320_O == 0 && !fx.preview;
       s.showWord = !firstPerson || this.wordInFirstPerson.get();
-      Entity eye = mc.getRenderViewEntity();
+      Entity eye = mc.func_175606_aa();
       if (firstPerson && s.showWord && eye != null) {
-         Vec3 look = eye.getLook(1.0F);
-         double flat = Math.sqrt(look.xCoord * look.xCoord + look.zCoord * look.zCoord);
-         double rx = flat > 0.001 ? -look.zCoord / flat : 1.0;
-         double rz = flat > 0.001 ? look.xCoord / flat : 0.0;
+         Vec3 look = eye.func_70676_i(1.0F);
+         double flat = Math.sqrt(look.field_72450_a * look.field_72450_a + look.field_72449_c * look.field_72449_c);
+         double rx = flat > 0.001 ? -look.field_72449_c / flat : 1.0;
+         double rz = flat > 0.001 ? look.field_72450_a / flat : 0.0;
          s.ahead = true;
-         s.wx = fx.x() + look.xCoord * 2.2 + rx * 0.45;
-         s.wz = fx.z() + look.zCoord * 2.2 + rz * 0.45;
-         s.wy = Math.max(fx.y() + 0.65, fx.y() + eye.getEyeHeight() + look.yCoord * 2.2 + 0.1);
+         s.wx = fx.x() + look.field_72450_a * 2.2 + rx * 0.45;
+         s.wz = fx.z() + look.field_72449_c * 2.2 + rz * 0.45;
+         s.wy = Math.max(fx.y() + 0.65, fx.y() + eye.func_70047_e() + look.field_72448_b * 2.2 + 0.1);
       }
 
       fx.data = s;
@@ -229,7 +221,7 @@ public final class ThudStyle extends LandingStyleBase {
       int a = ColorUtil.mulAlpha(fill, alpha * 0.95F);
       if (Halftone.usable()) {
          Vfx.flush();
-         float period = Math.max(3.0F, Minecraft.getMinecraft().displayHeight / 180.0F);
+         float period = Math.max(3.0F, Minecraft.func_71410_x().field_71440_d / 180.0F);
          Halftone.begin(period, this.halftone.get() ? dots : 0, 1.0F);
 
          try {
@@ -378,13 +370,13 @@ public final class ThudStyle extends LandingStyleBase {
       }
    }
 
-   public static enum Word implements Displayable {
+   public enum Word implements Displayable {
       THUD("THUD!"),
       WHUMP("WHUMP!");
 
       final String text;
 
-      private Word(String text) {
+      Word(String text) {
          this.text = text;
       }
 
@@ -399,14 +391,14 @@ public final class ThudStyle extends LandingStyleBase {
       }
    }
 
-   public static enum Words implements Displayable {
+   public enum Words implements Displayable {
       RANDOM("Random from the list", "A word from the list each landing"),
       ONE("One word", "Always the list's first word");
 
       private final String displayName;
       private final String description;
 
-      private Words(String displayName, String description) {
+      Words(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

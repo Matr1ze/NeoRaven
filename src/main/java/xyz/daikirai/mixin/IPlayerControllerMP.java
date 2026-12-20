@@ -6,6 +6,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(PlayerControllerMP.class)
 public interface IPlayerControllerMP {
-    @Invoker("syncCurrentPlayItem")
-    void invokeSyncCurrentPlayItem();
+   @Invoker("syncCurrentPlayItem")
+   void invokeSyncCurrentPlayItem();
 }

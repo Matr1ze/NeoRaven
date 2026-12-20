@@ -1,0 +1,245 @@
+java.base;Ljava/lang/Character$UnicodeBlock;ARABIC_EXTENDED_C;Ljava/lang/Character$UnicodeBlock;; static
+java.base;Ljava/lang/Character$UnicodeBlock;CJK_UNIFIED_IDEOGRAPHS_EXTENSION_H;Ljava/lang/Character$UnicodeBlock;; static
+java.base;Ljava/lang/Character$UnicodeBlock;CYRILLIC_EXTENDED_D;Ljava/lang/Character$UnicodeBlock;; static
+java.base;Ljava/lang/Character$UnicodeBlock;DEVANAGARI_EXTENDED_A;Ljava/lang/Character$UnicodeBlock;; static
+java.base;Ljava/lang/Character$UnicodeBlock;KAKTOVIK_NUMERALS;Ljava/lang/Character$UnicodeBlock;; static
+java.base;Ljava/lang/Character$UnicodeBlock;KAWI;Ljava/lang/Character$UnicodeBlock;; static
+java.base;Ljava/lang/Character$UnicodeBlock;NAG_MUNDARI;Ljava/lang/Character$UnicodeBlock;; static
+java.base;Ljava/lang/Character$UnicodeScript;KAWI;Ljava/lang/Character$UnicodeScript;; static
+java.base;Ljava/lang/Character$UnicodeScript;NAG_MUNDARI;Ljava/lang/Character$UnicodeScript;; static
+java.base;Ljava/lang/module/ModuleDescriptor;accessFlags;()Ljava/util/Set;;
+java.base;Ljava/lang/reflect/AccessFlag$Location;CLASS;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;FIELD;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;INNER_CLASS;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;METHOD;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;METHOD_PARAMETER;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;MODULE;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;MODULE_EXPORTS;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;MODULE_OPENS;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag$Location;MODULE_REQUIRES;Ljava/lang/reflect/AccessFlag$Location;; static
+java.base;Ljava/lang/reflect/AccessFlag;ABSTRACT;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;ANNOTATION;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;BRIDGE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;ENUM;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;FINAL;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;INTERFACE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;MANDATED;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;MODULE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;NATIVE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;OPEN;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;PRIVATE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;PROTECTED;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;PUBLIC;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;STATIC;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;STATIC_PHASE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;STRICT;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;SUPER;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;SYNCHRONIZED;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;SYNTHETIC;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;TRANSIENT;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;TRANSITIVE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;VARARGS;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/AccessFlag;VOLATILE;Ljava/lang/reflect/AccessFlag;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_0;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_10;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_11;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_12;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_13;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_14;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_15;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_16;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_17;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_18;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_19;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_1;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_20;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_2;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_3;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_4;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_5;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_6;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_7;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_8;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/ClassFileFormatVersion;RELEASE_9;Ljava/lang/reflect/ClassFileFormatVersion;; static
+java.base;Ljava/lang/reflect/Executable;getParameterCount;()I; abstract
+java.base;Ljavax/net/ssl/SSLParameters;getNamedGroups;()[Ljava/lang/String;;
+java.base;Ljavax/net/ssl/SSLParameters;setNamedGroups;([Ljava/lang/String;)V;
+java.compiler;Ljavax/lang/model/SourceVersion;RELEASE_20;Ljavax/lang/model/SourceVersion;; static
+java.compiler;Ljavax/lang/model/util/Elements;isCanonicalConstructor;(Ljavax/lang/model/element/ExecutableElement;)Z;
+java.compiler;Ljavax/lang/model/util/Elements;isCompactConstructor;(Ljavax/lang/model/element/ExecutableElement;)Z;
+java.desktop;Ljavax/swing/text/DefaultEditorKit;beginLineUpAction;Ljava/lang/String;; static
+java.desktop;Ljavax/swing/text/DefaultEditorKit;endLineDownAction;Ljava/lang/String;; static
+java.naming;Lcom/sun/naming/internal/NamingManagerHelper;;
+java.naming;Lcom/sun/naming/internal/NamingManagerHelper;<init>;()V;
+java.naming;Lcom/sun/naming/internal/NamingManagerHelper;getDirObjectInstance;(Ljava/lang/Object;Ljavax/naming/Name;Ljavax/naming/Context;Ljava/util/Hashtable;Ljavax/naming/directory/Attributes;Ljava/util/function/Predicate;)Ljava/lang/Object;; static
+java.naming;Lcom/sun/naming/internal/NamingManagerHelper;getObjectFactoryBuilder;()Ljavax/naming/spi/ObjectFactoryBuilder;; static
+java.naming;Lcom/sun/naming/internal/NamingManagerHelper;getObjectInstance;(Ljava/lang/Object;Ljavax/naming/Name;Ljavax/naming/Context;Ljava/util/Hashtable;Ljava/util/function/Predicate;)Ljava/lang/Object;; static
+java.naming;Lcom/sun/naming/internal/NamingManagerHelper;setObjectFactoryBuilder;(Ljavax/naming/spi/ObjectFactoryBuilder;)V; static
+java.naming;Lcom/sun/naming/internal/ObjectFactoriesFilter;checkGlobalFilter;(Ljava/lang/Class;)Z; static
+java.naming;Lcom/sun/naming/internal/ObjectFactoriesFilter;checkLdapFilter;(Ljava/lang/Class;)Z; static
+java.naming;Lcom/sun/naming/internal/ObjectFactoriesFilter;checkRmiFilter;(Ljava/lang/Class;)Z; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;EMPTY_BYTE_ARRAY;[B; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;EMPTY_INT_ARRAY;[I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;EMPTY_STRING_ARRAY;[Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MAJOR_15;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MAJOR_16;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MAJOR_17;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MAJOR_18;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MAJOR_19;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MINOR_15;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MINOR_16;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MINOR_17;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MINOR_18;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/Const;MINOR_19;S; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/AnnotationEntry;EMPTY_ARRAY;[Lcom/sun/org/apache/bcel/internal/classfile/AnnotationEntry;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Annotations;copy;(Lcom/sun/org/apache/bcel/internal/classfile/ConstantPool;)Lcom/sun/org/apache/bcel/internal/classfile/Attribute;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Annotations;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Attribute;EMPTY_ARRAY;[Lcom/sun/org/apache/bcel/internal/classfile/Attribute;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/BootstrapMethods;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ClassFormatException;<init>;(Ljava/lang/Throwable;)V;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ConstantPool;getConstant;(IBLjava/lang/Class;)Lcom/sun/org/apache/bcel/internal/classfile/Constant;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ConstantPool;getConstant;(ILjava/lang/Class;)Lcom/sun/org/apache/bcel/internal/classfile/Constant;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ConstantPool;getConstantInteger;(I)Lcom/sun/org/apache/bcel/internal/classfile/ConstantInteger;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ConstantPool;getConstantUtf8;(I)Lcom/sun/org/apache/bcel/internal/classfile/ConstantUtf8;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ConstantPool;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ElementValue;readElementValue;(Ljava/io/DataInput;Lcom/sun/org/apache/bcel/internal/classfile/ConstantPool;I)Lcom/sun/org/apache/bcel/internal/classfile/ElementValue;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Field;EMPTY_ARRAY;[Lcom/sun/org/apache/bcel/internal/classfile/Field;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/InnerClasses;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/JavaClass;EMPTY_ARRAY;[Lcom/sun/org/apache/bcel/internal/classfile/JavaClass;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/JavaClass;EXTENSION;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/JavaClass;getSourceFilePath;()Ljava/lang/String;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/LineNumberTable;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/LocalVariableTable;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/LocalVariableTypeTable;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Method;EMPTY_ARRAY;[Lcom/sun/org/apache/bcel/internal/classfile/Method;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/MethodParameters;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Module;EXTENSION;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/ParameterAnnotations;iterator;()Ljava/util/Iterator;;
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/StackMapType;EMPTY_ARRAY;[Lcom/sun/org/apache/bcel/internal/classfile/StackMapType;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Utility;packageToPath;(Ljava/lang/String;)Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/classfile/Utility;pathToPackage;(Ljava/lang/String;)Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/generic/ArrayType;getClassName;()Ljava/lang/String;;
+java.xml;Lcom/sun/org/apache/bcel/internal/generic/FieldGenOrMethodGen;addAll;([Lcom/sun/org/apache/bcel/internal/classfile/Attribute;)V;
+java.xml;Lcom/sun/org/apache/bcel/internal/generic/InstructionHandle;EMPTY_ARRAY;[Lcom/sun/org/apache/bcel/internal/generic/InstructionHandle;; static
+java.xml;Lcom/sun/org/apache/bcel/internal/generic/PUSH;<init>;(Lcom/sun/org/apache/bcel/internal/generic/ConstantPoolGen;Lcom/sun/org/apache/bcel/internal/generic/ArrayType;)V;
+java.xml;Lcom/sun/org/apache/bcel/internal/generic/Type;getClassName;()Ljava/lang/String;;
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;;
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;<init>;()V;
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;require0;(ILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;require;(IILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;requireU1;(ILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;requireU2;(IIILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;requireU2;(IILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;requireU2;(ILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;requireU4;(IILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Args;requireU4;(ILjava/lang/String;)I; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/BCELifier;_main;([Ljava/lang/String;)V; static
+java.xml;Lcom/sun/org/apache/bcel/internal/util/Class2HTML;_main;([Ljava/lang/String;)V; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_de;ER_NO_XPATH_FUNCTION_PROVIDER;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_de;ER_NO_XPATH_VARIABLE_RESOLVER;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_de;ER_UNION_MUST_BE_NODESET;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_de;ER_XPATH_GROUP_LIMIT;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_de;ER_XPATH_OPERATOR_LIMIT;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_ja;ER_NO_XPATH_FUNCTION_PROVIDER;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_ja;ER_NO_XPATH_VARIABLE_RESOLVER;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_ja;ER_UNION_MUST_BE_NODESET;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_ja;ER_XPATH_GROUP_LIMIT;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_ja;ER_XPATH_OPERATOR_LIMIT;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_zh_CN;ER_NO_XPATH_FUNCTION_PROVIDER;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_zh_CN;ER_NO_XPATH_VARIABLE_RESOLVER;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_zh_CN;ER_UNION_MUST_BE_NODESET;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_zh_CN;ER_XPATH_GROUP_LIMIT;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources_zh_CN;ER_XPATH_OPERATOR_LIMIT;Ljava/lang/String;; static
+jdk.compiler;Lcom/sun/source/doctree/DocTree$Kind;SPEC;Lcom/sun/source/doctree/DocTree$Kind;; static
+jdk.compiler;Lcom/sun/source/doctree/DocTreeVisitor;visitSpec;(Lcom/sun/source/doctree/SpecTree;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/source/doctree/SpecTree;;
+jdk.compiler;Lcom/sun/source/doctree/SpecTree;getTitle;()Ljava/util/List;; abstract
+jdk.compiler;Lcom/sun/source/doctree/SpecTree;getURL;()Lcom/sun/source/doctree/TextTree;; abstract
+jdk.compiler;Lcom/sun/source/doctree/ValueTree;getFormat;()Lcom/sun/source/doctree/TextTree;;
+jdk.compiler;Lcom/sun/source/util/DocTreeFactory;newSpecTree;(Lcom/sun/source/doctree/TextTree;Ljava/util/List;)Lcom/sun/source/doctree/SpecTree;; abstract
+jdk.compiler;Lcom/sun/source/util/DocTreeFactory;newValueTree;(Lcom/sun/source/doctree/TextTree;Lcom/sun/source/doctree/ReferenceTree;)Lcom/sun/source/doctree/ValueTree;;
+jdk.compiler;Lcom/sun/source/util/DocTreeScanner;visitSpec;(Lcom/sun/source/doctree/SpecTree;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/source/util/SimpleDocTreeVisitor;visitSpec;(Lcom/sun/source/doctree/SpecTree;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/tools/javac/code/Flags$Flag;FROM_SOURCE;Lcom/sun/tools/javac/code/Flags$Flag;; static
+jdk.compiler;Lcom/sun/tools/javac/code/Flags;FROM_SOURCE;I; static
+jdk.compiler;Lcom/sun/tools/javac/code/Lint$LintCategory;LOSSY_CONVERSIONS;Lcom/sun/tools/javac/code/Lint$LintCategory;; static
+jdk.compiler;Lcom/sun/tools/javac/code/Preview;participatesInPreview;(Lcom/sun/tools/javac/code/Symtab;Lcom/sun/tools/javac/code/Symbol;Lcom/sun/tools/javac/code/Symbol;)Z;
+jdk.compiler;Lcom/sun/tools/javac/code/Source;JDK20;Lcom/sun/tools/javac/code/Source;; static
+jdk.compiler;Lcom/sun/tools/javac/code/Symbol$ClassSymbol;createRecordComponent;(Lcom/sun/tools/javac/code/Symbol$RecordComponent;Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;Lcom/sun/tools/javac/code/Symbol$VarSymbol;)Lcom/sun/tools/javac/code/Symbol$RecordComponent;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symbol$ClassSymbol;findRecordComponentToRemove;(Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;)Lcom/sun/tools/javac/code/Symbol$RecordComponent;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symbol$RecordComponent;<init>;(Lcom/sun/tools/javac/code/Symbol$VarSymbol;Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;)V;
+jdk.compiler;Lcom/sun/tools/javac/code/Symbol$RecordComponent;<init>;(Lcom/sun/tools/javac/code/Symbol$VarSymbol;Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;Z)V;
+jdk.compiler;Lcom/sun/tools/javac/code/Symbol$RecordComponent;declarationFor;()Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symtab;nullPointerExceptionType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/code/Type$UndetVar;setNormal;()V;
+jdk.compiler;Lcom/sun/tools/javac/comp/Infer;instantiatePatternType;(Lcom/sun/tools/javac/code/Type;Lcom/sun/tools/javac/code/Symbol$TypeSymbol;)Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/jvm/ClassFile$Version;V64;Lcom/sun/tools/javac/jvm/ClassFile$Version;; static
+jdk.compiler;Lcom/sun/tools/javac/jvm/Target;JDK1_20;Lcom/sun/tools/javac/jvm/Target;; static
+jdk.compiler;Lcom/sun/tools/javac/main/JavaCompiler$InitialFileParser;;
+jdk.compiler;Lcom/sun/tools/javac/main/JavaCompiler$InitialFileParser;initialParserKey;Lcom/sun/tools/javac/util/Context$Key;; static
+jdk.compiler;Lcom/sun/tools/javac/main/JavaCompiler$InitialFileParser;instance;(Lcom/sun/tools/javac/util/Context;)Lcom/sun/tools/javac/main/JavaCompiler$InitialFileParserIntf;; static
+jdk.compiler;Lcom/sun/tools/javac/main/JavaCompiler$InitialFileParser;parse;(Ljava/lang/Iterable;)Lcom/sun/tools/javac/util/List;;
+jdk.compiler;Lcom/sun/tools/javac/main/JavaCompiler$InitialFileParserIntf;;
+jdk.compiler;Lcom/sun/tools/javac/main/JavaCompiler$InitialFileParserIntf;parse;(Ljava/lang/Iterable;)Lcom/sun/tools/javac/util/List;; abstract
+jdk.compiler;Lcom/sun/tools/javac/model/JavacElements;isCanonicalConstructor;(Ljavax/lang/model/element/ExecutableElement;)Z;
+jdk.compiler;Lcom/sun/tools/javac/model/JavacElements;isCompactConstructor;(Ljavax/lang/model/element/ExecutableElement;)Z;
+jdk.compiler;Lcom/sun/tools/javac/parser/DocCommentParser;reference;(Lcom/sun/tools/javac/parser/ReferenceParser$Mode;)Lcom/sun/tools/javac/tree/DCTree$DCReference;;
+jdk.compiler;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;;
+jdk.compiler;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;MEMBER_DISALLOWED;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;; static
+jdk.compiler;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;MEMBER_OPTIONAL;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;; static
+jdk.compiler;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;MEMBER_REQUIRED;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;; static
+jdk.compiler;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;valueOf;(Ljava/lang/String;)Lcom/sun/tools/javac/parser/ReferenceParser$Mode;; static
+jdk.compiler;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;values;()[Lcom/sun/tools/javac/parser/ReferenceParser$Mode;; static
+jdk.compiler;Lcom/sun/tools/javac/parser/ReferenceParser;parse;(Ljava/lang/String;Lcom/sun/tools/javac/parser/ReferenceParser$Mode;)Lcom/sun/tools/javac/parser/ReferenceParser$Reference;;
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;DcInvalidHtml;Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;DcNoTitle;Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;DcNoUrl;Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;DefaultLabelNotAllowed;Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;ForeachNotExhaustiveOnType;(Lcom/sun/tools/javac/code/Type;Lcom/sun/tools/javac/code/Type;)Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;IncompatibleDiffRetSameType;(Lcom/sun/tools/javac/code/Type;Lcom/sun/tools/javac/util/Name;Ljava/util/List;)Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;InvalidCaseLabelCombination;Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Errors;PatternTypeCannotInfer;Lcom/sun/tools/javac/util/JCDiagnostic$Error;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;PossibleLossOfPrecision;(Lcom/sun/tools/javac/code/Type;Lcom/sun/tools/javac/code/Type;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;StaticNotQualifiedByType2;(Lcom/sun/tools/javac/code/Kinds$KindName;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;accept;(Lcom/sun/source/doctree/DocTreeVisitor;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;getKind;()Lcom/sun/source/doctree/DocTree$Kind;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;getTagName;()Ljava/lang/String;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;getTitle;()Ljava/util/List;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;getURL;()Lcom/sun/source/doctree/TextTree;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;title;Ljava/util/List;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSpec;uri;Lcom/sun/tools/javac/tree/DCTree$DCText;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCText;isBlank;()Z;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCValue;format;Lcom/sun/tools/javac/tree/DCTree$DCText;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCValue;getFormat;()Lcom/sun/source/doctree/TextTree;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree;isBlank;()Z;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree;isBlank;(Ljava/util/List;)Z; static
+jdk.compiler;Lcom/sun/tools/javac/tree/DocPretty;visitSpec;(Lcom/sun/source/doctree/SpecTree;Ljava/lang/Void;)Ljava/lang/Void;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DocTreeMaker;newReferenceTree;(Ljava/lang/String;Lcom/sun/tools/javac/parser/ReferenceParser$Reference;)Lcom/sun/tools/javac/tree/DCTree$DCReference;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DocTreeMaker;newSpecTree;(Lcom/sun/source/doctree/TextTree;Ljava/util/List;)Lcom/sun/tools/javac/tree/DCTree$DCSpec;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DocTreeMaker;newValueTree;(Lcom/sun/source/doctree/TextTree;Lcom/sun/source/doctree/ReferenceTree;)Lcom/sun/tools/javac/tree/DCTree$DCValue;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$Factory;ForeachLoop;(Lcom/sun/tools/javac/tree/JCTree;Lcom/sun/tools/javac/tree/JCTree$JCExpression;Lcom/sun/tools/javac/tree/JCTree$JCStatement;)Lcom/sun/tools/javac/tree/JCTree$JCEnhancedForLoop;; abstract
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;<init>;(Lcom/sun/tools/javac/tree/JCTree$JCCatch;Ljava/util/Set;)V;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;calls2Handle;()Ljava/util/Set;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;equals;(Ljava/lang/Object;)Z;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;handler;()Lcom/sun/tools/javac/tree/JCTree$JCCatch;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;hashCode;()I;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;toString;()Ljava/lang/String;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCBlock;patternMatchingCatch;Lcom/sun/tools/javac/tree/JCTree$JCBlock$PatternMatchingCatch;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCEnhancedForLoop;<init>;(Lcom/sun/tools/javac/tree/JCTree;Lcom/sun/tools/javac/tree/JCTree$JCExpression;Lcom/sun/tools/javac/tree/JCTree$JCStatement;)V;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCEnhancedForLoop;elementType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCEnhancedForLoop;getDeclarationKind;()Lcom/sun/source/tree/EnhancedForLoopTree$DeclarationKind;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCEnhancedForLoop;getVariableOrRecordPattern;()Lcom/sun/tools/javac/tree/JCTree;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCEnhancedForLoop;varOrRecordPattern;Lcom/sun/tools/javac/tree/JCTree;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCInstanceOf;allowNull;Z;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCInstanceOf;getTestKind;()Lcom/sun/source/tree/InstanceOfTree$TestKind;;
+jdk.compiler;Lcom/sun/tools/javac/tree/JCTree$JCRecordPattern;<init>;(Lcom/sun/tools/javac/tree/JCTree$JCExpression;Lcom/sun/tools/javac/util/List;)V;
+jdk.compiler;Lcom/sun/tools/javac/tree/TreeInfo;diagnosticPositionFor;(Lcom/sun/tools/javac/code/Symbol;Lcom/sun/tools/javac/tree/JCTree;ZLjava/util/function/Predicate;)Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticPosition;; static
+jdk.compiler;Lcom/sun/tools/javac/tree/TreeInfo;skipParens;(Lcom/sun/tools/javac/tree/JCTree$JCPattern;)Lcom/sun/tools/javac/tree/JCTree$JCPattern;; static
+jdk.compiler;Lcom/sun/tools/javac/tree/TreeMaker;ForeachLoop;(Lcom/sun/tools/javac/tree/JCTree;Lcom/sun/tools/javac/tree/JCTree$JCExpression;Lcom/sun/tools/javac/tree/JCTree$JCStatement;)Lcom/sun/tools/javac/tree/JCTree$JCEnhancedForLoop;;
+jdk.compiler;Lcom/sun/tools/javac/tree/TreeMaker;RecordPattern;(Lcom/sun/tools/javac/tree/JCTree$JCExpression;Lcom/sun/tools/javac/util/List;)Lcom/sun/tools/javac/tree/JCTree$JCRecordPattern;;
+jdk.compiler;Lcom/sun/tools/javac/util/JCDiagnostic$Factory;create;(Lcom/sun/tools/javac/code/Lint$LintCategory;Ljava/util/Set;Lcom/sun/tools/javac/util/DiagnosticSource;Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticPosition;Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticInfo;Ljava/util/function/UnaryOperator;)Lcom/sun/tools/javac/util/JCDiagnostic;;
+jdk.compiler;Lcom/sun/tools/javac/util/JCDiagnostic$Factory;create;(Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticType;Lcom/sun/tools/javac/util/DiagnosticSource;Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticPosition;Ljava/lang/String;Ljava/util/function/UnaryOperator;[Ljava/lang/Object;)Lcom/sun/tools/javac/util/JCDiagnostic;;
+jdk.compiler;Lcom/sun/tools/javac/util/JCDiagnostic;<init>;(Lcom/sun/tools/javac/api/DiagnosticFormatter;Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticInfo;Lcom/sun/tools/javac/code/Lint$LintCategory;Ljava/util/Set;Lcom/sun/tools/javac/util/DiagnosticSource;Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticPosition;Ljava/util/function/UnaryOperator;)V;
+jdk.compiler;Lcom/sun/tools/javac/util/Names;jdk_internal_javac;Lcom/sun/tools/javac/util/Name;;

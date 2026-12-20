@@ -10,8 +10,8 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class AscensionEffect extends AuraEffect {
    private static final int SEGMENTS = 48;
@@ -121,10 +121,10 @@ public final class AscensionEffect extends AuraEffect {
       double len = Math.sqrt(vx * vx + vz * vz);
       if (len < 1.0E-9) {
          return 1.0F;
-      } else {
-         float facing = (float)Math.abs((nx * vx + nz * vz) / len);
-         return 0.3F + 0.7F * (float)Math.pow(1.0F - facing, 1.2);
       }
+
+      float facing = (float)Math.abs((nx * vx + nz * vz) / len);
+      return 0.3F + 0.7F * (float)Math.pow(1.0F - facing, 1.2);
    }
 
    private void emitEmbers(EffectContext c, float sz, double radius, float spd) {

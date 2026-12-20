@@ -11,8 +11,8 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Procedural;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ArcLightningStyle extends HitStyleBase {
    private static final float FLICKER_SECONDS = 0.04F;

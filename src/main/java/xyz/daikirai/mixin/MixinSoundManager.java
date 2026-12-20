@@ -19,32 +19,45 @@ import xyz.daikirai.render.victory.VictoryPlayback;
 
 @Mixin(SoundManager.class)
 public abstract class MixinSoundManager {
-    @Shadow @Final private Map<String, ISound> playingSounds;
-    @Shadow private Map<ISound, SoundPoolEntry> playingSoundPoolEntries;
-    @Shadow @Final private Multimap<SoundCategory, String> categorySounds;
-    @Shadow @Final private List<ITickableSound> tickableSounds;
-    @Shadow private Map<ISound, Integer> delayedSounds;
-    @Shadow private Map<String, Integer> playingSoundsStopTime;
-    @Shadow public abstract void stopSound(ISound sound);
+   @Shadow
+   @Final
+   private Map<String, ISound> field_148629_h;
+   @Shadow
+   private Map<ISound, SoundPoolEntry> field_148627_j;
+   @Shadow
+   @Final
+   private Multimap<SoundCategory, String> field_148628_k;
+   @Shadow
+   @Final
+   private List<ITickableSound> field_148625_l;
+   @Shadow
+   private Map<ISound, Integer> field_148626_m;
+   @Shadow
+   private Map<String, Integer> field_148624_n;
 
-    /** Keep the live audio source and playback position only across a victory world change. */
-    @Inject(method = "stopAllSounds", at = @At("HEAD"), cancellable = true)
-    private void onyx$keepVictoryTrack(CallbackInfo ci) {
-        ISound music = VictoryPlayback.protectedTrack();
-        if (music == null || !playingSounds.containsValue(music)) return;
-        Iterator<ISound> sounds = playingSounds.values().iterator();
-        while (sounds.hasNext()) {
+   @Shadow
+   public abstract void func_148602_b(ISound var1);
+
+   @Inject(method = "stopAllSounds", at = @At("HEAD"), cancellable = true)
+   private void onyx$keepVictoryTrack(CallbackInfo ci) {
+      ISound music = VictoryPlayback.protectedTrack();
+      if (music != null && this.field_148629_h.containsValue(music)) {
+         Iterator<ISound> sounds = this.field_148629_h.values().iterator();
+
+         while (sounds.hasNext()) {
             ISound sound = sounds.next();
-            if (sound == music) continue;
-            stopSound(sound);
-            // Vanilla's inverse sound lookup shares this BiMap.
-            sounds.remove();
-        }
-        delayedSounds.clear();
-        tickableSounds.retainAll(playingSounds.values());
-        playingSoundPoolEntries.keySet().retainAll(playingSounds.values());
-        playingSoundsStopTime.keySet().retainAll(playingSounds.keySet());
-        categorySounds.values().retainAll(playingSounds.keySet());
-        ci.cancel();
-    }
+            if (sound != music) {
+               this.func_148602_b(sound);
+               sounds.remove();
+            }
+         }
+
+         this.field_148626_m.clear();
+         this.field_148625_l.retainAll(this.field_148629_h.values());
+         this.field_148627_j.keySet().retainAll(this.field_148629_h.values());
+         this.field_148624_n.keySet().retainAll(this.field_148629_h.keySet());
+         this.field_148628_k.values().retainAll(this.field_148629_h.keySet());
+         ci.cancel();
+      }
+   }
 }

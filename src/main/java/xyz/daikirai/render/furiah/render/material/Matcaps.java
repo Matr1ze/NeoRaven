@@ -7,12 +7,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureUtil;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GLContext;
 
 public final class Matcaps {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final int PRESETS = Material.values().length - 1;
    private static final int FINISHES = Finish.values().length;
    private static final int SLOTS = PRESETS + FINISHES * 2;
@@ -54,10 +56,10 @@ public final class Matcaps {
       pollUpload(s);
       if (TEXTURES[s] != 0) {
          return TEXTURES[s];
-      } else {
-         request(s);
-         return standIn();
       }
+
+      request(s);
+      return standIn();
    }
 
    private static void pollUpload(int s) {
@@ -73,7 +75,7 @@ public final class Matcaps {
       }
    }
 
-   private static void request(final int s) {
+   private static void request(int s) {
       if (!REQUESTED[s]) {
          REQUESTED[s] = true;
          PAINTER.execute(new Runnable() {
@@ -82,14 +84,13 @@ public final class Matcaps {
                try {
                   long start = System.nanoTime();
                   int[] px = MatcapPainter.paint(Matcaps.lookOf(s), 512, Matcaps.tintable(s));
-                  int[][] nArray = Matcaps.PAINTED;
-                  synchronized (nArray) {
+                  synchronized (Matcaps.PAINTED) {
                      Matcaps.PAINTED[s] = px;
                   }
 
-                  LOG.debug("Matcap {} painted in {} ms", new Object[]{s, (System.nanoTime() - start) / 1000000L});
+                  Matcaps.LOG.debug("Matcap {} painted in {} ms", new Object[]{s, (System.nanoTime() - start) / 1000000L});
                } catch (RuntimeException var8) {
-                  LOG.warn("Painting a material failed; it keeps its stand-in", var8);
+                  Matcaps.LOG.warn("Painting a material failed; it keeps its stand-in", var8);
                }
             }
          });
@@ -134,14 +135,16 @@ public final class Matcaps {
    }
 
    private static int upload(int[] argb, int size) {
-      argb = argb.clone();
+      argb = (int[])argb.clone();
+
       for (int i = 0; i < argb.length; i++) {
          int c = argb[i];
-         int gray = ((c >> 16 & 255) * 54 + (c >> 8 & 255) * 183 + (c & 255) * 19) >> 8;
-         argb[i] = c & 0xFF000000 | gray * 0x010101;
+         int gray = (c >> 16 & 0xFF) * 54 + (c >> 8 & 0xFF) * 183 + (c & 0xFF) * 19 >> 8;
+         argb[i] = c & 0xFF000000 | gray * 65793;
       }
-      int id = TextureUtil.glGenTextures();
-      GlStateManager.bindTexture(id);
+
+      int id = TextureUtil.func_110996_a();
+      GlStateManager.func_179144_i(id);
       int levels = Integer.numberOfTrailingZeros(size);
       GL11.glTexParameteri(3553, 33085, levels);
       GL11.glTexParameteri(3553, 10241, 9987);

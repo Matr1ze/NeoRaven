@@ -1,15 +1,9 @@
 package xyz.daikirai.module.player;
 
-import xyz.daikirai.client.Hypixel;
-import xyz.daikirai.module.Category;
-import xyz.daikirai.module.Module;
-import xyz.daikirai.module.ModuleManager;
-import xyz.daikirai.module.setting.ButtonSetting;
-import xyz.daikirai.module.setting.SliderSetting;
-import xyz.daikirai.script.ScriptProtected;
-import xyz.daikirai.util.BlockUtils;
-import xyz.daikirai.util.ItemUtils;
-import xyz.daikirai.util.MathUtils;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerChest;
 import net.minecraft.inventory.IInventory;
@@ -28,493 +22,503 @@ import net.minecraft.item.ItemSnowball;
 import net.minecraft.item.ItemSpade;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
+import xyz.daikirai.client.Hypixel;
+import xyz.daikirai.module.Category;
+import xyz.daikirai.module.Module;
+import xyz.daikirai.module.ModuleManager;
+import xyz.daikirai.module.render.WatermarkModule;
+import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.SliderSetting;
+import xyz.daikirai.script.ScriptProtected;
+import xyz.daikirai.util.BlockUtils;
+import xyz.daikirai.util.ItemUtils;
+import xyz.daikirai.util.MathUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * Port of OpenExpo's {@code Expo.module.impl.player.ChestStealer}.
- *
- * <p>Takes the useful stacks out of an open chest with shift-clicks, one click per delay, and closes
- * the chest when there is nothing left to take. Which stacks count as useful is the category switch
- * list from the original (armour / blocks / bow / food / potions / projectiles / sword / tools);
- * {@code Ignore-trash} additionally drops the candidates that are no better than what the chest or
- * the inventory already offers - a worse sword, a second rod, normal food once a gap is in the bag,
- * and so on.</p>
- *
- * <p>Instant instead shift-clicks every nonempty chest slot in one client call after the initial
- * contents packet is applied, without filter/start/click delays. Server acknowledgement is unchanged.</p>
- *
- * <p>The original ran the clicks on a background thread with {@code Thread.sleep}; this port runs
- * them from the client tick with a deadline, which keeps {@code windowClick} on the client thread
- * (the same reason the client's own InvManager does it that way). {@code Silent} only controlled a
- * "Stealing..." label in the original and is not ported. {@code Chest-integrity-check} still refuses
- * ender/team chests and the lobby, which is what it guarded upstream.</p>
- */
 public class ChestStealerModule extends Module {
+   private static final String[] BLOCKED_CHESTS = new String[]{"ender", "team", "island", "末影", "队伍"};
+   public static ChestStealerModule instance;
+   private static ButtonSetting instant;
+   private static ButtonSetting autoClose;
+   private static ButtonSetting ignoreTrash;
+   private static ButtonSetting chestIntegrity;
+   private static ButtonSetting armor;
+   private static ButtonSetting blocks;
+   private static ButtonSetting bow;
+   private static ButtonSetting food;
+   private static ButtonSetting potions;
+   private static ButtonSetting projectiles;
+   private static ButtonSetting sword;
+   private static ButtonSetting tools;
+   private static SliderSetting startDelay;
+   private static SliderSetting minDelay;
+   private static SliderSetting maxDelay;
+   private final List<Integer> queue = new ArrayList<>();
+   private long nextActionAt;
+   private boolean stealing;
+   private ChestStealerModule.LootSession lootSession;
+   private ContainerChest activeContainer;
+   private ContainerChest contentsContainer;
+   private ContainerChest instantContainer;
+   private ContainerChest predictionContainer;
+   private ItemStack[] initialSlots;
+   private ItemStack[] predictedSlots;
+   private boolean[] predictionChanged;
+   private long predictionUntil;
 
-    /** Chest names that must not be looted (ender chests, Bed Wars team chests, ...). */
-    private static final String[] BLOCKED_CHESTS = {"ender", "team", "island", "末影", "队伍"};
+   public ChestStealerModule.LootSession visualSession() {
+      if (this.isEnabled() && mc.field_71439_g != null && mc.field_71439_g.field_71070_bA instanceof ContainerChest) {
+         ContainerChest container = (ContainerChest)mc.field_71439_g.field_71070_bA;
+         if (!chestIntegrity.isToggled() || !inLobby() && !blockedChest(container)) {
+            if (this.lootSession == null || this.lootSession.container != container) {
+               List<Integer> slots = slotsToSteal(container.func_85151_d(), mc.field_71439_g.field_71071_by);
+               if (slots.isEmpty()) {
+                  return null;
+               }
 
-    public static ChestStealerModule instance;
+               this.lootSession = new ChestStealerModule.LootSession(container, slots);
+            }
 
-    private static ButtonSetting instant, autoClose, ignoreTrash, chestIntegrity, armor, blocks, bow, food,
-            potions, projectiles, sword, tools;
-    private static SliderSetting startDelay, minDelay, maxDelay;
+            return this.lootSession.finished ? null : this.lootSession;
+         } else {
+            return null;
+         }
+      } else {
+         return null;
+      }
+   }
 
-    private final List<Integer> queue = new ArrayList<Integer>();
-    private long nextActionAt;
-    private boolean stealing;
-    private LootSession lootSession;
-    private ContainerChest activeContainer;
-    private ContainerChest contentsContainer, instantContainer;
-    private ContainerChest predictionContainer;
-    private ItemStack[] initialSlots, predictedSlots;
-    private boolean[] predictionChanged;
-    private long predictionUntil;
+   public ChestStealerModule(int key) {
+      super("ChestStealer", Category.player, key);
+      instance = this;
+   }
 
-    /** Read-only HUD history; it survives closing the container for the exit animation. */
-    public static final class LootSession {
-        public final ContainerChest container;
-        public final int total;
-        public final List<LootTransfer> transfers = new ArrayList<LootTransfer>();
-        public int processed;
-        public int nextSlot;
-        public boolean finished;
-        public boolean completed;
-        public boolean replacedScreen;
-        public long endedAt;
+   @Override
+   public void link() {
+      instant = (ButtonSetting)ModuleManager.setting(this, "Instant");
+      autoClose = (ButtonSetting)ModuleManager.setting(this, "Auto close");
+      ignoreTrash = (ButtonSetting)ModuleManager.setting(this, "Ignore trash");
+      chestIntegrity = (ButtonSetting)ModuleManager.setting(this, "Chest integrity");
+      armor = (ButtonSetting)ModuleManager.setting(this, "Pick armor");
+      blocks = (ButtonSetting)ModuleManager.setting(this, "Pick blocks");
+      bow = (ButtonSetting)ModuleManager.setting(this, "Pick bow");
+      food = (ButtonSetting)ModuleManager.setting(this, "Pick food");
+      potions = (ButtonSetting)ModuleManager.setting(this, "Pick potions");
+      projectiles = (ButtonSetting)ModuleManager.setting(this, "Pick projectiles");
+      sword = (ButtonSetting)ModuleManager.setting(this, "Pick sword");
+      tools = (ButtonSetting)ModuleManager.setting(this, "Pick tools");
+      startDelay = (SliderSetting)ModuleManager.setting(this, "Start delay");
+      minDelay = (SliderSetting)ModuleManager.setting(this, "Min delay");
+      maxDelay = (SliderSetting)ModuleManager.setting(this, "Max delay");
+   }
 
-        private LootSession(ContainerChest container, List<Integer> slots) {
-            this.container = container;
-            this.total = slots.size();
-            this.nextSlot = slots.get(0).intValue();
-        }
-    }
+   @Override
+   public void onEnable() {
+      this.reset();
+      this.lootSession = null;
+   }
 
-    public static final class LootTransfer {
-        public final int slot;
-        public final ItemStack stack;
-        public final long time = System.currentTimeMillis();
+   @Override
+   public void onDisable() {
+      this.reset();
+   }
 
-        private LootTransfer(int slot, ItemStack stack) {
-            this.slot = slot;
-            this.stack = stack;
-        }
-    }
+   private void reset() {
+      if (this.lootSession != null && !this.lootSession.finished) {
+         this.lootSession.finished = true;
+         this.lootSession.endedAt = System.currentTimeMillis();
+      }
 
-    /** Includes the first rendered frame, before the first player tick starts the delay. */
-    public LootSession visualSession() {
-        if (!isEnabled() || mc.thePlayer == null
-                || !(mc.thePlayer.openContainer instanceof ContainerChest)) return null;
-        ContainerChest container = (ContainerChest) mc.thePlayer.openContainer;
-        if (chestIntegrity.isToggled() && (inLobby() || blockedChest(container))) return null;
-        if (lootSession == null || lootSession.container != container) {
-            List<Integer> slots = slotsToSteal(container.getLowerChestInventory(), mc.thePlayer.inventory);
-            if (slots.isEmpty()) return null;
-            lootSession = new LootSession(container, slots);
-        }
-        return lootSession.finished ? null : lootSession;
-    }
+      this.queue.clear();
+      this.stealing = false;
+      this.nextActionAt = 0L;
+      this.activeContainer = null;
+      this.contentsContainer = this.instantContainer = null;
+      this.clearPrediction();
+   }
 
-    public ChestStealerModule(int key) {
-        super("ChestStealer", Category.player, key);
-        instance = this;
-    }
-
-    @Override
-    public void link() {
-        instant = (ButtonSetting) ModuleManager.setting(this, "Instant");
-        autoClose = (ButtonSetting) ModuleManager.setting(this, "Auto close");
-        ignoreTrash = (ButtonSetting) ModuleManager.setting(this, "Ignore trash");
-        chestIntegrity = (ButtonSetting) ModuleManager.setting(this, "Chest integrity");
-        armor = (ButtonSetting) ModuleManager.setting(this, "Pick armor");
-        blocks = (ButtonSetting) ModuleManager.setting(this, "Pick blocks");
-        bow = (ButtonSetting) ModuleManager.setting(this, "Pick bow");
-        food = (ButtonSetting) ModuleManager.setting(this, "Pick food");
-        potions = (ButtonSetting) ModuleManager.setting(this, "Pick potions");
-        projectiles = (ButtonSetting) ModuleManager.setting(this, "Pick projectiles");
-        sword = (ButtonSetting) ModuleManager.setting(this, "Pick sword");
-        tools = (ButtonSetting) ModuleManager.setting(this, "Pick tools");
-        startDelay = (SliderSetting) ModuleManager.setting(this, "Start delay");
-        minDelay = (SliderSetting) ModuleManager.setting(this, "Min delay");
-        maxDelay = (SliderSetting) ModuleManager.setting(this, "Max delay");
-    }
-
-    @Override
-    public void onEnable() {
-        reset();
-        lootSession = null;
-    }
-
-    @Override
-    public void onDisable() {
-        reset();
-    }
-
-    private void reset() {
-        if (lootSession != null && !lootSession.finished) {
-            lootSession.finished = true;
-            lootSession.endedAt = System.currentTimeMillis();
-        }
-        queue.clear();
-        stealing = false;
-        nextActionAt = 0L;
-        activeContainer = null;
-        contentsContainer = instantContainer = null;
-        clearPrediction();
-    }
-
-    /** Runs after vanilla applied S30 on the client thread, without waiting for a player tick. */
-    public static void contentsReceived(int windowId) {
-        ChestStealerModule module = instance;
-        if (module == null || !module.isEnabled() || mc.thePlayer == null
-                || !(mc.thePlayer.openContainer instanceof ContainerChest)
-                || mc.thePlayer.openContainer.windowId != windowId) return;
-        module.contentsContainer = (ContainerChest) mc.thePlayer.openContainer;
-        module.clearPrediction(); // A new full snapshot is authoritative, including rejection resyncs.
-        if (instant.isToggled()) {
+   public static void contentsReceived(int windowId) {
+      ChestStealerModule module = instance;
+      if (module != null
+         && module.isEnabled()
+         && mc.field_71439_g != null
+         && mc.field_71439_g.field_71070_bA instanceof ContainerChest
+         && mc.field_71439_g.field_71070_bA.field_75152_c == windowId) {
+         module.contentsContainer = (ContainerChest)mc.field_71439_g.field_71070_bA;
+         module.clearPrediction();
+         if (instant.isToggled()) {
             ContainerChest container = module.contentsContainer;
             ItemStack[] before = copySlots(container);
             module.onPreUpdate();
-            if (module.instantContainer == container && mc.thePlayer.openContainer == container)
-                module.rememberPrediction(container, before);
-        }
-    }
+            if (module.instantContainer == container && mc.field_71439_g.field_71070_bA == container) {
+               module.rememberPrediction(container, before);
+            }
+         }
+      }
+   }
 
-    private static ItemStack[] copySlots(ContainerChest container) {
-        ItemStack[] stacks = new ItemStack[container.inventorySlots.size()];
-        for (int i = 0; i < stacks.length; i++) {
-            ItemStack stack = container.getSlot(i).getStack();
-            stacks[i] = stack == null ? null : stack.copy();
-        }
-        return stacks;
-    }
+   private static ItemStack[] copySlots(ContainerChest container) {
+      ItemStack[] stacks = new ItemStack[container.field_75151_b.size()];
 
-    private void clearPrediction() {
-        predictionContainer = null; initialSlots = predictedSlots = null;
-        predictionChanged = null; predictionUntil = 0;
-    }
+      for (int i = 0; i < stacks.length; i++) {
+         ItemStack stack = container.func_75139_a(i).func_75211_c();
+         stacks[i] = stack == null ? null : stack.func_77946_l();
+      }
 
-    private void rememberPrediction(ContainerChest container, ItemStack[] before) {
-        predictionContainer = container; initialSlots = before; predictedSlots = copySlots(container);
-        predictionChanged = new boolean[before.length]; predictionUntil = System.currentTimeMillis() + 5000;
-        for (int i = 0; i < before.length; i++) predictionChanged[i] = !ItemStack.areItemStacksEqual(before[i], predictedSlots[i]);
-    }
+      return stacks;
+   }
 
-    /** addCraftingToCrafters sends S30, then initial S2F mirrors before click confirmations.
-     * Keep only this batch's changed slots predicted while those exact old mirrors arrive.
-     * A different server value, confirmation, or full snapshot immediately ends that protection. */
-    public static void slotReceived(int windowId, int slot, ItemStack incoming) {
-        ChestStealerModule module = instance;
-        if (module == null || module.predictionContainer == null) return;
-        if (mc.thePlayer == null || mc.thePlayer.openContainer != module.predictionContainer
-                || System.currentTimeMillis() > module.predictionUntil) { module.clearPrediction(); return; }
-        if (windowId != module.predictionContainer.windowId || slot < 0 || slot >= module.initialSlots.length
-                || !module.predictionChanged[slot]) return;
-        if (!ItemStack.areItemStacksEqual(incoming, module.initialSlots[slot])) {
-            module.predictionChanged[slot] = false; return;
-        }
-        ItemStack expected = module.predictedSlots[slot];
-        module.predictionContainer.putStackInSlot(slot, expected == null ? null : expected.copy());
-    }
+   private void clearPrediction() {
+      this.predictionContainer = null;
+      this.initialSlots = this.predictedSlots = null;
+      this.predictionChanged = null;
+      this.predictionUntil = 0L;
+   }
 
-    public static void confirmationReceived(int windowId) {
-        ChestStealerModule module = instance;
-        if (module != null && module.predictionContainer != null && module.predictionContainer.windowId == windowId)
+   private void rememberPrediction(ContainerChest container, ItemStack[] before) {
+      this.predictionContainer = container;
+      this.initialSlots = before;
+      this.predictedSlots = copySlots(container);
+      this.predictionChanged = new boolean[before.length];
+      this.predictionUntil = System.currentTimeMillis() + 5000L;
+
+      for (int i = 0; i < before.length; i++) {
+         this.predictionChanged[i] = !ItemStack.func_77989_b(before[i], this.predictedSlots[i]);
+      }
+   }
+
+   public static void slotReceived(int windowId, int slot, ItemStack incoming) {
+      ChestStealerModule module = instance;
+      if (module != null && module.predictionContainer != null) {
+         if (mc.field_71439_g == null || mc.field_71439_g.field_71070_bA != module.predictionContainer || System.currentTimeMillis() > module.predictionUntil) {
             module.clearPrediction();
-    }
-
-    @Override
-    public void onPreUpdate() {
-        if (mc.thePlayer == null || mc.playerController == null) {
-            reset();
-            return;
-        }
-        if (!(mc.thePlayer.openContainer instanceof ContainerChest)) {
-            reset();
-            return;
-        }
-        ContainerChest container = (ContainerChest) mc.thePlayer.openContainer;
-        if (activeContainer != container) {
-            queue.clear();
-            stealing = false;
-            nextActionAt = 0L;
-            activeContainer = container;
-            if (lootSession != null && lootSession.container != container) {
-                lootSession.finished = true;
-                lootSession.endedAt = System.currentTimeMillis();
-                lootSession = null;
+         } else if (windowId == module.predictionContainer.field_75152_c && slot >= 0 && slot < module.initialSlots.length && module.predictionChanged[slot]) {
+            if (!ItemStack.func_77989_b(incoming, module.initialSlots[slot])) {
+               module.predictionChanged[slot] = false;
+            } else {
+               ItemStack expected = module.predictedSlots[slot];
+               module.predictionContainer.func_75141_a(slot, expected == null ? null : expected.func_77946_l());
             }
-        }
-        long now = System.currentTimeMillis();
-        if (instant.isToggled()) {
-            takeInstant(container, now);
-            return;
-        }
-        instantContainer = null;
-        if (!stealing) {
-            if (chestIntegrity.isToggled() && (inLobby() || blockedChest(container))) {
-                return;
+         }
+      }
+   }
+
+   public static void confirmationReceived(int windowId) {
+      ChestStealerModule module = instance;
+      if (module != null && module.predictionContainer != null && module.predictionContainer.field_75152_c == windowId) {
+         module.clearPrediction();
+      }
+   }
+
+   @Override
+   public void onPreUpdate() {
+      if (mc.field_71439_g == null || mc.field_71442_b == null) {
+         this.reset();
+      } else if (!(mc.field_71439_g.field_71070_bA instanceof ContainerChest)) {
+         this.reset();
+      } else {
+         ContainerChest container = (ContainerChest)mc.field_71439_g.field_71070_bA;
+         if (this.activeContainer != container) {
+            this.queue.clear();
+            this.stealing = false;
+            this.nextActionAt = 0L;
+            this.activeContainer = container;
+            if (this.lootSession != null && this.lootSession.container != container) {
+               this.lootSession.finished = true;
+               this.lootSession.endedAt = System.currentTimeMillis();
+               this.lootSession = null;
             }
-            List<Integer> slots = slotsToSteal(container.getLowerChestInventory(), mc.thePlayer.inventory);
-            if (slots.isEmpty()) {
-                if (autoClose.isToggled()) {
-                    mc.thePlayer.closeScreen();
-                }
-                return;
+         }
+
+         long now = System.currentTimeMillis();
+         if (instant.isToggled()) {
+            this.takeInstant(container, now);
+         } else {
+            this.instantContainer = null;
+            if (!this.stealing) {
+               if (!chestIntegrity.isToggled() || !inLobby() && !blockedChest(container)) {
+                  List<Integer> slots = slotsToSteal(container.func_85151_d(), mc.field_71439_g.field_71071_by);
+                  if (slots.isEmpty()) {
+                     if (autoClose.isToggled()) {
+                        mc.field_71439_g.func_71053_j();
+                     }
+                  } else {
+                     this.queue.clear();
+                     this.queue.addAll(slots);
+                     if (this.lootSession == null || this.lootSession.finished) {
+                        this.lootSession = new ChestStealerModule.LootSession(container, slots);
+                     }
+
+                     this.stealing = true;
+                     this.nextActionAt = now + (long)startDelay.getInput();
+                  }
+               }
+            } else if (now >= this.nextActionAt) {
+               if (!this.queue.isEmpty()) {
+                  int slot = this.queue.remove(0);
+                  this.takeSlot(container, slot);
+                  this.nextActionAt = now + jitter();
+               } else {
+                  this.lootSession.finished = true;
+                  this.lootSession.completed = true;
+                  this.lootSession.endedAt = now;
+                  if (autoClose.isToggled() || this.lootSession.replacedScreen && WatermarkModule.chestStealerEnabled()) {
+                     mc.field_71439_g.func_71053_j();
+                  }
+
+                  this.reset();
+               }
             }
-            queue.clear();
-            queue.addAll(slots);
-            if (lootSession == null || lootSession.finished) lootSession = new LootSession(container, slots);
-            stealing = true;
-            nextActionAt = now + (long) startDelay.getInput();
-            return;
-        }
-        if (now < nextActionAt) {
-            return;
-        }
-        if (queue.isEmpty()) {
-            lootSession.finished = true;
-            lootSession.completed = true;
-            lootSession.endedAt = now;
-            // A replacement is a transient stealing view, so finish its real container as well.
-            if (autoClose.isToggled() || lootSession.replacedScreen
-                    && xyz.daikirai.module.render.WatermarkModule.chestStealerEnabled()) {
-                mc.thePlayer.closeScreen();
+         }
+      }
+   }
+
+   private void takeSlot(ContainerChest container, int slot) {
+      ItemStack before = container.func_85151_d().func_70301_a(slot);
+      before = before == null ? null : before.func_77946_l();
+      ScriptProtected.guiClick(slot, 0, 1);
+      ItemStack after = container.func_85151_d().func_70301_a(slot);
+      int moved = before == null ? 0 : before.field_77994_a - (after == null ? 0 : after.field_77994_a);
+      if (moved > 0) {
+         before.field_77994_a = moved;
+         this.lootSession.transfers.add(new ChestStealerModule.LootTransfer(slot, before));
+      }
+
+      this.lootSession.processed++;
+      this.lootSession.nextSlot = this.queue.isEmpty() ? slot : this.queue.get(0);
+   }
+
+   private void takeInstant(ContainerChest container, long now) {
+      if (this.instantContainer != container && (!chestIntegrity.isToggled() || !inLobby() && !blockedChest(container))) {
+         List<Integer> slots = slotsToSteal(container.func_85151_d(), mc.field_71439_g.field_71071_by);
+         if (!slots.isEmpty() || this.contentsContainer == container) {
+            this.instantContainer = container;
+            this.queue.clear();
+            this.queue.addAll(slots);
+            this.stealing = false;
+            if (!slots.isEmpty()) {
+               this.lootSession = new ChestStealerModule.LootSession(container, slots);
+
+               while (!this.queue.isEmpty() && mc.field_71439_g.field_71070_bA == container) {
+                  this.takeSlot(container, this.queue.remove(0));
+               }
+
+               this.lootSession.finished = true;
+               this.lootSession.completed = this.queue.isEmpty();
+               this.lootSession.endedAt = now;
             }
-            reset();
-            return;
-        }
-        int slot = queue.remove(0).intValue();
-        takeSlot(container, slot);
-        nextActionAt = now + jitter();
-    }
 
-    private void takeSlot(ContainerChest container, int slot) {
-        ItemStack before = container.getLowerChestInventory().getStackInSlot(slot);
-        before = before == null ? null : before.copy();
-        ScriptProtected.guiClick(slot, 0, 1);
-        ItemStack after = container.getLowerChestInventory().getStackInSlot(slot);
-        int moved = before == null ? 0 : before.stackSize - (after == null ? 0 : after.stackSize);
-        if (moved > 0) {
-            before.stackSize = moved;
-            lootSession.transfers.add(new LootTransfer(slot, before));
-        }
-        lootSession.processed++;
-        lootSession.nextSlot = queue.isEmpty() ? slot : queue.get(0).intValue();
-    }
+            this.queue.clear();
+            if (mc.field_71439_g.field_71070_bA == container
+               && (autoClose.isToggled() || this.lootSession != null && this.lootSession.replacedScreen && WatermarkModule.chestStealerEnabled())) {
+               mc.field_71439_g.func_71053_j();
+            }
+         }
+      }
+   }
 
-    private void takeInstant(ContainerChest container, long now) {
-        if (instantContainer == container || chestIntegrity.isToggled() && (inLobby() || blockedChest(container))) return;
-        List<Integer> slots = slotsToSteal(container.getLowerChestInventory(), mc.thePlayer.inventory);
-        // An open-window packet precedes its contents. Do not close that temporary empty shell.
-        if (slots.isEmpty() && contentsContainer != container) return;
-        instantContainer = container;
-        queue.clear();
-        queue.addAll(slots);
-        stealing = false;
-        if (!slots.isEmpty()) {
-            lootSession = new LootSession(container, slots);
-            // One bounded shift-click per nonempty chest slot, all in this same client call.
-            while (!queue.isEmpty() && mc.thePlayer.openContainer == container)
-                takeSlot(container, queue.remove(0).intValue());
-            lootSession.finished = true;
-            lootSession.completed = queue.isEmpty();
-            lootSession.endedAt = now;
-        }
-        queue.clear();
-        if (mc.thePlayer.openContainer == container && (autoClose.isToggled()
-                || lootSession != null && lootSession.replacedScreen
-                && xyz.daikirai.module.render.WatermarkModule.chestStealerEnabled())) mc.thePlayer.closeScreen();
-    }
+   private static long jitter() {
+      double min = Math.min(minDelay.getInput(), maxDelay.getInput());
+      double max = Math.max(minDelay.getInput(), maxDelay.getInput());
+      double value = min >= max ? min : min + (max - min) * MathUtils.RANDOM.nextDouble();
+      return Math.max(0L, Math.round(value));
+   }
 
-    private static long jitter() {
-        double min = Math.min(minDelay.getInput(), maxDelay.getInput());
-        double max = Math.max(minDelay.getInput(), maxDelay.getInput());
-        double value = min >= max ? min : min + (max - min) * MathUtils.RANDOM.nextDouble();
-        return Math.max(0L, Math.round(value));
-    }
+   private static boolean inLobby() {
+      return Hypixel.state == Hypixel.State.LOBBY || Hypixel.skywars(1);
+   }
 
-    private static boolean inLobby() {
-        return Hypixel.state == Hypixel.State.LOBBY || Hypixel.skywars(1);
-    }
+   private static boolean blockedChest(ContainerChest container) {
+      String name = container.func_85151_d().func_70005_c_();
+      if (name != null && !name.isEmpty()) {
+         String lower = name.toLowerCase();
 
-    private static boolean blockedChest(ContainerChest container) {
-        String name = container.getLowerChestInventory().getName();
-        if (name == null || name.isEmpty()) {
-            return false;
-        }
-        String lower = name.toLowerCase();
-        for (String blocked : BLOCKED_CHESTS) {
+         for (String blocked : BLOCKED_CHESTS) {
             if (lower.contains(blocked)) {
-                return true;
+               return true;
             }
-        }
-        return false;
-    }
+         }
 
-    // ------------------------------------------------------------------ //
-    // What to take
-    // ------------------------------------------------------------------ //
+         return false;
+      } else {
+         return false;
+      }
+   }
 
-    /** Chest slots worth shift-clicking, in chest order. */
-    public static List<Integer> slotsToSteal(IInventory chest, IInventory inventory) {
-        List<Integer> slots = new ArrayList<Integer>();
-        boolean all = instant != null && instant.isToggled();
-        for (int i = 0; i < chest.getSizeInventory(); i++) {
-            ItemStack stack = chest.getStackInSlot(i);
-            if (stack == null || stack.getItem() == null) {
-                continue;
-            }
-            if (!all && ignoreTrash.isToggled() && isTrash(stack, chest, inventory)) {
-                continue;
-            }
-            if (all || wantedCategory(stack) || !ignoreTrash.isToggled()) {
-                slots.add(Integer.valueOf(i));
-            }
-        }
-        return slots;
-    }
+   public static List<Integer> slotsToSteal(IInventory chest, IInventory inventory) {
+      List<Integer> slots = new ArrayList<>();
+      boolean all = instant != null && instant.isToggled();
 
-    /** Whether the stack belongs to one of the enabled categories. */
-    private static boolean wantedCategory(ItemStack stack) {
-        Item item = stack.getItem();
-        if (armor.isToggled() && item instanceof ItemArmor) {
+      for (int i = 0; i < chest.func_70302_i_(); i++) {
+         ItemStack stack = chest.func_70301_a(i);
+         if (stack != null
+            && stack.func_77973_b() != null
+            && (all || !ignoreTrash.isToggled() || !isTrash(stack, chest, inventory))
+            && (all || wantedCategory(stack) || !ignoreTrash.isToggled())) {
+            slots.add(i);
+         }
+      }
+
+      return slots;
+   }
+
+   private static boolean wantedCategory(ItemStack stack) {
+      Item item = stack.func_77973_b();
+      if (armor.isToggled() && item instanceof ItemArmor) {
+         return true;
+      }
+
+      if (blocks.isToggled() && item instanceof ItemBlock && BlockUtils.isPlaceable(((ItemBlock)item).func_179223_d())) {
+         return true;
+      }
+
+      if (!bow.isToggled() || !(item instanceof ItemBow) && item != Items.field_151032_g) {
+         if (food.isToggled() && item instanceof ItemFood) {
             return true;
-        }
-        if (blocks.isToggled() && item instanceof ItemBlock
-                && BlockUtils.isPlaceable(((ItemBlock) item).getBlock())) {
+         } else if (potions.isToggled() && item instanceof ItemPotion) {
             return true;
-        }
-        if (bow.isToggled() && (item instanceof ItemBow || item == Items.arrow)) {
+         } else if (!projectiles.isToggled()
+            || !(item instanceof ItemEnderPearl) && !(item instanceof ItemEgg) && !(item instanceof ItemSnowball) && !(item instanceof ItemFishingRod)) {
+            return sword.isToggled() && item instanceof ItemSword
+               ? true
+               : tools.isToggled() && (item instanceof ItemPickaxe || item instanceof ItemAxe || item instanceof ItemSpade);
+         } else {
             return true;
-        }
-        if (food.isToggled() && item instanceof ItemFood) {
-            return true;
-        }
-        if (potions.isToggled() && item instanceof ItemPotion) {
-            return true;
-        }
-        if (projectiles.isToggled() && (item instanceof ItemEnderPearl || item instanceof ItemEgg
-                || item instanceof ItemSnowball || item instanceof ItemFishingRod)) {
-            return true;
-        }
-        if (sword.isToggled() && item instanceof ItemSword) {
-            return true;
-        }
-        return tools.isToggled() && (item instanceof ItemPickaxe || item instanceof ItemAxe
-                || item instanceof ItemSpade);
-    }
+         }
+      } else {
+         return true;
+      }
+   }
 
-    /**
-     * {@code Ignore-trash}: skip a stack that is no better than what the inventory already has, and
-     * skip the weaker duplicates inside the chest itself so only the best one of a kind is clicked.
-     */
-    private static boolean isTrash(ItemStack stack, IInventory chest, IInventory inventory) {
-        Item item = stack.getItem();
-        if (item instanceof ItemArmor) {
-            int type = ((ItemArmor) item).armorType;
-            double value = ItemUtils.armorValue(stack);
-            return value <= bestArmor(type, inventory) || value < bestArmor(type, chest);
-        }
-        if (item instanceof ItemSword) {
-            double value = ItemUtils.attackDamage(stack);
-            return value <= bestSword(inventory) || value < bestSword(chest);
-        }
-        if (item instanceof ItemBow) {
-            double value = ItemUtils.bowEnchantLevels(stack);
-            return value <= bestBow(inventory) || value < bestBow(chest);
-        }
-        if (item instanceof ItemFood) {
-            // Expo's rule: once the inventory holds a golden apple, every other food is trash.
-            return item != Items.golden_apple && count(inventory, Items.golden_apple) > 0;
-        }
-        if (item instanceof ItemPickaxe || item instanceof ItemAxe || item instanceof ItemSpade) {
-            double value = toolEfficiency(stack);
-            return value <= bestTool(stack, inventory) || value < bestTool(stack, chest);
-        }
-        if (item instanceof ItemFishingRod) {
-            return count(inventory, Items.fishing_rod) > 0;
-        }
-        return false;
-    }
+   private static boolean isTrash(ItemStack stack, IInventory chest, IInventory inventory) {
+      Item item = stack.func_77973_b();
+      if (item instanceof ItemArmor) {
+         int type = ((ItemArmor)item).field_77881_a;
+         double value = ItemUtils.armorValue(stack);
+         return value <= bestArmor(type, inventory) || value < bestArmor(type, chest);
+      } else if (item instanceof ItemSword) {
+         double value = ItemUtils.attackDamage(stack);
+         return value <= bestSword(inventory) || value < bestSword(chest);
+      } else if (item instanceof ItemBow) {
+         double value = ItemUtils.bowEnchantLevels(stack);
+         return value <= bestBow(inventory) || value < bestBow(chest);
+      } else if (item instanceof ItemFood) {
+         return item != Items.field_151153_ao && count(inventory, Items.field_151153_ao) > 0;
+      } else if (item instanceof ItemPickaxe || item instanceof ItemAxe || item instanceof ItemSpade) {
+         double value = toolEfficiency(stack);
+         return value <= bestTool(stack, inventory) || value < bestTool(stack, chest);
+      } else {
+         return item instanceof ItemFishingRod ? count(inventory, Items.field_151112_aM) > 0 : false;
+      }
+   }
 
-    private static double toolEfficiency(ItemStack stack) {
-        if (stack == null || !ItemUtils.hasDurability(stack, 0.3)) {
-            return 0.0;
-        }
-        return stack.getItem().getStrVsBlock(stack, net.minecraft.init.Blocks.stone);
-    }
+   private static double toolEfficiency(ItemStack stack) {
+      return stack != null && ItemUtils.hasDurability(stack, 0.3) ? stack.func_77973_b().func_150893_a(stack, Blocks.field_150348_b) : 0.0;
+   }
 
-    private static double bestArmor(int armorType, IInventory inventory) {
-        double best = -1.0;
-        for (int i = 0; i < inventory.getSizeInventory(); i++) {
-            best = Math.max(best, armorValue(armorType, inventory.getStackInSlot(i)));
-        }
-        if (inventory instanceof net.minecraft.entity.player.InventoryPlayer) {
-            net.minecraft.entity.player.InventoryPlayer player =
-                    (net.minecraft.entity.player.InventoryPlayer) inventory;
-            for (int i = 0; i < player.armorInventory.length; i++) {
-                best = Math.max(best, armorValue(armorType, player.armorInventory[i]));
-            }
-        }
-        return best;
-    }
+   private static double bestArmor(int armorType, IInventory inventory) {
+      double best = -1.0;
 
-    private static double armorValue(int armorType, ItemStack stack) {
-        if (stack == null || !(stack.getItem() instanceof ItemArmor)) {
-            return -1.0;
-        }
-        if (((ItemArmor) stack.getItem()).armorType != armorType) {
-            return -1.0;
-        }
-        return ItemUtils.armorValue(stack);
-    }
+      for (int i = 0; i < inventory.func_70302_i_(); i++) {
+         best = Math.max(best, armorValue(armorType, inventory.func_70301_a(i)));
+      }
 
-    private static double bestSword(IInventory inventory) {
-        double best = -1.0;
-        for (int i = 0; i < inventory.getSizeInventory(); i++) {
-            ItemStack stack = inventory.getStackInSlot(i);
-            if (stack != null && stack.getItem() instanceof ItemSword) {
-                best = Math.max(best, ItemUtils.attackDamage(stack));
-            }
-        }
-        return best;
-    }
+      if (inventory instanceof InventoryPlayer) {
+         InventoryPlayer player = (InventoryPlayer)inventory;
 
-    private static double bestBow(IInventory inventory) {
-        double best = -1.0;
-        for (int i = 0; i < inventory.getSizeInventory(); i++) {
-            ItemStack stack = inventory.getStackInSlot(i);
-            if (stack != null && stack.getItem() instanceof ItemBow) {
-                best = Math.max(best, ItemUtils.bowEnchantLevels(stack));
-            }
-        }
-        return best;
-    }
+         for (int i = 0; i < player.field_70460_b.length; i++) {
+            best = Math.max(best, armorValue(armorType, player.field_70460_b[i]));
+         }
+      }
 
-    /** Best efficiency among the tools of the same class as {@code like}. */
-    private static double bestTool(ItemStack like, IInventory inventory) {
-        double best = -1.0;
-        for (int i = 0; i < inventory.getSizeInventory(); i++) {
-            ItemStack stack = inventory.getStackInSlot(i);
-            if (stack == null || stack.getItem().getClass() != like.getItem().getClass()) {
-                continue;
-            }
+      return best;
+   }
+
+   private static double armorValue(int armorType, ItemStack stack) {
+      if (stack == null || !(stack.func_77973_b() instanceof ItemArmor)) {
+         return -1.0;
+      } else {
+         return ((ItemArmor)stack.func_77973_b()).field_77881_a != armorType ? -1.0 : ItemUtils.armorValue(stack);
+      }
+   }
+
+   private static double bestSword(IInventory inventory) {
+      double best = -1.0;
+
+      for (int i = 0; i < inventory.func_70302_i_(); i++) {
+         ItemStack stack = inventory.func_70301_a(i);
+         if (stack != null && stack.func_77973_b() instanceof ItemSword) {
+            best = Math.max(best, ItemUtils.attackDamage(stack));
+         }
+      }
+
+      return best;
+   }
+
+   private static double bestBow(IInventory inventory) {
+      double best = -1.0;
+
+      for (int i = 0; i < inventory.func_70302_i_(); i++) {
+         ItemStack stack = inventory.func_70301_a(i);
+         if (stack != null && stack.func_77973_b() instanceof ItemBow) {
+            best = Math.max(best, ItemUtils.bowEnchantLevels(stack));
+         }
+      }
+
+      return best;
+   }
+
+   private static double bestTool(ItemStack like, IInventory inventory) {
+      double best = -1.0;
+
+      for (int i = 0; i < inventory.func_70302_i_(); i++) {
+         ItemStack stack = inventory.func_70301_a(i);
+         if (stack != null && stack.func_77973_b().getClass() == like.func_77973_b().getClass()) {
             best = Math.max(best, toolEfficiency(stack));
-        }
-        return best;
-    }
+         }
+      }
 
-    private static int count(IInventory inventory, Item item) {
-        int total = 0;
-        for (int i = 0; i < inventory.getSizeInventory(); i++) {
-            ItemStack stack = inventory.getStackInSlot(i);
-            if (stack != null && stack.getItem() == item) {
-                total++;
-            }
-        }
-        return total;
-    }
+      return best;
+   }
+
+   private static int count(IInventory inventory, Item item) {
+      int total = 0;
+
+      for (int i = 0; i < inventory.func_70302_i_(); i++) {
+         ItemStack stack = inventory.func_70301_a(i);
+         if (stack != null && stack.func_77973_b() == item) {
+            total++;
+         }
+      }
+
+      return total;
+   }
+
+   public static final class LootSession {
+      public final ContainerChest container;
+      public final int total;
+      public final List<ChestStealerModule.LootTransfer> transfers = new ArrayList<>();
+      public int processed;
+      public int nextSlot;
+      public boolean finished;
+      public boolean completed;
+      public boolean replacedScreen;
+      public long endedAt;
+
+      private LootSession(ContainerChest container, List<Integer> slots) {
+         this.container = container;
+         this.total = slots.size();
+         this.nextSlot = slots.get(0);
+      }
+   }
+
+   public static final class LootTransfer {
+      public final int slot;
+      public final ItemStack stack;
+      public final long time = System.currentTimeMillis();
+
+      private LootTransfer(int slot, ItemStack stack) {
+         this.slot = slot;
+         this.stack = stack;
+      }
+   }
 }

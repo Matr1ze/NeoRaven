@@ -13,173 +13,218 @@ import xyz.daikirai.render.furiah.render.FuriahRender;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 
-/** Drives the Furiah trail styles from the local player's interpolated pose. */
 public final class FuriahTrails {
-    private final Minecraft mc = Minecraft.getMinecraft();
-    private final EnumMap<TrailStyle, TrailStyleBase> styles = new EnumMap<>(TrailStyle.class);
-    private final TrailFrame frame = new TrailFrame();
-    private final TrailShape shape = new TrailShape();
-    private final FuriahRender render = new FuriahRender();
-    private final double[] anchorPoint = new double[3];
-    private PlayerTrail player;
-    private TrailStyle current;
-    private double lastTime;
+   private final Minecraft mc = Minecraft.func_71410_x();
+   private final EnumMap<TrailStyle, TrailStyleBase> styles = new EnumMap<>(TrailStyle.class);
+   private final TrailFrame frame = new TrailFrame();
+   private final TrailShape shape = new TrailShape();
+   private final FuriahRender render = new FuriahRender();
+   private final double[] anchorPoint = new double[3];
+   private PlayerTrail player;
+   private TrailStyle current;
+   private double lastTime;
 
-    public void clear() {
-        current = null;
-        player = null;
-        frame.clearPieces(null);
-        lastTime = 0;
-    }
+   public void clear() {
+      this.current = null;
+      this.player = null;
+      this.frame.clearPieces(null);
+      this.lastTime = 0.0;
+   }
 
-    public boolean piecesFull(TrailFrame frame) { return frame.allPieces() >= frame.pieceCapacity; }
+   public boolean piecesFull(TrailFrame frame) {
+      return frame.allPieces() >= frame.pieceCapacity;
+   }
 
-    public void render(TrailStyle type, float pt, double length, double opacity, int color, boolean throughWalls, boolean visible) {
-        if (mc.thePlayer == null || mc.theWorld == null || !mc.thePlayer.isEntityAlive() || mc.thePlayer.isSpectator()) {
-            clear();
-            return;
-        }
-        double now = GameClock.seconds();
-        float dt = lastTime == 0 || mc.isGamePaused() ? 0 : (float) Math.min(0.1, now - lastTime);
-        renderFrame(type, mc.thePlayer, pt, length, opacity, color, throughWalls, visible, now, dt, false);
-    }
+   public void render(TrailStyle type, float pt, double length, double opacity, int color, boolean throughWalls, boolean visible) {
+      if (this.mc.field_71439_g != null && this.mc.field_71441_e != null && this.mc.field_71439_g.func_70089_S() && !this.mc.field_71439_g.func_175149_v()) {
+         double now = GameClock.seconds();
+         float dt = this.lastTime != 0.0 && !this.mc.func_147113_T() ? (float)Math.min(0.1, now - this.lastTime) : 0.0F;
+         this.renderFrame(type, this.mc.field_71439_g, pt, length, opacity, color, throughWalls, visible, now, dt, false);
+      } else {
+         this.clear();
+      }
+   }
 
-    public void renderPreview(TrailStyle type, AbstractClientPlayer actor, double length, double opacity,
-                              int color, boolean throughWalls, double now, float dt) {
-        renderFrame(type, actor, 1, length, opacity, color, throughWalls, true, now, dt, true);
-    }
+   public void renderPreview(TrailStyle type, AbstractClientPlayer actor, double length, double opacity, int color, boolean throughWalls, double now, float dt) {
+      this.renderFrame(type, actor, 1.0F, length, opacity, color, throughWalls, true, now, dt, true);
+   }
 
-    private void renderFrame(TrailStyle type, AbstractClientPlayer entity, float pt, double length, double opacity,
-                             int color, boolean throughWalls, boolean visible, double now, float dt, boolean preview) {
-        TrailStyleBase style = styles.computeIfAbsent(type, key -> key.create(this));
-        if (current != type || player == null || player.entity != entity) {
-            clear();
-            current = type;
-            player = new PlayerTrail(entity.getEntityId(), true);
-            player.entity = entity;
-        }
+   private void renderFrame(
+      TrailStyle type,
+      AbstractClientPlayer entity,
+      float pt,
+      double length,
+      double opacity,
+      int color,
+      boolean throughWalls,
+      boolean visible,
+      double now,
+      float dt,
+      boolean preview
+   ) {
+      TrailStyleBase style = this.styles.computeIfAbsent(type, key -> key.create(this));
+      if (this.current != type || this.player == null || this.player.entity != entity) {
+         this.clear();
+         this.current = type;
+         this.player = new PlayerTrail(entity.func_145782_y(), true);
+         this.player.entity = entity;
+      }
 
-        style.length.set(length);
-        style.opacity.set(opacity);
-        lastTime = now;
-        update(entity, style, pt, now, dt, visible);
-        frame.dt = dt;
-        frame.now = now;
-        frame.colorTime = now;
-        frame.partialTicks = pt;
-        frame.world = preview ? null : mc.theWorld;
-        frame.preview = preview;
-        style.update(frame);
-        if (!visible) return;
-
-        render.draw(frame.cam, color, throughWalls, () -> {
-            RenderManager rm = mc.getRenderManager();
-            frame.viewX = rm.viewerPosX;
-            frame.viewY = rm.viewerPosY;
-            frame.viewZ = rm.viewerPosZ;
-            frame.eyeX = frame.viewX + frame.cam.posX;
-            frame.eyeY = frame.viewY + frame.cam.posY;
-            frame.eyeZ = frame.viewZ + frame.cam.posZ;
-            frame.pixelsPerBlock = (float) ((preview ? 360 : mc.displayHeight) * frame.cam.projectionScaleY * 0.5);
-            frame.nearInner = 0.2F;
-            frame.nearOuter = 0.55F;
+      style.length.set(length);
+      style.opacity.set(opacity);
+      this.lastTime = now;
+      this.update(entity, style, pt, now, dt, visible);
+      this.frame.dt = dt;
+      this.frame.now = now;
+      this.frame.colorTime = now;
+      this.frame.partialTicks = pt;
+      this.frame.world = preview ? null : this.mc.field_71441_e;
+      this.frame.preview = preview;
+      style.update(this.frame);
+      if (visible) {
+         this.render.draw(this.frame.cam, color, throughWalls, () -> {
+            RenderManager rm = this.mc.func_175598_ae();
+            this.frame.viewX = rm.field_78730_l;
+            this.frame.viewY = rm.field_78731_m;
+            this.frame.viewZ = rm.field_78728_n;
+            this.frame.eyeX = this.frame.viewX + this.frame.cam.posX;
+            this.frame.eyeY = this.frame.viewY + this.frame.cam.posY;
+            this.frame.eyeZ = this.frame.viewZ + this.frame.cam.posZ;
+            this.frame.pixelsPerBlock = (float)((preview ? 360 : this.mc.field_71440_d) * this.frame.cam.projectionScaleY * 0.5);
+            this.frame.nearInner = 0.2F;
+            this.frame.nearOuter = 0.55F;
             Textures.ensureTrailsLoaded();
             Vfx.resetTextureBinding();
             if (style.passes() == 0) {
-                draw(style, null);
-                style.renderPieces(frame);
+               this.draw(style, null);
+               style.renderPieces(this.frame);
             } else {
-                for (FxPass pass : FxPass.values()) {
-                    if ((style.passes() & pass.bit()) == 0) continue;
-                    FuriahRender.pass(pass);
-                    draw(style, pass);
-                    FuriahRender.pass(pass);
-                    style.piecesState();
-                    style.renderPiecesPass(frame, pass);
-                    Vfx.flush();
-                }
+               for (FxPass pass : FxPass.values()) {
+                  if ((style.passes() & pass.bit()) != 0) {
+                     FuriahRender.pass(pass);
+                     this.draw(style, pass);
+                     FuriahRender.pass(pass);
+                     style.piecesState();
+                     style.renderPiecesPass(this.frame, pass);
+                     Vfx.flush();
+                  }
+               }
             }
-        });
-    }
+         });
+      }
+   }
 
-    private void update(AbstractClientPlayer e, TrailStyleBase style, float pt, double now, float dt, boolean visible) {
-        player.pose.from(e, pt, false);
-        player.skin = e.getLocationSkin();
-        player.slim = "slim".equals(e.getSkinType());
-        double dx = player.pose.x - player.lastX, dy = player.pose.y - player.lastY, dz = player.pose.z - player.lastZ;
-        double distance = !player.hasLast ? 0 : Math.sqrt(dx * dx + dy * dy + dz * dz);
-        boolean teleported = distance > 4;
-        player.hasLast = true;
-        player.lastX = player.pose.x;
-        player.lastY = player.pose.y;
-        player.lastZ = player.pose.z;
-        float motion = (float) Math.sqrt(e.getDistanceSq(e.lastTickPosX, e.lastTickPosY, e.lastTickPosZ)) * 20;
-        player.speed += (motion - player.speed) * (1 - (float) Math.exp(-dt / 0.25F));
-        player.moveSpeed = motion;
-        player.state = (e.onGround ? PathRecorder.ON_GROUND : 0) | (e.isSprinting() ? PathRecorder.SPRINTING : 0)
-                | (e.isSneaking() ? PathRecorder.SNEAKING : 0) | (e.isInWater() ? PathRecorder.IN_WATER : 0)
-                | (e.capabilities.isFlying ? PathRecorder.FLYING : 0) | (e.isRiding() ? PathRecorder.RIDING : 0);
-        player.growing = visible && !teleported && !e.isInvisible() && (motion >= 0.25F || distance > 0.008)
-                && (!style.sprintOnly() || e.isSprinting());
+   private void update(AbstractClientPlayer e, TrailStyleBase style, float pt, double now, float dt, boolean visible) {
+      this.player.pose.from(e, pt, false);
+      this.player.skin = e.func_110306_p();
+      this.player.slim = "slim".equals(e.func_175154_l());
+      double dx = this.player.pose.x - this.player.lastX;
+      double dy = this.player.pose.y - this.player.lastY;
+      double dz = this.player.pose.z - this.player.lastZ;
+      double distance = !this.player.hasLast ? 0.0 : Math.sqrt(dx * dx + dy * dy + dz * dz);
+      boolean teleported = distance > 4.0;
+      this.player.hasLast = true;
+      this.player.lastX = this.player.pose.x;
+      this.player.lastY = this.player.pose.y;
+      this.player.lastZ = this.player.pose.z;
+      float motion = (float)Math.sqrt(e.func_70092_e(e.field_70142_S, e.field_70137_T, e.field_70136_U)) * 20.0F;
+      this.player.speed = this.player.speed + (motion - this.player.speed) * (1.0F - (float)Math.exp(-dt / 0.25F));
+      this.player.moveSpeed = motion;
+      this.player.state = (e.field_70122_E ? 1 : 0)
+         | (e.func_70051_ag() ? 2 : 0)
+         | (e.func_70093_af() ? 4 : 0)
+         | (e.func_70090_H() ? 8 : 0)
+         | (e.field_71075_bZ.field_75100_b ? 16 : 0)
+         | (e.func_70115_ae() ? 32 : 0);
+      this.player.growing = visible && !teleported && !e.func_82150_aj() && (motion >= 0.25F || distance > 0.008) && (!style.sprintOnly() || e.func_70051_ag());
+      PlayerTrail.StyleState state = this.player.style(style.getType());
+      if (teleported) {
+         this.player.reset();
+         this.frame.clearPieces(style.getType());
+      } else if (this.player.growing) {
+         state.maxAge = style.lengthNow(this.player.speed);
+         state.alpha = 1.0F;
+         state.head = Math.min(1.0F, state.head + dt / 0.15F);
+      } else {
+         state.head = Math.max(0.0F, state.head - dt / 0.4F);
+         if (style.getType().isPath()) {
+            state.alpha = Math.max(0.0F, state.alpha - dt / 0.4F);
+         }
+      }
 
-        PlayerTrail.StyleState state = player.style(style.getType());
-        if (teleported) {
-            player.reset();
-            frame.clearPieces(style.getType());
-        } else if (player.growing) {
-            state.maxAge = style.lengthNow(player.speed);
-            state.alpha = 1;
-            state.head = Math.min(1, state.head + dt / 0.15F);
-        } else {
-            state.head = Math.max(0, state.head - dt / 0.4F);
-            if (style.getType().isPath()) state.alpha = Math.max(0, state.alpha - dt / 0.4F);
-        }
+      TrailAnchor anchor = style.anchor();
 
-        TrailAnchor anchor = style.anchor();
-        for (int side = 0; side < anchor.sides(); side++) {
-            anchor.place(player.pose, side, anchorPoint);
-            PathRecorder path = player.path(anchor, side);
-            if (player.growing) {
-                path.feed(anchorPoint[0], anchorPoint[1], anchorPoint[2], now, player.speed, player.pose.bodyYaw, player.state, 0.10, true);
-            } else if (path.attached()) {
-                path.finish(anchorPoint[0], anchorPoint[1], anchorPoint[2], now, player.speed, player.pose.bodyYaw, player.state);
+      for (int side = 0; side < anchor.sides(); side++) {
+         anchor.place(this.player.pose, side, this.anchorPoint);
+         PathRecorder path = this.player.path(anchor, side);
+         if (this.player.growing) {
+            path.feed(
+               this.anchorPoint[0], this.anchorPoint[1], this.anchorPoint[2], now, this.player.speed, this.player.pose.bodyYaw, this.player.state, 0.1, true
+            );
+         } else if (path.attached()) {
+            path.finish(this.anchorPoint[0], this.anchorPoint[1], this.anchorPoint[2], now, this.player.speed, this.player.pose.bodyYaw, this.player.state);
+         }
+
+         path.expire(now, style.length.getFloat() * 3.0F, 64.0, 0.0);
+      }
+   }
+
+   private void draw(TrailStyleBase style, FxPass pass) {
+      TrailAnchor anchor = style.anchor();
+      PlayerTrail.StyleState state = this.player.style(style.getType());
+      if (!(state.alpha <= 0.002F)) {
+         float cap = style.maxLength == null ? 64.0F : style.maxLength.getFloat();
+         float smoothing = style.smoothing == null ? 0.0F : style.smoothing.getFloat() / 100.0F;
+
+         for (int side = 0; side < anchor.sides(); side++) {
+            PathRecorder path = this.player.path(anchor, side);
+            if (path.count() != 0) {
+               anchor.place(this.player.pose, side, this.anchorPoint);
+               boolean attached = this.player.growing && path.attached();
+               if (style.getType().isPath()) {
+                  this.shape
+                     .build(
+                        path,
+                        this.anchorPoint[0],
+                        this.anchorPoint[1],
+                        this.anchorPoint[2],
+                        attached,
+                        this.player.speed,
+                        this.frame.now,
+                        Double.NEGATIVE_INFINITY,
+                        Double.POSITIVE_INFINITY,
+                        state.maxAge,
+                        cap,
+                        smoothing,
+                        1,
+                        this.frame.eyeX,
+                        this.frame.eyeY,
+                        this.frame.eyeZ
+                     );
+               } else {
+                  this.shape.runs = 0;
+                  this.shape.length = 0.0F;
+               }
+
+               this.player.shape = this.shape;
+               this.player.path = path;
+               this.player.side = side;
+               this.player.headX = this.anchorPoint[0];
+               this.player.headY = this.anchorPoint[1];
+               this.player.headZ = this.anchorPoint[2];
+               this.player.attached = attached;
+               this.player.alpha = state.alpha;
+               this.player.widthScale = 1.0F;
+               this.player.maxAge = state.maxAge;
+               this.player.style = state;
+               style.piecesState();
+               if (pass == null) {
+                  style.render(this.player, this.frame);
+               } else {
+                  style.renderPass(this.player, this.frame, pass);
+               }
             }
-            path.expire(now, style.length.getFloat() * 3, 64, 0);
-        }
-    }
-
-    private void draw(TrailStyleBase style, FxPass pass) {
-        TrailAnchor anchor = style.anchor();
-        PlayerTrail.StyleState state = player.style(style.getType());
-        if (state.alpha <= 0.002F) return;
-        float cap = style.maxLength == null ? 64 : style.maxLength.getFloat();
-        float smoothing = style.smoothing == null ? 0 : style.smoothing.getFloat() / 100;
-        for (int side = 0; side < anchor.sides(); side++) {
-            PathRecorder path = player.path(anchor, side);
-            if (path.count() == 0) continue;
-            anchor.place(player.pose, side, anchorPoint);
-            boolean attached = player.growing && path.attached();
-            if (style.getType().isPath()) {
-                shape.build(path, anchorPoint[0], anchorPoint[1], anchorPoint[2], attached, player.speed, frame.now,
-                        Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, state.maxAge, cap, smoothing, 1, frame.eyeX, frame.eyeY, frame.eyeZ);
-            } else {
-                shape.runs = 0;
-                shape.length = 0;
-            }
-            player.shape = shape;
-            player.path = path;
-            player.side = side;
-            player.headX = anchorPoint[0];
-            player.headY = anchorPoint[1];
-            player.headZ = anchorPoint[2];
-            player.attached = attached;
-            player.alpha = state.alpha;
-            player.widthScale = 1;
-            player.maxAge = state.maxAge;
-            player.style = state;
-            style.piecesState();
-            if (pass == null) style.render(player, frame);
-            else style.renderPass(player, frame, pass);
-        }
-    }
+         }
+      }
+   }
 }

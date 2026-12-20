@@ -1,34 +1,27 @@
 package xyz.daikirai.music;
 
-/** One sung fragment inside a lyric line (a Chinese character or a Latin word). */
 public final class LyricWord {
+   public final long startMs;
+   public final long endMs;
+   public final String text;
+   public float x;
+   public float width;
 
-    public final long startMs;
-    public final long endMs;
-    public final String text;
+   public LyricWord(long startMs, long endMs, String text) {
+      this.startMs = startMs;
+      this.endMs = Math.max(endMs, startMs);
+      this.text = text == null ? "" : text;
+   }
 
-    /** Filled in by the view once the font is known; kept here so layout is measured once. */
-    public float x;
-    public float width;
+   public long duration() {
+      return Math.max(1L, this.endMs - this.startMs);
+   }
 
-    public LyricWord(long startMs, long endMs, String text) {
-        this.startMs = startMs;
-        this.endMs = Math.max(endMs, startMs);
-        this.text = text == null ? "" : text;
-    }
-
-    public long duration() {
-        return Math.max(1L, endMs - startMs);
-    }
-
-    /** 0..1 sung fraction of this fragment at {@code positionMs}. */
-    public float progress(long positionMs) {
-        if (positionMs <= startMs) {
-            return 0.0F;
-        }
-        if (positionMs >= endMs) {
-            return 1.0F;
-        }
-        return (float) (positionMs - startMs) / (float) duration();
-    }
+   public float progress(long positionMs) {
+      if (positionMs <= this.startMs) {
+         return 0.0F;
+      } else {
+         return positionMs >= this.endMs ? 1.0F : (float)(positionMs - this.startMs) / (float)this.duration();
+      }
+   }
 }

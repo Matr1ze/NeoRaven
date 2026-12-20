@@ -1,15 +1,17 @@
 package xyz.daikirai.render.furiah.render.look;
 
+import net.minecraft.client.renderer.OpenGlHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GL20;
 import xyz.daikirai.render.furiah.asset.AssetSource;
 import xyz.daikirai.render.furiah.asset.ShaderFiles;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.GlSave;
 import xyz.daikirai.render.furiah.render.OptiFineCompat;
-import net.minecraft.client.renderer.OpenGlHelper;
-import org.lwjgl.opengl.GL20;
 
 public final class BodyLookShader {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    public static final int FEET_UP = 0;
    public static final int HEAD_DOWN = 1;
    public static final int FROM_POINT = 2;
@@ -99,7 +101,7 @@ public final class BodyLookShader {
       }
 
       broken = false;
-      if (!OpenGlHelper.shadersSupported) {
+      if (!OpenGlHelper.field_148824_g) {
          broken = true;
       } else {
          String vertex = ShaderFiles.text("look/body.vsh");
@@ -119,30 +121,30 @@ public final class BodyLookShader {
                GL20.glAttachShader(p, vs);
                GL20.glAttachShader(p, fs);
                GL20.glLinkProgram(p);
-               if (GL20.glGetProgrami(p, 35714) != 0) {
-                  program = p;
-                  uRight = GL20.glGetUniformLocation(p, "uRight");
-                  uUp = GL20.glGetUniformLocation(p, "uUp");
-                  uBack = GL20.glGetUniformLocation(p, "uBack");
-                  uEye = GL20.glGetUniformLocation(p, "uEye");
-                  uLit = GL20.glGetUniformLocation(p, "uLit");
-                  uMode = GL20.glGetUniformLocation(p, "uMode");
-                  uOrigin = GL20.glGetUniformLocation(p, "uOrigin");
-                  uSpan = GL20.glGetUniformLocation(p, "uSpan");
-                  uProgress = GL20.glGetUniformLocation(p, "uProgress");
-                  uNoise = GL20.glGetUniformLocation(p, "uNoise");
-                  uEdge = GL20.glGetUniformLocation(p, "uEdge");
-                  uEdgeColor = GL20.glGetUniformLocation(p, "uEdgeColor");
-                  uSide = GL20.glGetUniformLocation(p, "uSide");
-                  uAlphaCut = GL20.glGetUniformLocation(p, "uAlphaCut");
-                  GL20.glUseProgram(p);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uLightmap"), 1);
+               if (GL20.glGetProgrami(p, 35714) == 0) {
+                  LOG.warn("Body look shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
+                  fail("the shader did not link");
                   return;
                }
 
-               LOG.warn("Body look shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
-               fail("the shader did not link");
+               program = p;
+               uRight = GL20.glGetUniformLocation(p, "uRight");
+               uUp = GL20.glGetUniformLocation(p, "uUp");
+               uBack = GL20.glGetUniformLocation(p, "uBack");
+               uEye = GL20.glGetUniformLocation(p, "uEye");
+               uLit = GL20.glGetUniformLocation(p, "uLit");
+               uMode = GL20.glGetUniformLocation(p, "uMode");
+               uOrigin = GL20.glGetUniformLocation(p, "uOrigin");
+               uSpan = GL20.glGetUniformLocation(p, "uSpan");
+               uProgress = GL20.glGetUniformLocation(p, "uProgress");
+               uNoise = GL20.glGetUniformLocation(p, "uNoise");
+               uEdge = GL20.glGetUniformLocation(p, "uEdge");
+               uEdgeColor = GL20.glGetUniformLocation(p, "uEdgeColor");
+               uSide = GL20.glGetUniformLocation(p, "uSide");
+               uAlphaCut = GL20.glGetUniformLocation(p, "uAlphaCut");
+               GL20.glUseProgram(p);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uLightmap"), 1);
             } catch (RuntimeException | LinkageError var9) {
                LOG.warn("Body look shader setup failed", var9);
                fail("shader setup failed");
@@ -150,6 +152,8 @@ public final class BodyLookShader {
             } finally {
                GL20.glUseProgram(before);
             }
+
+            return;
          }
       }
    }
@@ -177,15 +181,17 @@ public final class BodyLookShader {
    public static String stateForTest() {
       if (forceFallback) {
          return "fallback (asked)";
-      } else if (OptiFineCompat.shadersActive()) {
-         return "fallback (shader pack)";
-      } else {
-         if (!compiled || filesGeneration != AssetSource.generation()) {
-            compile();
-         }
-
-         return program != 0 && !broken ? "shader" : "fallback (no shader)";
       }
+
+      if (OptiFineCompat.shadersActive()) {
+         return "fallback (shader pack)";
+      }
+
+      if (!compiled || filesGeneration != AssetSource.generation()) {
+         compile();
+      }
+
+      return program != 0 && !broken ? "shader" : "fallback (no shader)";
    }
 
    public static void forceFallbackForTest(boolean on) {

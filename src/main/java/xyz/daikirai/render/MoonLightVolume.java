@@ -1,70 +1,87 @@
 package xyz.daikirai.render;
 
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
-import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.BlockPos.MutableBlockPos;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 import org.lwjgl.BufferUtils;
 
-/** A small local flood fill around one source. Never writes to the world's light arrays. */
 final class MoonLightVolume {
-    static final int SIDE = 20, SLICE = SIDE * SIDE, SIZE = SLICE * SIDE;
-    private static final int MID = SIDE / 2, CENTER = MID * (SLICE + SIDE + 1);
-    private static final int[] STEPS = {-1, 1, -SIDE, SIDE, -SLICE, SLICE};
-    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-    private final byte[] distance = new byte[SIZE];
-    private final int[] queue = new int[SIZE];
-    final ByteBuffer pixels = BufferUtils.createByteBuffer(SIZE);
-    private int x, y, z, range, sky;
-    private long tick;
-    boolean dirty, lit;
+   static final int SIDE = 20;
+   static final int SLICE = 400;
+   static final int SIZE = 8000;
+   private static final int MID = 10;
+   private static final int CENTER = 4210;
+   private static final int[] STEPS = new int[]{-1, 1, -20, 20, -400, 400};
+   private final MutableBlockPos pos = new MutableBlockPos();
+   private final byte[] distance = new byte[8000];
+   private final int[] queue = new int[8000];
+   final ByteBuffer pixels = BufferUtils.createByteBuffer(8000);
+   private int x;
+   private int y;
+   private int z;
+   private int range;
+   private int sky;
+   private long tick;
+   boolean dirty;
+   boolean lit;
 
-    void update(World world, double px, double py, double pz, float radius, int skyDarkening) {
-        int bx = MathHelper.floor_double(px), by = MathHelper.floor_double(py), bz = MathHelper.floor_double(pz);
-        int reach = (int) Math.ceil(radius);
-        long now = world.getTotalWorldTime();
-        // Refresh stationary volumes too, so placing a wall or a torch changes the light.
-        if (bx == x && by == y && bz == z && reach == range && sky == skyDarkening
-                && now >= tick && now - tick < 5) return;
-        x = bx;
-        y = by;
-        z = bz;
-        range = reach;
-        sky = skyDarkening;
-        tick = now;
-        dirty = true;
-        lit = false;
-        Arrays.fill(distance, (byte) -1);
-        pixels.clear();
-        for (int i = 0; i < SIZE; i += 8) pixels.putLong(0L);
-        pixels.flip();
-        queue[0] = CENTER;
-        distance[CENTER] = 0;
-        int end = 1;
-        for (int i = 0; i < end; ++i) {
-            int n = queue[i];
-            int dx = n % SIDE - MID, dy = n / SLICE - MID, dz = n / SIDE % SIDE - MID;
-            if (Math.abs(dx) > range || Math.abs(dy) > range || Math.abs(dz) > range) continue;
-            pos.set(x + dx, y + dy, z + dz);
-            if (!world.isBlockLoaded(pos) || world.getBlockState(pos).getBlock().isOpaqueCube()) continue;
-            int ambient = Math.max(world.getLightFor(EnumSkyBlock.BLOCK, pos),
-                    world.getLightFor(EnumSkyBlock.SKY, pos) - sky);
-            float darkness = MathHelper.clamp_float((14 - ambient) * .1F, 0F, 1F);
-            // Direct paths get smooth radial falloff in the shader. Penalize detours around walls.
-            int extra = distance[n] - Math.abs(dx) - Math.abs(dy) - Math.abs(dz);
-            int value = Math.round(255F * darkness * darkness / (1F + extra * extra));
-            pixels.put(n, (byte) value);
-            lit |= value > 0;
-            if (distance[n] >= range * 2) continue;
-            // One cell of padding on every side, including at the maximum radius of eight.
-            for (int step : STEPS) {
-                int neighbor = n + step;
-                if (distance[neighbor] != -1) continue;
-                distance[neighbor] = (byte) (distance[n] + 1);
-                queue[end++] = neighbor;
+   void update(World world, double px, double py, double pz, float radius, int skyDarkening) {
+      int bx = MathHelper.func_76128_c(px);
+      int by = MathHelper.func_76128_c(py);
+      int bz = MathHelper.func_76128_c(pz);
+      int reach = (int)Math.ceil(radius);
+      long now = world.func_82737_E();
+      if (bx != this.x || by != this.y || bz != this.z || reach != this.range || this.sky != skyDarkening || now < this.tick || now - this.tick >= 5L) {
+         this.x = bx;
+         this.y = by;
+         this.z = bz;
+         this.range = reach;
+         this.sky = skyDarkening;
+         this.tick = now;
+         this.dirty = true;
+         this.lit = false;
+         Arrays.fill(this.distance, (byte)-1);
+         ((Buffer)this.pixels).clear();
+
+         for (int i = 0; i < 8000; i += 8) {
+            this.pixels.putLong(0L);
+         }
+
+         ((Buffer)this.pixels).flip();
+         this.queue[0] = 4210;
+         this.distance[4210] = 0;
+         int end = 1;
+
+         for (int i = 0; i < end; i++) {
+            int n = this.queue[i];
+            int dx = n % 20 - 10;
+            int dy = n / 400 - 10;
+            int dz = n / 20 % 20 - 10;
+            if (Math.abs(dx) <= this.range && Math.abs(dy) <= this.range && Math.abs(dz) <= this.range) {
+               this.pos.func_181079_c(this.x + dx, this.y + dy, this.z + dz);
+               if (world.func_175667_e(this.pos) && !world.func_180495_p(this.pos).func_177230_c().func_149662_c()) {
+                  int ambient = Math.max(world.func_175642_b(EnumSkyBlock.BLOCK, this.pos), world.func_175642_b(EnumSkyBlock.SKY, this.pos) - this.sky);
+                  float darkness = MathHelper.func_76131_a((14 - ambient) * 0.1F, 0.0F, 1.0F);
+                  int extra = this.distance[n] - Math.abs(dx) - Math.abs(dy) - Math.abs(dz);
+                  int value = Math.round(255.0F * darkness * darkness / (1.0F + extra * extra));
+                  this.pixels.put(n, (byte)value);
+                  this.lit |= value > 0;
+                  if (this.distance[n] < this.range * 2) {
+                     for (int step : STEPS) {
+                        int neighbor = n + step;
+                        if (this.distance[neighbor] == -1) {
+                           this.distance[neighbor] = (byte)(this.distance[n] + 1);
+                           this.queue[end++] = neighbor;
+                        }
+                     }
+                  }
+               }
             }
-        }
-    }
+         }
+      }
+   }
 }

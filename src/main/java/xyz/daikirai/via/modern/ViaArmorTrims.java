@@ -5,6 +5,7 @@ import com.viaversion.viaversion.protocols.v1_20_3to1_20_5.storage.ArmorTrimStor
 import com.viaversion.viaversion.util.KeyMappings;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,132 +14,217 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 
-/** The modern smithing decoration is a separate, untinted layer over worn armor. */
 public final class ViaArmorTrims {
-    private static final Set<String> PATTERNS = new HashSet<String>(Arrays.asList(
-            "bolt", "coast", "dune", "eye", "flow", "host", "raiser", "rib", "sentry",
-            "shaper", "silence", "snout", "spire", "tide", "vex", "ward", "wayfinder", "wild"));
-    private static final Set<String> MATERIALS = new HashSet<String>(Arrays.asList(
-            "amethyst", "copper", "diamond", "emerald", "gold", "iron", "lapis",
-            "netherite", "quartz", "redstone", "resin"));
-    private static final Set<String> DARKER = new HashSet<String>(Arrays.asList(
-            "copper", "diamond", "gold", "iron", "netherite"));
-    private static final Map<String, ResourceLocation> TEXTURES = new ConcurrentHashMap<String, ResourceLocation>();
+   private static final Set<String> PATTERNS = new HashSet<>(
+      Arrays.asList(
+         "bolt",
+         "coast",
+         "dune",
+         "eye",
+         "flow",
+         "host",
+         "raiser",
+         "rib",
+         "sentry",
+         "shaper",
+         "silence",
+         "snout",
+         "spire",
+         "tide",
+         "vex",
+         "ward",
+         "wayfinder",
+         "wild"
+      )
+   );
+   private static final Set<String> MATERIALS = new HashSet<>(
+      Arrays.asList("amethyst", "copper", "diamond", "emerald", "gold", "iron", "lapis", "netherite", "quartz", "redstone", "resin")
+   );
+   private static final Set<String> DARKER = new HashSet<>(Arrays.asList("copper", "diamond", "gold", "iron", "netherite"));
+   private static final Map<String, ResourceLocation> TEXTURES = new ConcurrentHashMap<>();
 
-    private ViaArmorTrims() { }
+   private ViaArmorTrims() {
+   }
 
-    /**
-     * Reads the standard server Trim tag without modifying the wire stack. Unknown/custom
-     * registry entries are left alone instead of selecting an unrelated bundled texture.
-     * Via also retains inline registry definitions, which use assetId in its NBT form.
-     */
-    public static ResourceLocation texture(ItemStack stack, int layer) {
-        return texture(stack, layer, null);
-    }
+   public static ResourceLocation texture(ItemStack stack, int layer) {
+      return texture(stack, layer, null);
+   }
 
-    static ResourceLocation texture(ItemStack stack, int layer, UserConnection user) {
-        if (stack == null || stack.stackSize <= 0 || !(stack.getItem() instanceof ItemArmor)) return null;
-        ItemArmor armor = (ItemArmor) stack.getItem();
-        if (layer != (armor.armorType == 2 ? 2 : 1)) return null;
-        String pattern = pattern(stack, user);
-        String material = palette(stack, user);
-        if (pattern == null || material == null) return null;
-        String path = "textures/trims/entity/" + (layer == 2 ? "humanoid_leggings/" : "humanoid/")
-                + pattern + "_" + material + ".png";
-        ResourceLocation resource = TEXTURES.get(path);
-        if (resource == null) {
-            resource = new ResourceLocation("minecraft", path);
-            TEXTURES.put(path, resource);
-        }
-        return resource;
-    }
+   static ResourceLocation texture(ItemStack stack, int layer, UserConnection user) {
+      if (stack != null && stack.field_77994_a > 0 && stack.func_77973_b() instanceof ItemArmor) {
+         ItemArmor armor = (ItemArmor)stack.func_77973_b();
+         if (layer != (armor.field_77881_a == 2 ? 2 : 1)) {
+            return null;
+         }
 
-    public static String pattern(ItemStack stack) {
-        return pattern(stack, null);
-    }
-
-    static String pattern(ItemStack stack, UserConnection user) {
-        NBTTagCompound trim = trim(stack);
-        if (trim == null) return null;
-        String pattern = entry(trim, "pattern", "asset_id", user);
-        return PATTERNS.contains(pattern) ? pattern : null;
-    }
-
-    /** The palette includes vanilla's same-material darker override. */
-    public static String palette(ItemStack stack) {
-        return palette(stack, null);
-    }
-
-    static String palette(ItemStack stack, UserConnection user) {
-        NBTTagCompound trim = trim(stack);
-        if (trim == null || pattern(stack, user) == null) return null;
-        String material = entry(trim, "material", "asset_name", user);
-        if (!MATERIALS.contains(material)) return null;
-        ItemArmor armor = (ItemArmor) stack.getItem();
-        int layer = armor.armorType == 2 ? 2 : 1;
-        String base = armor.getArmorMaterial().name().toLowerCase(java.util.Locale.ROOT);
-        String ordinary = "";
-        if (!ordinary.equals(ViaModernArmorModels.texturePath(stack, layer, null, ordinary))) base = "netherite";
-        // Vanilla uses a darker palette when the decoration and armor are the same material.
-        if (material.equals(base) && DARKER.contains(material)) material += "_darker";
-        return material;
-    }
-
-    /** Native armorType order, which differs from equipment packet slot order. */
-    public static String piece(ItemStack stack) {
-        if (stack == null || !(stack.getItem() instanceof ItemArmor)) return null;
-        switch (((ItemArmor) stack.getItem()).armorType) {
-            case 0: return "helmet";
-            case 1: return "chestplate";
-            case 2: return "leggings";
-            case 3: return "boots";
-            default: return null;
-        }
-    }
-
-    private static NBTTagCompound trim(ItemStack stack) {
-        if (stack == null || stack.stackSize <= 0 || !(stack.getItem() instanceof ItemArmor)) return null;
-        NBTTagCompound tag = stack.getTagCompound();
-        if (tag == null) return null;
-        if (tag.hasKey("Trim", 10)) return tag.getCompoundTag("Trim");
-        // The 1.20->1.19.4 bridge hides that release's extra patterns separately.
-        if (tag.hasKey("VB|Protocol1_20To1_19_4|Trim", 10))
-            return tag.getCompoundTag("VB|Protocol1_20To1_19_4|Trim");
-        // Via hides post-1.20.3 registry entries here rather than emitting unsupported
-        // old Trim NBT. Read its backup only; round-trip identity must remain untouched.
-        if (!tag.hasKey("VV|DataComponents", 10)) return null;
-        NBTTagCompound components = tag.getCompoundTag("VV|DataComponents");
-        return components.hasKey("trim", 10) ? components.getCompoundTag("trim") : null;
-    }
-
-    private static String entry(NBTTagCompound trim, String key, String inlineKey, UserConnection user) {
-        String value;
-        if (trim.hasKey(key, 8)) value = trim.getString(key);
-        else if (trim.hasKey(key, 99)) {
-            if (user == null) {
-                ViaSession session = ViaClient.currentSession();
-                user = session == null ? null : session.user;
+         String pattern = pattern(stack, user);
+         String material = palette(stack, user);
+         if (pattern != null && material != null) {
+            String path = "textures/trims/entity/" + (layer == 2 ? "humanoid_leggings/" : "humanoid/") + pattern + "_" + material + ".png";
+            ResourceLocation resource = TEXTURES.get(path);
+            if (resource == null) {
+               resource = new ResourceLocation("minecraft", path);
+               TEXTURES.put(path, resource);
             }
-            ArmorTrimStorage registry = user == null ? null : user.get(ArmorTrimStorage.class);
-            if (registry == null) return "";
-            KeyMappings mappings = key.equals("pattern") ? registry.trimPatterns() : registry.trimMaterials();
-            if (mappings == null) return "";
-            int id = trim.getInteger(key);
-            if (id < 0) return "";
-            try { value = mappings.idToKey(id); }
-            catch (IndexOutOfBoundsException missing) { return ""; }
-            if (value == null) return "";
-        }
-        else if (trim.hasKey(key, 10)) {
-            NBTTagCompound entry = trim.getCompoundTag(key);
-            if (entry.hasKey(inlineKey, 8)) value = entry.getString(inlineKey);
-            else if (key.equals("pattern") && entry.hasKey("assetId", 8)) value = entry.getString("assetId");
-            else if (key.equals("material") && entry.hasKey("palette_id", 8)) {
-                value = entry.getString("palette_id");
-                if (value.startsWith("minecraft:trim/")) value = value.substring("minecraft:trim/".length());
-            } else return "";
-        } else return "";
-        if (value.startsWith("minecraft:")) return value.substring("minecraft:".length());
-        return value.indexOf(':') < 0 ? value : "";
-    }
+
+            return resource;
+         } else {
+            return null;
+         }
+      } else {
+         return null;
+      }
+   }
+
+   public static String pattern(ItemStack stack) {
+      return pattern(stack, null);
+   }
+
+   static String pattern(ItemStack stack, UserConnection user) {
+      NBTTagCompound trim = trim(stack);
+      if (trim == null) {
+         return null;
+      }
+
+      String pattern = entry(trim, "pattern", "asset_id", user);
+      return PATTERNS.contains(pattern) ? pattern : null;
+   }
+
+   public static String palette(ItemStack stack) {
+      return palette(stack, null);
+   }
+
+   static String palette(ItemStack stack, UserConnection user) {
+      NBTTagCompound trim = trim(stack);
+      if (trim != null && pattern(stack, user) != null) {
+         String material = entry(trim, "material", "asset_name", user);
+         if (!MATERIALS.contains(material)) {
+            return null;
+         }
+
+         ItemArmor armor = (ItemArmor)stack.func_77973_b();
+         int layer = armor.field_77881_a == 2 ? 2 : 1;
+         String base = armor.func_82812_d().name().toLowerCase(Locale.ROOT);
+         String ordinary = "";
+         if (!ordinary.equals(ViaModernArmorModels.texturePath(stack, layer, null, ordinary))) {
+            base = "netherite";
+         }
+
+         if (material.equals(base) && DARKER.contains(material)) {
+            material = material + "_darker";
+         }
+
+         return material;
+      } else {
+         return null;
+      }
+   }
+
+   public static String piece(ItemStack stack) {
+      if (stack != null && stack.func_77973_b() instanceof ItemArmor) {
+         switch (((ItemArmor)stack.func_77973_b()).field_77881_a) {
+            case 0:
+               return "helmet";
+            case 1:
+               return "chestplate";
+            case 2:
+               return "leggings";
+            case 3:
+               return "boots";
+            default:
+               return null;
+         }
+      } else {
+         return null;
+      }
+   }
+
+   private static NBTTagCompound trim(ItemStack stack) {
+      if (stack != null && stack.field_77994_a > 0 && stack.func_77973_b() instanceof ItemArmor) {
+         NBTTagCompound tag = stack.func_77978_p();
+         if (tag == null) {
+            return null;
+         }
+
+         if (tag.func_150297_b("Trim", 10)) {
+            return tag.func_74775_l("Trim");
+         }
+
+         if (tag.func_150297_b("VB|Protocol1_20To1_19_4|Trim", 10)) {
+            return tag.func_74775_l("VB|Protocol1_20To1_19_4|Trim");
+         }
+
+         if (!tag.func_150297_b("VV|DataComponents", 10)) {
+            return null;
+         }
+
+         NBTTagCompound components = tag.func_74775_l("VV|DataComponents");
+         return components.func_150297_b("trim", 10) ? components.func_74775_l("trim") : null;
+      } else {
+         return null;
+      }
+   }
+
+   private static String entry(NBTTagCompound trim, String key, String inlineKey, UserConnection user) {
+      String value;
+      if (trim.func_150297_b(key, 8)) {
+         value = trim.func_74779_i(key);
+      } else if (trim.func_150297_b(key, 99)) {
+         if (user == null) {
+            ViaSession session = ViaClient.currentSession();
+            user = session == null ? null : session.user;
+         }
+
+         ArmorTrimStorage registry = user == null ? null : user.get(ArmorTrimStorage.class);
+         if (registry == null) {
+            return "";
+         }
+
+         KeyMappings mappings = key.equals("pattern") ? registry.trimPatterns() : registry.trimMaterials();
+         if (mappings == null) {
+            return "";
+         }
+
+         int id = trim.func_74762_e(key);
+         if (id < 0) {
+            return "";
+         }
+
+         try {
+            value = mappings.idToKey(id);
+         } catch (IndexOutOfBoundsException missing) {
+            return "";
+         }
+
+         if (value == null) {
+            return "";
+         }
+      } else {
+         if (!trim.func_150297_b(key, 10)) {
+            return "";
+         }
+
+         NBTTagCompound entry = trim.func_74775_l(key);
+         if (entry.func_150297_b(inlineKey, 8)) {
+            value = entry.func_74779_i(inlineKey);
+         } else if (key.equals("pattern") && entry.func_150297_b("assetId", 8)) {
+            value = entry.func_74779_i("assetId");
+         } else {
+            if (!key.equals("material") || !entry.func_150297_b("palette_id", 8)) {
+               return "";
+            }
+
+            value = entry.func_74779_i("palette_id");
+            if (value.startsWith("minecraft:trim/")) {
+               value = value.substring("minecraft:trim/".length());
+            }
+         }
+      }
+
+      if (value.startsWith("minecraft:")) {
+         return value.substring("minecraft:".length());
+      } else {
+         return value.indexOf(58) < 0 ? value : "";
+      }
+   }
 }

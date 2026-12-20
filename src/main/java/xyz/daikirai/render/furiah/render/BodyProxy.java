@@ -4,15 +4,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import xyz.daikirai.render.furiah.render.look.BodyLook;
-import xyz.daikirai.render.furiah.render.look.BodyLookShader;
-import xyz.daikirai.render.furiah.render.look.EraseShader;
-import xyz.daikirai.render.furiah.render.look.ItemLookShader;
-import xyz.daikirai.render.furiah.render.look.LookTextures;
-import xyz.daikirai.render.furiah.render.material.Finish;
-import xyz.daikirai.render.furiah.render.material.Matcaps;
-import xyz.daikirai.render.furiah.render.material.Material;
-import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -26,6 +17,15 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import xyz.daikirai.render.furiah.render.look.BodyLook;
+import xyz.daikirai.render.furiah.render.look.BodyLookShader;
+import xyz.daikirai.render.furiah.render.look.EraseShader;
+import xyz.daikirai.render.furiah.render.look.ItemLookShader;
+import xyz.daikirai.render.furiah.render.look.LookTextures;
+import xyz.daikirai.render.furiah.render.material.Finish;
+import xyz.daikirai.render.furiah.render.material.Matcaps;
+import xyz.daikirai.render.furiah.render.material.Material;
+import xyz.daikirai.render.furiah.render.material.MeshBatch;
 
 public final class BodyProxy {
    public static final int PARTS = 6;
@@ -121,7 +121,7 @@ public final class BodyProxy {
    public static void draw(BodyProxy.Snapshot s, BodyProxy.Part[] parts, BodyProxy.Look look, double offX, double offY, double offZ) {
       if (s != null && s.valid && !(look.alpha <= 0.003F)) {
          if (look.kind == BodyLook.SKIN && look.sweepTo == null) {
-            Minecraft mc = Minecraft.getMinecraft();
+            Minecraft mc = Minecraft.func_71410_x();
             boolean fading = look.alpha < 0.999F;
 
             for (int i = 0; i < 6 && !fading; i++) {
@@ -132,20 +132,20 @@ public final class BodyProxy {
             boolean lightmap = look.lit && look.lightmap;
             Vfx.flush();
             if (lightmap) {
-               mc.entityRenderer.enableLightmap();
-               OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, s.light & 65535, s.light >>> 16);
+               mc.field_71460_t.func_180436_i();
+               OpenGlHelper.func_77475_a(OpenGlHelper.field_77476_b, s.light & 65535, s.light >>> 16);
             }
 
-            GlStateManager.enableAlpha();
-            GlStateManager.alphaFunc(516, shader ? 0.0F : 0.1F);
+            GlStateManager.func_179141_d();
+            GlStateManager.func_179092_a(516, shader ? 0.0F : 0.1F);
 
             try {
                if (fading) {
                   RenderState.translucent(true);
-                  GlStateManager.colorMask(false, false, false, false);
+                  GlStateManager.func_179135_a(false, false, false, false);
                   layers(s, parts, look, offX, offY, offZ, false, true);
                   Vfx.flush();
-                  GlStateManager.colorMask(true, true, true, true);
+                  GlStateManager.func_179135_a(true, true, true, true);
                   RenderState.translucent(false);
                } else {
                   RenderState.translucent(true);
@@ -163,16 +163,16 @@ public final class BodyProxy {
 
                if (look.glowAmount > 0.003F && look.dissolve < 0.0F) {
                   RenderState.additive();
-                  GlStateManager.depthFunc(515);
+                  GlStateManager.func_179143_c(515);
                   glowPass(s, parts, look, offX, offY, offZ);
                   Vfx.flush();
                }
             } finally {
-               GlStateManager.alphaFunc(516, 0.1F);
-               GlStateManager.disableAlpha();
+               GlStateManager.func_179092_a(516, 0.1F);
+               GlStateManager.func_179118_c();
                if (lightmap) {
                   Vfx.flush();
-                  mc.entityRenderer.disableLightmap();
+                  mc.field_71460_t.func_175072_h();
                }
 
                RenderState.translucent(false);
@@ -194,7 +194,7 @@ public final class BodyProxy {
    private static void layers(
       BodyProxy.Snapshot s, BodyProxy.Part[] parts, BodyProxy.Look look, double offX, double offY, double offZ, boolean sweep, boolean depthOnly
    ) {
-      int skin = texture(s.skin != null ? s.skin : DefaultPlayerSkin.getDefaultSkin(s.id != null ? s.id : new UUID(0L, 0L)));
+      int skin = texture(s.skin != null ? s.skin : DefaultPlayerSkin.func_177334_a(s.id != null ? s.id : new UUID(0L, 0L)));
 
       for (int i = 0; i < 6; i++) {
          BodyProxy.Part p = parts[i];
@@ -209,7 +209,7 @@ public final class BodyProxy {
       if (look.armor) {
          for (int slot = 0; slot < 4; slot++) {
             ItemStack stack = s.armor[slot];
-            if (stack != null && stack.getItem() instanceof ItemArmor) {
+            if (stack != null && stack.func_77973_b() instanceof ItemArmor) {
                armorSlot(s, parts, look, stack, slot, offX, offY, offZ, sweep, depthOnly);
             }
          }
@@ -243,11 +243,11 @@ public final class BodyProxy {
       boolean sweep,
       boolean depthOnly
    ) {
-      ItemArmor item = (ItemArmor)stack.getItem();
+      ItemArmor item = (ItemArmor)stack.func_77973_b();
       boolean legs = slot == 1;
       int forgeSlot = legs ? 2 : 1;
       ResourceLocation tex = armorTexture(s, stack, forgeSlot, legs, null);
-      int color = item.getColor(stack);
+      int color = item.func_82814_b(stack);
       int tint = color == -1 ? -1 : 0xFF000000 | color;
 
       for (int pass = 0; pass < (color == -1 ? 1 : 2); pass++) {
@@ -271,8 +271,8 @@ public final class BodyProxy {
    }
 
    private static ResourceLocation armorTexture(BodyProxy.Snapshot s, ItemStack stack, int slot, boolean legs, String type) {
-      ItemArmor item = (ItemArmor)stack.getItem();
-      String texture = item.getArmorMaterial().getName();
+      ItemArmor item = (ItemArmor)stack.func_77973_b();
+      String texture = item.func_82812_d().func_179242_c();
       String domain = "minecraft";
       int idx = texture.indexOf(58);
       if (idx != -1) {
@@ -291,15 +291,15 @@ public final class BodyProxy {
    }
 
    public static int texture(ResourceLocation r) {
-      Minecraft mc = Minecraft.getMinecraft();
-      ITextureObject t = mc.getTextureManager().getTexture(r);
+      Minecraft mc = Minecraft.func_71410_x();
+      ITextureObject t = mc.func_110434_K().func_110581_b(r);
       if (t == null) {
-         mc.getTextureManager().bindTexture(r);
+         mc.func_110434_K().func_110577_a(r);
          Vfx.resetTextureBinding();
-         t = mc.getTextureManager().getTexture(r);
+         t = mc.func_110434_K().func_110581_b(r);
       }
 
-      return t == null ? Textures.WHITE : t.getGlTextureId();
+      return t == null ? Textures.WHITE : t.func_110552_b();
    }
 
    private static void box(
@@ -511,7 +511,7 @@ public final class BodyProxy {
       g.armor = look.armor;
       g.wear = look.wear;
       g.cape = look.cape;
-      int skin = texture(s.skin != null ? s.skin : DefaultPlayerSkin.getDefaultSkin(s.id != null ? s.id : new UUID(0L, 0L)));
+      int skin = texture(s.skin != null ? s.skin : DefaultPlayerSkin.func_177334_a(s.id != null ? s.id : new UUID(0L, 0L)));
 
       for (int i = 0; i < 6; i++) {
          BodyProxy.Part p = parts[i];
@@ -606,9 +606,9 @@ public final class BodyProxy {
          cx /= n;
          cy /= n;
          cz /= n;
+         double ux;
          double uz;
          double uy;
-         double ux;
          if (Math.abs(pny) < 0.9) {
             ux = pnz;
             uy = 0.0;
@@ -727,7 +727,7 @@ public final class BodyProxy {
    }
 
    private static void drawLooks(BodyProxy.Snapshot s, BodyProxy.Part[] parts, BodyProxy.Look look, double offX, double offY, double offZ) {
-      Minecraft mc = Minecraft.getMinecraft();
+      Minecraft mc = Minecraft.func_71410_x();
       BodyLook a = look.kind;
       BodyLook b = look.sweepTo;
       float t = b == null ? 0.0F : Math.max(0.0F, Math.min(1.0F, look.sweep));
@@ -787,7 +787,7 @@ public final class BodyProxy {
                }
             }
 
-            Minecraft mc = Minecraft.getMinecraft();
+            Minecraft mc = Minecraft.func_71410_x();
             boolean lightmap = kind == BodyLook.SKIN && look.lit && look.lightmap;
             if (dissolve) {
                dissolving(s, parts, look, kind, alpha, lightmap, offX, offY, offZ);
@@ -806,12 +806,12 @@ public final class BodyProxy {
                hullBoilStep = look.outlineBoilRate > 0.0F ? (long)Math.floor(look.now / 1.0E9 * look.outlineBoilRate) : 0L;
                Vfx.flush();
                if (lightmap) {
-                  mc.entityRenderer.enableLightmap();
-                  OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, s.light & 65535, s.light >>> 16);
+                  mc.field_71460_t.func_180436_i();
+                  OpenGlHelper.func_77475_a(OpenGlHelper.field_77476_b, s.light & 65535, s.light >>> 16);
                }
 
-               GlStateManager.enableAlpha();
-               GlStateManager.alphaFunc(516, side != 0 ? 0.0F : 0.1F);
+               GlStateManager.func_179141_d();
+               GlStateManager.func_179092_a(516, side != 0 ? 0.0F : 0.1F);
                boolean shader = side != 0;
 
                try {
@@ -835,10 +835,10 @@ public final class BodyProxy {
 
                   if (fading) {
                      RenderState.translucent(true);
-                     GlStateManager.colorMask(false, false, false, false);
+                     GlStateManager.func_179135_a(false, false, false, false);
                      layersLook(s, parts, look, kind, 0, alpha, offX, offY, offZ);
                      Vfx.flush();
-                     GlStateManager.colorMask(true, true, true, true);
+                     GlStateManager.func_179135_a(true, true, true, true);
                      RenderState.translucent(false);
                   } else {
                      RenderState.translucent(true);
@@ -869,11 +869,11 @@ public final class BodyProxy {
                      BodyLookShader.end();
                   }
 
-                  GlStateManager.alphaFunc(516, 0.1F);
-                  GlStateManager.disableAlpha();
+                  GlStateManager.func_179092_a(516, 0.1F);
+                  GlStateManager.func_179118_c();
                   if (lightmap) {
                      Vfx.flush();
-                     mc.entityRenderer.disableLightmap();
+                     mc.field_71460_t.func_175072_h();
                   }
 
                   RenderState.translucent(false);
@@ -886,19 +886,19 @@ public final class BodyProxy {
    private static void dissolving(
       BodyProxy.Snapshot s, BodyProxy.Part[] parts, BodyProxy.Look look, BodyLook kind, float alpha, boolean lightmap, double offX, double offY, double offZ
    ) {
-      Minecraft mc = Minecraft.getMinecraft();
+      Minecraft mc = Minecraft.func_71410_x();
       Camera cam = Vfx.camera();
       double scaleY = cam.projectionScaleY > 0.1 ? cam.projectionScaleY : 1.428;
       hullPerDepth = look.outlineWidth / 1080.0 * 2.0 / scaleY;
       hullBoilStep = look.outlineBoilRate > 0.0F ? (long)Math.floor(look.now / 1.0E9 * look.outlineBoilRate) : 0L;
       Vfx.flush();
       if (lightmap) {
-         mc.entityRenderer.enableLightmap();
-         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, s.light & 65535, s.light >>> 16);
+         mc.field_71460_t.func_180436_i();
+         OpenGlHelper.func_77475_a(OpenGlHelper.field_77476_b, s.light & 65535, s.light >>> 16);
       }
 
-      GlStateManager.enableAlpha();
-      GlStateManager.alphaFunc(516, 0.0F);
+      GlStateManager.func_179141_d();
+      GlStateManager.func_179092_a(516, 0.0F);
       float before = look.alpha;
       look.alpha = alpha;
 
@@ -926,11 +926,11 @@ public final class BodyProxy {
          }
       } finally {
          look.alpha = before;
-         GlStateManager.alphaFunc(516, 0.1F);
-         GlStateManager.disableAlpha();
+         GlStateManager.func_179092_a(516, 0.1F);
+         GlStateManager.func_179118_c();
          if (lightmap) {
             Vfx.flush();
-            mc.entityRenderer.disableLightmap();
+            mc.field_71460_t.func_175072_h();
          }
 
          RenderState.translucent(false);
@@ -940,19 +940,19 @@ public final class BodyProxy {
    private static void erasing(
       BodyProxy.Snapshot s, BodyProxy.Part[] parts, BodyProxy.Look look, BodyLook kind, float alpha, boolean lightmap, double offX, double offY, double offZ
    ) {
-      Minecraft mc = Minecraft.getMinecraft();
+      Minecraft mc = Minecraft.func_71410_x();
       Camera cam = Vfx.camera();
       double scaleY = cam.projectionScaleY > 0.1 ? cam.projectionScaleY : 1.428;
       hullPerDepth = look.outlineWidth / 1080.0 * 2.0 / scaleY;
       hullBoilStep = look.outlineBoilRate > 0.0F ? (long)Math.floor(look.now / 1.0E9 * look.outlineBoilRate) : 0L;
       Vfx.flush();
       if (lightmap) {
-         mc.entityRenderer.enableLightmap();
-         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, s.light & 65535, s.light >>> 16);
+         mc.field_71460_t.func_180436_i();
+         OpenGlHelper.func_77475_a(OpenGlHelper.field_77476_b, s.light & 65535, s.light >>> 16);
       }
 
-      GlStateManager.enableAlpha();
-      GlStateManager.alphaFunc(516, 0.0F);
+      GlStateManager.func_179141_d();
+      GlStateManager.func_179092_a(516, 0.0F);
 
       try {
          RenderState.translucent(true);
@@ -988,11 +988,11 @@ public final class BodyProxy {
             EraseShader.end();
          }
       } finally {
-         GlStateManager.alphaFunc(516, 0.1F);
-         GlStateManager.disableAlpha();
+         GlStateManager.func_179092_a(516, 0.1F);
+         GlStateManager.func_179118_c();
          if (lightmap) {
             Vfx.flush();
-            mc.entityRenderer.disableLightmap();
+            mc.field_71460_t.func_175072_h();
          }
 
          RenderState.translucent(false);
@@ -1002,7 +1002,7 @@ public final class BodyProxy {
    private static void layersLook(
       BodyProxy.Snapshot s, BodyProxy.Part[] parts, BodyProxy.Look look, BodyLook kind, int mode, float alpha, double offX, double offY, double offZ
    ) {
-      ResourceLocation skinRl = s.skin != null ? s.skin : DefaultPlayerSkin.getDefaultSkin(s.id != null ? s.id : new UUID(0L, 0L));
+      ResourceLocation skinRl = s.skin != null ? s.skin : DefaultPlayerSkin.func_177334_a(s.id != null ? s.id : new UUID(0L, 0L));
       int skinTex = textureFor(skinRl, kind, mode, s.slim ? 1 : 0, look);
       int fallbackTint = mode == 1 && skinTex >= 0 && kind.derived() && !derivedReady ? standIn(kind) : -1;
 
@@ -1020,11 +1020,11 @@ public final class BodyProxy {
       if (look.armor && mode != 2) {
          for (int slot = 0; slot < 4; slot++) {
             ItemStack stack = s.armor[slot];
-            if (stack != null && stack.getItem() instanceof ItemArmor) {
-               ItemArmor item = (ItemArmor)stack.getItem();
+            if (stack != null && stack.func_77973_b() instanceof ItemArmor) {
+               ItemArmor item = (ItemArmor)stack.func_77973_b();
                boolean legs = slot == 1;
                int forgeSlot = legs ? 2 : 1;
-               int color = item.getColor(stack);
+               int color = item.func_82814_b(stack);
                int tint = color == -1 ? -1 : 0xFF000000 | color;
 
                for (int pass = 0; pass < (color == -1 ? 1 : 2); pass++) {
@@ -1431,7 +1431,7 @@ public final class BodyProxy {
                if (look.armor) {
                   for (int slot = 0; slot < 4; slot++) {
                      ItemStack stack = s.armor[slot];
-                     if (stack != null && stack.getItem() instanceof ItemArmor && PlayerModel.armorCovers(slot, i)) {
+                     if (stack != null && stack.func_77973_b() instanceof ItemArmor && PlayerModel.armorCovers(slot, i)) {
                         materialBox(
                            PlayerModel.armor(i, slot == 1),
                            p,
@@ -1726,12 +1726,12 @@ public final class BodyProxy {
    private static void heldItem(
       Minecraft mc, BodyProxy.Snapshot s, BodyProxy.Part arm, double offX, double offY, double offZ, BodyLook lookKind, BodyProxy.Look look
    ) {
-      EntityLivingBase holder = (EntityLivingBase)(s.entity != null ? s.entity : mc.thePlayer);
+      EntityLivingBase holder = (EntityLivingBase)(s.entity != null ? s.entity : mc.field_71439_g);
       if (holder != null) {
          Vfx.flush();
          RenderState.suspend();
-         RenderHelper.enableStandardItemLighting();
-         GlStateManager.pushMatrix();
+         RenderHelper.func_74519_b();
+         GlStateManager.func_179094_E();
 
          try {
             PlayerModel.Box b = PlayerModel.base(2, s.slim);
@@ -1742,41 +1742,41 @@ public final class BodyProxy {
             double px = arm.x + arm.r[0] * lx + arm.r[1] * ly + arm.r[2] * lz;
             double py = arm.y + arm.r[3] * lx + arm.r[4] * ly + arm.r[5] * lz;
             double pz = arm.z + arm.r[6] * lx + arm.r[7] * ly + arm.r[8] * lz;
-            GlStateManager.translate((float)(px - offX), (float)(py - offY), (float)(pz - offZ));
+            GlStateManager.func_179109_b((float)(px - offX), (float)(py - offY), (float)(pz - offZ));
             rotate(arm.r);
             float scale = 0.9375F * arm.scale;
-            GlStateManager.scale(scale, scale, scale);
+            GlStateManager.func_179152_a(scale, scale, scale);
             if (s.slim) {
-               GlStateManager.translate(0.0625F, 0.0F, 0.0F);
+               GlStateManager.func_179109_b(0.0625F, 0.0F, 0.0F);
             }
 
-            GlStateManager.translate(-0.0625F, 0.4375F, 0.0625F);
+            GlStateManager.func_179109_b(-0.0625F, 0.4375F, 0.0625F);
             if (s.pose.sneaking) {
-               GlStateManager.translate(0.0F, 0.203125F, 0.0F);
+               GlStateManager.func_179109_b(0.0F, 0.203125F, 0.0F);
             }
 
-            GlStateManager.enableRescaleNormal();
-            mc.entityRenderer.enableLightmap();
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, s.light & 65535, s.light >>> 16);
-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            GlStateManager.func_179091_B();
+            mc.field_71460_t.func_180436_i();
+            OpenGlHelper.func_77475_a(OpenGlHelper.field_77476_b, s.light & 65535, s.light >>> 16);
+            GlStateManager.func_179131_c(1.0F, 1.0F, 1.0F, 1.0F);
             if (lookKind != null) {
                int tint = look.material == Material.CUSTOM ? look.materialTint : look.material.swatch();
                ItemLookShader.begin(lookKind, tint, look.params[1]);
             }
 
             try {
-               mc.getItemRenderer().renderItem(holder, s.held, TransformType.THIRD_PERSON);
+               mc.func_175597_ag().func_178099_a(holder, s.held, TransformType.THIRD_PERSON);
             } finally {
                if (lookKind != null) {
                   ItemLookShader.end();
                }
             }
-         } catch (RuntimeException var39) {
+         } catch (RuntimeException var38) {
          } finally {
-            GlStateManager.popMatrix();
-            RenderHelper.disableStandardItemLighting();
-            mc.entityRenderer.disableLightmap();
-            GlStateManager.disableRescaleNormal();
+            GlStateManager.func_179121_F();
+            RenderHelper.func_74518_a();
+            mc.field_71460_t.func_175072_h();
+            GlStateManager.func_179101_C();
             RenderState.resume();
          }
       }
@@ -1797,7 +1797,7 @@ public final class BodyProxy {
             len = Math.sqrt(ax * ax + ay * ay + az * az);
          }
 
-         GlStateManager.rotate((float)Math.toDegrees(angle), (float)(ax / len), (float)(ay / len), (float)(az / len));
+         GlStateManager.func_179114_b((float)Math.toDegrees(angle), (float)(ax / len), (float)(ay / len), (float)(az / len));
       }
    }
 
@@ -2031,16 +2031,16 @@ public final class BodyProxy {
       public BodyProxy.Snapshot capture(EntityPlayer p, float pt) {
          this.pose.capture(p, pt);
          this.entity = p;
-         this.name = p.getName();
-         this.id = p.getUniqueID();
-         this.entityId = p.getEntityId();
+         this.name = p.func_70005_c_();
+         this.id = p.func_110124_au();
+         this.entityId = p.func_145782_y();
          if (p instanceof AbstractClientPlayer) {
             AbstractClientPlayer a = (AbstractClientPlayer)p;
-            this.skin = a.getLocationSkin();
-            this.cape = a.getLocationCape();
-            this.slim = "slim".equals(a.getSkinType());
+            this.skin = a.func_110306_p();
+            this.cape = a.func_110303_q();
+            this.slim = "slim".equals(a.func_175154_l());
          } else {
-            this.skin = DefaultPlayerSkin.getDefaultSkin(p.getUniqueID());
+            this.skin = DefaultPlayerSkin.func_177334_a(p.func_110124_au());
             this.cape = null;
             this.slim = false;
          }
@@ -2048,16 +2048,16 @@ public final class BodyProxy {
          this.pose.slim = this.slim;
 
          for (int i = 0; i < 4; i++) {
-            ItemStack s = p.getCurrentArmor(i);
-            this.armor[i] = s != null ? s.copy() : null;
+            ItemStack s = p.func_82169_q(i);
+            this.armor[i] = s != null ? s.func_77946_l() : null;
          }
 
-         ItemStack h = p.getHeldItem();
-         this.held = h == null ? null : h.copy();
-         this.vx = (p.posX - p.prevPosX) * 20.0;
-         this.vy = (p.posY - p.prevPosY) * 20.0;
-         this.vz = (p.posZ - p.prevPosZ) * 20.0;
-         this.light = p.getBrightnessForRender(pt);
+         ItemStack h = p.func_70694_bm();
+         this.held = h == null ? null : h.func_77946_l();
+         this.vx = (p.field_70165_t - p.field_70169_q) * 20.0;
+         this.vy = (p.field_70163_u - p.field_70167_r) * 20.0;
+         this.vz = (p.field_70161_v - p.field_70166_s) * 20.0;
+         this.light = p.func_70070_b(pt);
          this.valid = true;
          return this;
       }

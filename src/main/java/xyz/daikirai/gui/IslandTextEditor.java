@@ -14,113 +14,115 @@ import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.ClickGuiModule;
 import xyz.daikirai.module.render.WatermarkModule;
 
-/** Shared single-line editor presented as an input field on the island. */
 public final class IslandTextEditor extends GuiScreen {
-    private final GuiScreen parent;
-    private final WatermarkModule module;
-    private final Island island;
-    private final String initialText;
-    private final Consumer<String> save;
-    private final UI ui = new UI();
-    private final boolean previousRepeat = Keyboard.areRepeatEventsEnabled();
-    private GuiTextField field;
-    private float[] bounds;
+   private final GuiScreen parent;
+   private final WatermarkModule module;
+   private final Island island;
+   private final String initialText;
+   private final Consumer<String> save;
+   private final UI ui = new UI();
+   private final boolean previousRepeat = Keyboard.areRepeatEventsEnabled();
+   private GuiTextField field;
+   private float[] bounds;
 
-    public IslandTextEditor(GuiScreen parent, WatermarkModule module) {
-        this(parent, module.islandText(), value -> {
-            String old = module.islandText();
-            module.setIslandText(value);
-            if (!old.equals(module.islandText())) {
-                WatermarkModule.island().refreshIdleLabel();
-                // The label belongs to the active config now, so it saves with the profile; a fresh
-                // install without a config keeps it in the single-file fallback.
-                Profiles.markModified();
-                if (Profiles.current != null) {
-                    Profiles.current.save();
-                } else {
-                    ClientConfig.save();
-                }
+   public IslandTextEditor(GuiScreen parent, WatermarkModule module) {
+      this(parent, module.islandText(), value -> {
+         String old = module.islandText();
+         module.setIslandText(value);
+         if (!old.equals(module.islandText())) {
+            WatermarkModule.island().refreshIdleLabel();
+            Profiles.markModified();
+            if (Profiles.current != null) {
+               Profiles.current.save();
+            } else {
+               ClientConfig.save();
             }
-        });
-    }
+         }
+      });
+   }
 
-    public IslandTextEditor(GuiScreen parent, String initialText, Consumer<String> save) {
-        this.parent = parent;
-        this.module = WatermarkModule.instance;
-        this.island = WatermarkModule.island();
-        this.initialText = initialText;
-        this.save = save;
-    }
+   public IslandTextEditor(GuiScreen parent, String initialText, Consumer<String> save) {
+      this.parent = parent;
+      this.module = WatermarkModule.instance;
+      this.island = WatermarkModule.island();
+      this.initialText = initialText;
+      this.save = save;
+   }
 
-    @Override
-    public void initGui() {
-        Keyboard.enableRepeatEvents(true);
-        String value = field == null ? initialText : field.getText();
-        bounds = island.textEditorBounds();
-        float inset = island.textEditorInset(bounds[3], module.logo());
-        int fieldX = Math.round(bounds[0] + inset);
-        int fieldY = Math.round(bounds[1] + (bounds[3] - fontRendererObj.FONT_HEIGHT) / 2.0F);
-        field = new GuiTextField(0, fontRendererObj, fieldX, fieldY,
-                Math.max(1, Math.round(bounds[2] - inset - 8)), fontRendererObj.FONT_HEIGHT);
-        field.setMaxStringLength(WatermarkModule.MAX_ISLAND_TEXT);
-        field.setEnableBackgroundDrawing(false);
-        field.setCanLoseFocus(false);
-        field.setText(value);
-        field.setFocused(true);
-    }
+   public void func_73866_w_() {
+      Keyboard.enableRepeatEvents(true);
+      String value = this.field == null ? this.initialText : this.field.func_146179_b();
+      this.bounds = this.island.textEditorBounds();
+      float inset = this.island.textEditorInset(this.bounds[3], this.module.logo());
+      int fieldX = Math.round(this.bounds[0] + inset);
+      int fieldY = Math.round(this.bounds[1] + (this.bounds[3] - this.field_146289_q.field_78288_b) / 2.0F);
+      this.field = new GuiTextField(
+         0, this.field_146289_q, fieldX, fieldY, Math.max(1, Math.round(this.bounds[2] - inset - 8.0F)), this.field_146289_q.field_78288_b
+      );
+      this.field.func_146203_f(64);
+      this.field.func_146185_a(false);
+      this.field.func_146205_d(false);
+      this.field.func_146180_a(value);
+      this.field.func_146195_b(true);
+   }
 
-    @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        ClickGuiModule.sync();
-        if (Theme.frost() && module.frosted()) Blur.prepare();
-        if (mc.theWorld == null) drawBackground(0);
-        Scheme scheme = Theme.scheme();
-        ui.begin();
-        try {
-            island.drawTextEditor(ui, scheme, module, bounds);
-        } finally {
-            ui.end();
-        }
-        field.setTextColor(scheme.onSurface);
-        field.drawTextBox();
-    }
+   public void func_73863_a(int mouseX, int mouseY, float partialTicks) {
+      ClickGuiModule.sync();
+      if (Theme.frost() && this.module.frosted()) {
+         Blur.prepare();
+      }
 
-    @Override
-    public void updateScreen() {
-        field.updateCursorCounter();
-    }
+      if (this.field_146297_k.field_71441_e == null) {
+         this.func_146278_c(0);
+      }
 
-    @Override
-    protected void keyTyped(char typed, int key) {
-        if (key == Keyboard.KEY_RETURN || key == Keyboard.KEY_NUMPADENTER || key == Keyboard.KEY_ESCAPE) {
-            confirm();
-        } else {
-            field.textboxKeyTyped(typed, key);
-        }
-    }
+      Scheme scheme = Theme.scheme();
+      this.ui.begin();
 
-    @Override
-    protected void mouseClicked(int x, int y, int button) {
-        if (x < bounds[0] || x >= bounds[0] + bounds[2] || y < bounds[1] || y >= bounds[1] + bounds[3]) {
-            confirm();
-        } else {
-            field.mouseClicked(x, y, button);
-        }
-    }
+      try {
+         this.island.drawTextEditor(this.ui, scheme, this.module, this.bounds);
+      } finally {
+         this.ui.end();
+      }
 
-    private void confirm() {
-        save.accept(field.getText());
-        if (parent == ClickGui.instance) ClickGuiModule.applyScale();
-        mc.displayGuiScreen(parent);
-    }
+      this.field.func_146193_g(scheme.onSurface);
+      this.field.func_146194_f();
+   }
 
-    @Override
-    public void onGuiClosed() {
-        Keyboard.enableRepeatEvents(previousRepeat);
-    }
+   public void func_73876_c() {
+      this.field.func_146178_a();
+   }
 
-    @Override
-    public boolean doesGuiPauseGame() {
-        return false;
-    }
+   protected void func_73869_a(char typed, int key) {
+      if (key != 28 && key != 156 && key != 1) {
+         this.field.func_146201_a(typed, key);
+      } else {
+         this.confirm();
+      }
+   }
+
+   protected void func_73864_a(int x, int y, int button) {
+      if (!(x < this.bounds[0]) && !(x >= this.bounds[0] + this.bounds[2]) && !(y < this.bounds[1]) && !(y >= this.bounds[1] + this.bounds[3])) {
+         this.field.func_146192_a(x, y, button);
+      } else {
+         this.confirm();
+      }
+   }
+
+   private void confirm() {
+      this.save.accept(this.field.func_146179_b());
+      if (this.parent == ClickGui.instance) {
+         ClickGuiModule.applyScale();
+      }
+
+      this.field_146297_k.func_147108_a(this.parent);
+   }
+
+   public void func_146281_b() {
+      Keyboard.enableRepeatEvents(this.previousRepeat);
+   }
+
+   public boolean func_73868_f() {
+      return false;
+   }
 }

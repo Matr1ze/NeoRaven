@@ -1,5 +1,7 @@
 package xyz.daikirai.gui.onyx.hud;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.ScaledResolution;
@@ -13,343 +15,297 @@ import xyz.daikirai.gui.onyx.render.HudTransition;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.module.render.HealthHeartsModule;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * The second health row.
- *
- * <p>Two styles draw the same data:</p>
- * <ul>
- *   <li><b>Material</b>: every heart is one silhouette — a 64x64 white-alpha mask generated from a
- *       heart signed-distance field ({@code assets/onyx/textures/hud/heart_solid.png}) — filled with
- *       a single Material colour role. The empty hearts use the muted container role, the filled
- *       ones the accent ({@code Heart color}, theme primary by default) and the absorption row the
- *       tertiary role, so the row picks up the theme instead of keeping vanilla red. Because the
- *       colour is a tint on the mask, a half heart is simply the left half of the same quad.</li>
- *   <li><b>Vanilla</b>: the original {@code textures/gui/icons.png} sprites, drawn with nearest
- *       sampling on vanilla's 8px stride so it reads exactly like the built-in row.</li>
- * </ul>
- *
- * <p>The row is placed by percentage across the usable screen area and scaled by {@code Scale}; the
- * defaults put it dead centre. An optional frosted pill sits behind it, and below four hearts the
- * filled part pulses instead of blinking like vanilla.</p>
- */
 public final class HealthHearts {
+   private static final ResourceLocation HEART = new ResourceLocation("onyx", "textures/hud/heart_solid.png");
+   private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/icons.png");
+   private static final float SPRITE = 9.0F;
+   private static final float ICONS_SIZE = 256.0F;
+   private static final int UV_EMPTY = 16;
+   private static final int UV_FULL = 52;
+   private static final int UV_HALF = 61;
+   private static final int UV_ABSORB_FULL = 88;
+   private static final int UV_ABSORB_HALF = 97;
+   private static final float HEART_UNITS = 9.0F;
+   private static final float GAP_MATERIAL = 1.4F;
+   private static final float GAP_VANILLA = -1.0F;
+   private static final float ROW_GAP_MATERIAL = 1.6F;
+   private static final float ROW_GAP_VANILLA = 1.0F;
+   private static final float BACKDROP_PAD = 5.0F;
+   private static final float EDGE = 8.0F;
+   private static final float BLUR_COVERAGE = 0.55F;
+   private static final int PER_ROW = 10;
+   private static final float LOW_HEALTH = 8.0F;
+   private static final long PULSE_MS = 850L;
+   private final UI ui = new UI();
+   private final HudTransition transition = new HudTransition();
+   private float x;
+   private float y;
+   private float w;
+   private float h;
 
-    /** Material heart mask: white RGB, anti-aliased alpha. */
-    private static final ResourceLocation HEART =
-            new ResourceLocation("onyx", "textures/hud/heart_solid.png");
-    /** Vanilla status icons; the heart sprites live in the first row. */
-    private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/icons.png");
+   public void render(HealthHeartsModule module, boolean preview) {
+      if (module != null) {
+         if (preview) {
+            this.drawHud(module, true);
+         } else {
+            this.transition.render(module.isEnabled(), () -> this.drawHud(module, false));
+         }
+      }
+   }
 
-    /** Sprite size inside {@code icons.png}. */
-    private static final float SPRITE = 9.0F;
-    private static final float ICONS_SIZE = 256.0F;
-    private static final int UV_EMPTY = 16;
-    private static final int UV_FULL = 52;
-    private static final int UV_HALF = 61;
-    private static final int UV_ABSORB_FULL = 88;
-    private static final int UV_ABSORB_HALF = 97;
+   private void drawHud(HealthHeartsModule module, boolean preview) {
+      Minecraft mc = Minecraft.func_71410_x();
+      if (preview || mc.field_71439_g != null && mc.field_71441_e != null) {
+         List<HealthHearts.Row> rows = this.collect(module, preview);
+         if (!rows.isEmpty()) {
+            Scheme scheme = Theme.scheme();
+            ScaledResolution resolution = new ScaledResolution(mc);
+            boolean vanilla = module.vanillaHearts();
+            float scale = Math.max(0.1F, module.scale());
+            float reveal = preview ? 1.0F : Math.max(0.0F, Math.min(1.0F, this.transition.reveal()));
+            if (!(reveal <= 0.001F)) {
+               scale *= 0.94F + 0.06F * reveal;
+               float heart = 9.0F * scale;
+               float gap = (vanilla ? -1.0F : 1.4F) * scale;
+               float rowGap = (vanilla ? 1.0F : 1.6F) * scale;
+               int widest = 1;
 
-    /** Design units: one vanilla heart is 9 GUI units. */
-    private static final float HEART_UNITS = 9.0F;
-    private static final float GAP_MATERIAL = 1.4F;
-    private static final float GAP_VANILLA = -1.0F;
-    private static final float ROW_GAP_MATERIAL = 1.6F;
-    private static final float ROW_GAP_VANILLA = 1.0F;
-    private static final float BACKDROP_PAD = 5.0F;
-    private static final float EDGE = 8.0F;
-    private static final float BLUR_COVERAGE = 0.55F;
-    private static final int PER_ROW = 10;
-    private static final float LOW_HEALTH = 8.0F;
-    private static final long PULSE_MS = 850L;
+               for (HealthHearts.Row row : rows) {
+                  widest = Math.max(widest, row.fractions.length);
+               }
 
-    private final UI ui = new UI();
-    private final HudTransition transition = new HudTransition();
+               float contentWidth = heart * widest + gap * (widest - 1);
+               float contentHeight = heart * rows.size() + rowGap * (rows.size() - 1);
+               boolean backdrop = module.backdrop();
+               float pad = backdrop ? 5.0F * scale : 0.0F;
+               float elementWidth = contentWidth + pad * 2.0F;
+               float elementHeight = contentHeight + pad * 2.0F;
+               float availableX = Math.max(0.0F, resolution.func_78326_a() - elementWidth - 16.0F);
+               float availableY = Math.max(0.0F, resolution.func_78328_b() - elementHeight - 16.0F);
+               this.w = elementWidth;
+               this.h = elementHeight;
+               this.x = 8.0F + availableX * (Material.clamp(module.positionX(), 0.0F, 100.0F) / 100.0F);
+               this.y = 8.0F + availableY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
+               if (!preview) {
+                  ChatHudDrag.update(this, resolution, this.x, this.y, this.w, this.h, (leftx, topx) -> this.dragTo(module, leftx, topx));
+               }
 
-    private float x;
-    private float y;
-    private float w;
-    private float h;
+               int accent = module.heartColor() == null ? scheme.primary : module.heartColor().color();
+               int container = Material.withAlpha(Material.mix(scheme.surfaceContainerHighest, scheme.onSurfaceVariant, 0.55F), 0.9F);
+               int absorption = scheme.tertiary;
+               float pulse = module.lowHealthPulse() ? pulse(mc, preview) : 1.0F;
 
+               try {
+                  if (!preview) {
+                     GlStateManager.func_179094_E();
+                     mc.field_71460_t.func_78478_c();
+                  }
 
-    /** Draws (and updates) the row; {@code preview} keeps the sample data for the position editor. */
-    public void render(HealthHeartsModule module, boolean preview) {
-        if (module == null) {
-            return;
-        }
-        if (preview) {
-            drawHud(module, true);
-        } else {
-            transition.render(module.isEnabled(), () -> drawHud(module, false));
-        }
-    }
+                  if (Theme.frost() && backdrop && module.frosted() && reveal > 0.01F) {
+                     Blur.prepare();
+                  }
 
-    private void drawHud(HealthHeartsModule module, boolean preview) {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (!preview && (mc.thePlayer == null || mc.theWorld == null)) {
-            return;
-        }
-        List<Row> rows = collect(module, preview);
-        if (rows.isEmpty()) {
-            return;
-        }
+                  this.ui.begin();
+                  this.ui.alphaPush(reveal);
+                  this.ui.push();
+                  this.ui.translate(this.x, this.y);
+                  if (backdrop) {
+                     this.ui
+                        .hudBackground(
+                           0.0F,
+                           0.0F,
+                           elementWidth,
+                           elementHeight,
+                           elementHeight / 2.0F,
+                           Material.withAlpha(scheme.surfaceContainerHigh, 1.0F),
+                           module.frosted(),
+                           0.55F
+                        );
+                  } else {
+                     this.ui.softHudBackdrop(-3.0F, -2.0F, elementWidth + 6.0F, elementHeight + 4.0F, 5.0F, scheme.surfaceContainerHigh);
+                  }
 
-        Scheme scheme = Theme.scheme();
-        ScaledResolution resolution = new ScaledResolution(mc);
-        boolean vanilla = module.vanillaHearts();
-        float scale = Math.max(0.1F, module.scale());
-        float reveal = preview ? 1.0F : Math.max(0.0F, Math.min(1.0F, transition.reveal()));
-        if (reveal <= 0.001F) {
-            return;
-        }
-        scale *= 0.94F + 0.06F * reveal;
+                  float top = pad;
 
-        float heart = HEART_UNITS * scale;
-        float gap = (vanilla ? GAP_VANILLA : GAP_MATERIAL) * scale;
-        float rowGap = (vanilla ? ROW_GAP_VANILLA : ROW_GAP_MATERIAL) * scale;
-        int widest = 1;
-        for (Row row : rows) {
-            widest = Math.max(widest, row.fractions.length);
-        }
-        float contentWidth = heart * widest + gap * (widest - 1);
-        float contentHeight = heart * rows.size() + rowGap * (rows.size() - 1);
+                  for (int index = 0; index < rows.size(); index++) {
+                     HealthHearts.Row row = rows.get(index);
+                     int rowWidth = row.fractions.length;
+                     float left = pad + (contentWidth - (heart * rowWidth + gap * (rowWidth - 1))) / 2.0F;
+                     float rowTop = top + index * (heart + rowGap);
+                     int fill = row.absorption ? absorption : accent;
+                     float fillAlpha = row.absorption ? 1.0F : pulse;
 
-        boolean backdrop = module.backdrop();
-        float pad = backdrop ? BACKDROP_PAD * scale : 0.0F;
-        float elementWidth = contentWidth + pad * 2.0F;
-        float elementHeight = contentHeight + pad * 2.0F;
+                     for (int i = 0; i < rowWidth; i++) {
+                        float heartX = left + i * (heart + gap);
+                        float fraction = row.fractions[i];
+                        if (vanilla) {
+                           this.vanillaHeart(heartX, rowTop, heart, fraction, row.absorption);
+                        } else {
+                           this.materialHeart(heartX, rowTop, heart, fraction, container, fill, fillAlpha);
+                        }
+                     }
+                  }
 
-        float availableX = Math.max(0.0F, resolution.getScaledWidth() - elementWidth - EDGE * 2.0F);
-        float availableY = Math.max(0.0F, resolution.getScaledHeight() - elementHeight - EDGE * 2.0F);
-        this.w = elementWidth;
-        this.h = elementHeight;
-        this.x = EDGE + availableX * (Material.clamp(module.positionX(), 0.0F, 100.0F) / 100.0F);
-        this.y = EDGE + availableY * (Material.clamp(module.positionY(), 0.0F, 100.0F) / 100.0F);
+                  this.ui.pop();
+                  this.ui.alphaPop();
+               } finally {
+                  this.ui.end();
+                  if (!preview) {
+                     GlStateManager.func_179121_F();
+                  }
 
-        if (!preview) {
-            ChatHudDrag.update(this, resolution, x, y, w, h, (left, top) -> dragTo(module, left, top));
-        }
-
-        int accent = module.heartColor() == null ? scheme.primary : module.heartColor().color();
-        // Empty hearts are a solid muted copy of the silhouette: a translucent one disappears into
-        // bright skies, and the HUD has no card to fall back on.
-        int container = Material.withAlpha(
-                Material.mix(scheme.surfaceContainerHighest, scheme.onSurfaceVariant, 0.55F), 0.90F);
-        // Absorption takes the theme's tertiary role: still the same palette, one step to the side
-        // from the accent, instead of vanilla's unrelated gold.
-        int absorption = scheme.tertiary;
-        float pulse = module.lowHealthPulse() ? pulse(mc, preview) : 1.0F;
-
-        try {
-            if (!preview) {
-                GlStateManager.pushMatrix();
-                mc.entityRenderer.setupOverlayRendering();
+                  restoreHudState();
+               }
             }
-            if (Theme.frost() && backdrop && module.frosted() && reveal > 0.01F) {
-                Blur.prepare();
-            }
-            ui.begin();
-            ui.alphaPush(reveal);
-            ui.push();
-            ui.translate(x, y);
+         }
+      }
+   }
 
-            if (backdrop) {
-                ui.hudBackground(0.0F, 0.0F, elementWidth, elementHeight, elementHeight / 2.0F,
-                        Material.withAlpha(scheme.surfaceContainerHigh, 1.0F), module.frosted(), BLUR_COVERAGE);
-            } else {
-                ui.softHudBackdrop(-3.0F, -2.0F, elementWidth + 6.0F, elementHeight + 4.0F, 5.0F,
-                        scheme.surfaceContainerHigh);
-            }
+   private void materialHeart(float x, float y, float size, float fraction, int container, int fill, float fillAlpha) {
+      this.ui.image(HEART, x, y, size, size, 0.0F, 0.0F, 1.0F, 1.0F, container);
+      if (!(fraction <= 0.0F)) {
+         int colour = Material.scaleAlpha(fill, fillAlpha);
+         if (fraction >= 1.0F) {
+            this.ui.image(HEART, x, y, size, size, 0.0F, 0.0F, 1.0F, 1.0F, colour);
+         } else {
+            this.ui.image(HEART, x, y, size / 2.0F, size, 0.0F, 0.0F, 0.5F, 1.0F, colour);
+         }
+      }
+   }
 
-            float top = pad;
-            for (int index = 0; index < rows.size(); index++) {
-                Row row = rows.get(index);
-                int rowWidth = row.fractions.length;
-                float left = pad + (contentWidth - (heart * rowWidth + gap * (rowWidth - 1))) / 2.0F;
-                float rowTop = top + index * (heart + rowGap);
-                int fill = row.absorption ? absorption : accent;
-                float fillAlpha = row.absorption ? 1.0F : pulse;
-                for (int i = 0; i < rowWidth; i++) {
-                    float heartX = left + i * (heart + gap);
-                    float fraction = row.fractions[i];
-                    if (vanilla) {
-                        vanillaHeart(heartX, rowTop, heart, fraction, row.absorption);
-                    } else {
-                        materialHeart(heartX, rowTop, heart, fraction, container, fill, fillAlpha);
-                    }
-                }
-            }
+   private void vanillaHeart(float x, float y, float size, float fraction, boolean absorption) {
+      this.sprite(x, y, size, 16);
+      if (fraction >= 1.0F) {
+         this.sprite(x, y, size, absorption ? 88 : 52);
+      } else if (fraction >= 0.5F) {
+         this.sprite(x, y, size, absorption ? 97 : 61);
+      }
+   }
 
-            ui.pop();
-            ui.alphaPop();
-        } finally {
-            ui.end();
-            if (!preview) {
-                GlStateManager.popMatrix();
-            }
-            restoreHudState();
-        }
-    }
+   private void sprite(float x, float y, float size, int u) {
+      float u0 = u / 256.0F;
+      float v0 = 0.0F;
+      float step = 0.03515625F;
+      this.ui.imageNearest(ICONS, x, y, size, size, u0, v0, u0 + step, v0 + step, -1);
+   }
 
-    // ------------------------------------------------------------------ //
-    // Hearts
-    // ------------------------------------------------------------------ //
+   private List<HealthHearts.Row> collect(HealthHeartsModule module, boolean preview) {
+      List<HealthHearts.Row> rows = new ArrayList<>();
+      if (preview) {
+         rows.add(row(14.5F, 10, 0));
+         if (module.showAbsorption()) {
+            rows.add(0, absorptionRow(3.0F, 2));
+         }
 
-    /** Container silhouette plus the filled part, both tinted from the same mask. */
-    private void materialHeart(float x, float y, float size, float fraction, int container, int fill,
-                               float fillAlpha) {
-        ui.image(HEART, x, y, size, size, 0.0F, 0.0F, 1.0F, 1.0F, container);
-        if (fraction <= 0.0F) {
-            return;
-        }
-        int colour = Material.scaleAlpha(fill, fillAlpha);
-        if (fraction >= 1.0F) {
-            ui.image(HEART, x, y, size, size, 0.0F, 0.0F, 1.0F, 1.0F, colour);
-        } else {
-            // The mask is symmetric around u = 0.5, so half a heart is half the quad.
-            ui.image(HEART, x, y, size / 2.0F, size, 0.0F, 0.0F, 0.5F, 1.0F, colour);
-        }
-    }
-
-    private void vanillaHeart(float x, float y, float size, float fraction, boolean absorption) {
-        sprite(x, y, size, UV_EMPTY);
-        if (fraction >= 1.0F) {
-            sprite(x, y, size, absorption ? UV_ABSORB_FULL : UV_FULL);
-        } else if (fraction >= 0.5F) {
-            sprite(x, y, size, absorption ? UV_ABSORB_HALF : UV_HALF);
-        }
-    }
-
-    /** Blits one 9x9 sprite out of the vanilla icon sheet, nearest-sampled like the game does. */
-    private void sprite(float x, float y, float size, int u) {
-        float u0 = u / ICONS_SIZE;
-        float v0 = 0.0F;
-        float step = SPRITE / ICONS_SIZE;
-        ui.imageNearest(ICONS, x, y, size, size, u0, v0, u0 + step, v0 + step, 0xFFFFFFFF);
-    }
-
-    // ------------------------------------------------------------------ //
-    // Data
-    // ------------------------------------------------------------------ //
-
-    private List<Row> collect(HealthHeartsModule module, boolean preview) {
-        List<Row> rows = new ArrayList<Row>();
-        if (preview) {
-            rows.add(row(14.5F, 10, 0));
-            if (module.showAbsorption()) {
-                // One full and one half, so the editor shows every absorption state at once.
-                rows.add(0, absorptionRow(3.0F, 2));
-            }
+         return rows;
+      } else {
+         Minecraft mc = Minecraft.func_71410_x();
+         EntityPlayerSP player = mc.field_71439_g;
+         if (player == null) {
             return rows;
-        }
-        Minecraft mc = Minecraft.getMinecraft();
-        EntityPlayerSP player = mc.thePlayer;
-        if (player == null) {
-            return rows;
-        }
-        float maxHealth = Math.max(1.0F, player.getMaxHealth());
-        float health = Math.max(0.0F, player.getHealth());
-        int hearts = (int) Math.ceil(maxHealth / 2.0D);
-        for (int start = 0; start < hearts; start += PER_ROW) {
-            rows.add(row(health, Math.min(PER_ROW, hearts - start), start));
-        }
-        float absorption = player.getAbsorptionAmount();
-        if (module.showAbsorption() && absorption > 0.0F) {
-            int count = Math.min(PER_ROW, (int) Math.ceil(absorption / 2.0F));
-            // Vanilla stacks absorption above the health row.
+         }
+
+         float maxHealth = Math.max(1.0F, player.func_110138_aP());
+         float health = Math.max(0.0F, player.func_110143_aJ());
+         int hearts = (int)Math.ceil(maxHealth / 2.0);
+
+         for (int start = 0; start < hearts; start += 10) {
+            rows.add(row(health, Math.min(10, hearts - start), start));
+         }
+
+         float absorption = player.func_110139_bj();
+         if (module.showAbsorption() && absorption > 0.0F) {
+            int count = Math.min(10, (int)Math.ceil(absorption / 2.0F));
             rows.add(0, absorptionRow(absorption, count));
-        }
-        return rows;
-    }
+         }
 
-    /** One heart row; {@code start} is the first heart's index in health points (2 HP each). */
-    private static Row row(float health, int count, int start) {
-        float[] fractions = new float[count];
-        for (int i = 0; i < count; i++) {
-            float points = health - (start + i) * 2.0F;
-            fractions[i] = points >= 2.0F ? 1.0F : (points >= 1.0F ? 0.5F : 0.0F);
-        }
-        return new Row(fractions, false);
-    }
+         return rows;
+      }
+   }
 
-    private static Row absorptionRow(float absorption, int count) {
-        float[] fractions = new float[count];
-        for (int i = 0; i < count; i++) {
-            float points = absorption - i * 2.0F;
-            fractions[i] = points >= 2.0F ? 1.0F : (points >= 1.0F ? 0.5F : 0.0F);
-        }
-        return new Row(fractions, true);
-    }
+   private static HealthHearts.Row row(float health, int count, int start) {
+      float[] fractions = new float[count];
 
-    /** Vanilla's low-health reminder, re-expressed as a Material pulse instead of a blink. */
-    private static float pulse(Minecraft mc, boolean preview) {
-        float health = preview ? 6.0F : (mc.thePlayer == null ? 20.0F : mc.thePlayer.getHealth());
-        if (health <= 0.0F || health > LOW_HEALTH) {
-            return 1.0F;
-        }
-        float phase = (System.currentTimeMillis() % PULSE_MS) / (float) PULSE_MS;
-        return 0.65F + 0.35F * (float) Math.sin(phase * Math.PI * 2.0);
-    }
+      for (int i = 0; i < count; i++) {
+         float points = health - (start + i) * 2.0F;
+         fractions[i] = points >= 2.0F ? 1.0F : (points >= 1.0F ? 0.5F : 0.0F);
+      }
 
-    // ------------------------------------------------------------------ //
-    // Position and dragging
-    // ------------------------------------------------------------------ //
+      return new HealthHearts.Row(fractions, false);
+   }
 
+   private static HealthHearts.Row absorptionRow(float absorption, int count) {
+      float[] fractions = new float[count];
 
-    public void dragTo(HealthHeartsModule module, float desiredX, float desiredY) {
-        Minecraft mc = Minecraft.getMinecraft();
-        ScaledResolution resolution = new ScaledResolution(mc);
-        float availableX = Math.max(1.0F, resolution.getScaledWidth() - w - EDGE * 2.0F);
-        float availableY = Math.max(1.0F, resolution.getScaledHeight() - h - EDGE * 2.0F);
-        float percentX = Material.clamp((desiredX - EDGE) / availableX * 100.0F, 0.0F, 100.0F);
-        float percentY = Material.clamp((desiredY - EDGE) / availableY * 100.0F, 0.0F, 100.0F);
-        module.setPosition(percentX, percentY);
-        this.x = desiredX;
-        this.y = desiredY;
-    }
+      for (int i = 0; i < count; i++) {
+         float points = absorption - i * 2.0F;
+         fractions[i] = points >= 2.0F ? 1.0F : (points >= 1.0F ? 0.5F : 0.0F);
+      }
 
-    public boolean inside(float mouseX, float mouseY) {
-        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-    }
+      return new HealthHearts.Row(fractions, true);
+   }
 
-    public float left() {
-        return x;
-    }
+   private static float pulse(Minecraft mc, boolean preview) {
+      float health = preview ? 6.0F : (mc.field_71439_g == null ? 20.0F : mc.field_71439_g.func_110143_aJ());
+      if (!(health <= 0.0F) && !(health > 8.0F)) {
+         float phase = (float)(System.currentTimeMillis() % 850L) / 850.0F;
+         return 0.65F + 0.35F * (float)Math.sin(phase * Math.PI * 2.0);
+      } else {
+         return 1.0F;
+      }
+   }
 
-    public float top() {
-        return y;
-    }
+   public void dragTo(HealthHeartsModule module, float desiredX, float desiredY) {
+      Minecraft mc = Minecraft.func_71410_x();
+      ScaledResolution resolution = new ScaledResolution(mc);
+      float availableX = Math.max(1.0F, resolution.func_78326_a() - this.w - 16.0F);
+      float availableY = Math.max(1.0F, resolution.func_78328_b() - this.h - 16.0F);
+      float percentX = Material.clamp((desiredX - 8.0F) / availableX * 100.0F, 0.0F, 100.0F);
+      float percentY = Material.clamp((desiredY - 8.0F) / availableY * 100.0F, 0.0F, 100.0F);
+      module.setPosition(percentX, percentY);
+      this.x = desiredX;
+      this.y = desiredY;
+   }
 
-    public float width() {
-        return w;
-    }
+   public boolean inside(float mouseX, float mouseY) {
+      return mouseX >= this.x && mouseX < this.x + this.w && mouseY >= this.y && mouseY < this.y + this.h;
+   }
 
-    public float height() {
-        return h;
-    }
+   public float left() {
+      return this.x;
+   }
 
-    public void reset() {
-        ChatHudDrag.release(this);
-    }
+   public float top() {
+      return this.y;
+   }
 
-    private static void restoreHudState() {
-        GlStateManager.enableTexture2D();
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.disableDepth();
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-    }
+   public float width() {
+      return this.w;
+   }
 
-    /** One drawn row: the fill fraction per heart plus whether it is the absorption row. */
-    private static final class Row {
-        private final float[] fractions;
-        private final boolean absorption;
+   public float height() {
+      return this.h;
+   }
 
-        private Row(float[] fractions, boolean absorption) {
-            this.fractions = fractions;
-            this.absorption = absorption;
-        }
-    }
+   public void reset() {
+      ChatHudDrag.release(this);
+   }
+
+   private static void restoreHudState() {
+      GlStateManager.func_179098_w();
+      GlStateManager.func_179147_l();
+      GlStateManager.func_179120_a(770, 771, 1, 0);
+      GlStateManager.func_179097_i();
+      GlStateManager.func_179131_c(1.0F, 1.0F, 1.0F, 1.0F);
+   }
+
+   private static final class Row {
+      private final float[] fractions;
+      private final boolean absorption;
+
+      private Row(float[] fractions, boolean absorption) {
+         this.fractions = fractions;
+         this.absorption = absorption;
+      }
+   }
 }

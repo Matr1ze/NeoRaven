@@ -1,71 +1,84 @@
 package xyz.daikirai.module.render;
 
 import net.minecraft.client.renderer.ActiveRenderInfo;
+import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.event.world.WorldEvent.Unload;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
 import xyz.daikirai.module.setting.SliderSetting;
-import xyz.daikirai.render.RainSurface;
 import xyz.daikirai.render.RainReflectionRenderer;
+import xyz.daikirai.render.RainSurface;
 import xyz.daikirai.render.furiah.render.OptiFineCompat;
 
 public final class RainReflectionsModule extends VisualModule {
-    public static final String NAME = "Rain Reflections";
-    private final SliderSetting quality = mode("Reflection quality", 0, "Classic", "Cinematic SSR");
-    private final RainReflectionRenderer renderer = new RainReflectionRenderer();
-    private final RainSurface surface = new RainSurface();
-    private static RainReflectionsModule instance;
+   public static final String NAME = "Rain Reflections";
+   private final SliderSetting quality = this.mode("Reflection quality", 0, "Classic", "Cinematic SSR");
+   private final RainReflectionRenderer renderer = new RainReflectionRenderer();
+   private final RainSurface surface = new RainSurface();
+   private static RainReflectionsModule instance;
 
-    public RainReflectionsModule(int key) {
-        super(NAME, key);
-        instance = this;
-    }
+   public RainReflectionsModule(int key) {
+      super("Rain Reflections", key);
+      instance = this;
+   }
 
-    public static void splash(net.minecraft.world.World world, double x, double y, double z) {
-        if (instance != null && instance.isEnabled() && instance.quality.getInput() == 1) {
-            instance.surface.splash(world, x, y, z);
-        }
-    }
+   public static void splash(World world, double x, double y, double z) {
+      if (instance != null && instance.isEnabled() && instance.quality.getInput() == 1.0) {
+         instance.surface.splash(world, x, y, z);
+      }
+   }
 
-    public void resetProfileSettings() {
-        quality.setValue(quality.defaultValue);
-        surface.clear();
-    }
+   public void resetProfileSettings() {
+      this.quality.setValue(this.quality.defaultValue);
+      this.surface.clear();
+   }
 
-    @Override public void onEnable() {
-        renderer.reset();
-    }
+   @Override
+   public void onEnable() {
+      this.renderer.reset();
+   }
 
-    @Override public void onDisable() {
-        surface.clear();
-        renderer.dispose();
-    }
+   @Override
+   public void onDisable() {
+      this.surface.clear();
+      this.renderer.dispose();
+   }
 
-    @SubscribeEvent public void unload(WorldEvent.Unload event) {
-        if (event.world.isRemote) onDisable();
-    }
+   @SubscribeEvent
+   public void unload(Unload event) {
+      if (event.world.field_72995_K) {
+         this.onDisable();
+      }
+   }
 
-    @SubscribeEvent public void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (quality.getInput() == 0 || mc.theWorld == null || mc.theWorld.provider.getHasNoSky()
-                || OptiFineCompat.shadersActive()) {
-            surface.clear();
-            return;
-        }
-        if (!mc.isGamePaused()) surface.tick(mc.theWorld);
-    }
+   @SubscribeEvent
+   public void tick(ClientTickEvent event) {
+      if (event.phase == Phase.END) {
+         if (this.quality.getInput() != 0.0 && mc.field_71441_e != null && !mc.field_71441_e.field_73011_w.func_177495_o() && !OptiFineCompat.shadersActive()) {
+            if (!mc.func_147113_T()) {
+               this.surface.tick(mc.field_71441_e);
+            }
+         } else {
+            this.surface.clear();
+         }
+      }
+   }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void render(RenderWorldLastEvent event) {
-        if (mc.theWorld == null || mc.theWorld.provider.getHasNoSky() || mc.getRenderViewEntity() == null) return;
-        float rain = mc.theWorld.getRainStrength(event.partialTicks);
-        RainSurface film = quality.getInput() == 0 ? null : surface;
-        if (OptiFineCompat.shadersActive()) return;
-        if (rain <= 0.01F && (film == null || !film.wet())) return;
-        if (ActiveRenderInfo.getBlockAtEntityViewpoint(mc.theWorld, mc.getRenderViewEntity(), event.partialTicks)
-                .getMaterial().isLiquid()) return;
-        renderer.render(event.partialTicks, rain, film);
-    }
+   @SubscribeEvent(priority = EventPriority.HIGHEST)
+   public void render(RenderWorldLastEvent event) {
+      if (mc.field_71441_e != null && !mc.field_71441_e.field_73011_w.func_177495_o() && mc.func_175606_aa() != null) {
+         float rain = mc.field_71441_e.func_72867_j(event.partialTicks);
+         RainSurface film = this.quality.getInput() == 0.0 ? null : this.surface;
+         if (!OptiFineCompat.shadersActive()) {
+            if (!(rain <= 0.01F) || film != null && film.wet()) {
+               if (!ActiveRenderInfo.func_180786_a(mc.field_71441_e, mc.func_175606_aa(), event.partialTicks).func_149688_o().func_76224_d()) {
+                  this.renderer.render(event.partialTicks, rain, film);
+               }
+            }
+         }
+      }
+   }
 }

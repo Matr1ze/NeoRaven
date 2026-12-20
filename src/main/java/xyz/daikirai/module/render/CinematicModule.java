@@ -7,146 +7,219 @@ import net.minecraft.util.BlockPos;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import org.lwjgl.opengl.*;
-import xyz.daikirai.module.*;
+import org.apache.logging.log4j.LogManager;
+import org.lwjgl.opengl.ARBFramebufferObject;
+import org.lwjgl.opengl.EXTFramebufferObject;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
+import xyz.daikirai.module.Category;
+import xyz.daikirai.module.Module;
+import xyz.daikirai.module.ModuleManager;
 import xyz.daikirai.module.setting.SliderSetting;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL20.*;
 
 public final class CinematicModule extends Module {
-    private int program, color, depth, width, height;
-    private int scene, geometry, pixel, controls;
-    private boolean highQuality;
-    private SliderSetting quality, ao, bloom, lens, adaptation;
-    private long previous;
-    private float exposure;
-    private Object world;
+   private int program;
+   private int color;
+   private int depth;
+   private int width;
+   private int height;
+   private int scene;
+   private int geometry;
+   private int pixel;
+   private int controls;
+   private boolean highQuality;
+   private SliderSetting quality;
+   private SliderSetting ao;
+   private SliderSetting bloom;
+   private SliderSetting lens;
+   private SliderSetting adaptation;
+   private long previous;
+   private float exposure;
+   private Object world;
 
-    public CinematicModule(int key) { super("Cinematic", Category.render, key); }
+   public CinematicModule(int key) {
+      super("Cinematic", Category.render, key);
+   }
 
-    @Override public void link() {
-        quality = setting("Quality");
-        ao = setting("Ambient occlusion");
-        bloom = setting("Bloom");
-        lens = setting("Lens distortion");
-        adaptation = setting("Eye adaptation");
-    }
+   @Override
+   public void link() {
+      this.quality = this.setting("Quality");
+      this.ao = this.setting("Ambient occlusion");
+      this.bloom = this.setting("Bloom");
+      this.lens = this.setting("Lens distortion");
+      this.adaptation = this.setting("Eye adaptation");
+   }
 
-    private SliderSetting setting(String name) {
-        return (SliderSetting) ModuleManager.setting(this, name);
-    }
+   private SliderSetting setting(String name) {
+      return (SliderSetting)ModuleManager.setting(this, name);
+   }
 
-    private int shader(int type, String source) {
-        int id = glCreateShader(type);
-        glShaderSource(id, source);
-        glCompileShader(id);
-        if (glGetShaderi(id, GL_COMPILE_STATUS) == 0) {
-            String error = glGetShaderInfoLog(id, 4096);
-            glDeleteShader(id);
-            throw new IllegalStateException(error);
-        }
-        return id;
-    }
+   private int shader(int type, String source) {
+      int id = GL20.glCreateShader(type);
+      GL20.glShaderSource(id, source);
+      GL20.glCompileShader(id);
+      if (GL20.glGetShaderi(id, 35713) == 0) {
+         String error = GL20.glGetShaderInfoLog(id, 4096);
+         GL20.glDeleteShader(id);
+         throw new IllegalStateException(error);
+      } else {
+         return id;
+      }
+   }
 
-    private void init(boolean high) {
-        highQuality = high;
-        String file = high ? "cinematic-high.frag" : "cinematic.frag";
-        try (InputStream input = getClass().getResourceAsStream("/assets/clickgui/shaders/" + file);
-             Scanner reader = new Scanner(input, "UTF-8")) {
-            program = glCreateProgram();
-            int vertex = shader(GL_VERTEX_SHADER, "#version 120\nvarying vec2 uv; varying vec4 projection; void main(){projection=vec4(gl_ProjectionMatrix[0][0],gl_ProjectionMatrix[1][1],gl_ProjectionMatrix[2][2],gl_ProjectionMatrix[3][2]);gl_Position=gl_Vertex;uv=gl_Vertex.xy*.5+.5;}");
-            glAttachShader(program, vertex);
-            glDeleteShader(vertex);
-            int fragment = shader(GL_FRAGMENT_SHADER, reader.useDelimiter("\\A").next());
-            glAttachShader(program, fragment);
-            glDeleteShader(fragment);
-            glLinkProgram(program);
-            if (glGetProgrami(program, GL_LINK_STATUS) == 0)
-                throw new IllegalStateException(glGetProgramInfoLog(program,4096));
-            scene = glGetUniformLocation(program,"scene");
-            geometry = glGetUniformLocation(program,"geometry");
-            pixel = glGetUniformLocation(program,"pixel");
-            controls = glGetUniformLocation(program,"controls");
-            color = glGenTextures();
-            depth = glGenTextures();
-        } catch (Exception ex) { throw new IllegalStateException("Cinematic initialization failed", ex); }
-    }
+   private void init(boolean high) {
+      this.highQuality = high;
+      String file = high ? "cinematic-high.frag" : "cinematic.frag";
 
-    private void capture(int unit, int texture, int format, int filter, boolean resize) {
-        GL13.glActiveTexture(unit);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        if (resize) {
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            glCopyTexImage2D(GL_TEXTURE_2D,0,format,0,0,width,height,0);
-        } else glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,width,height);
-    }
+      try (
+         InputStream input = this.getClass().getResourceAsStream("/assets/clickgui/shaders/" + file);
+         Scanner reader = new Scanner(input, "UTF-8");
+      ) {
+         this.program = GL20.glCreateProgram();
+         int vertex = this.shader(
+            35633,
+            "#version 120\nvarying vec2 uv; varying vec4 projection; void main(){projection=vec4(gl_ProjectionMatrix[0][0],gl_ProjectionMatrix[1][1],gl_ProjectionMatrix[2][2],gl_ProjectionMatrix[3][2]);gl_Position=gl_Vertex;uv=gl_Vertex.xy*.5+.5;}"
+         );
+         GL20.glAttachShader(this.program, vertex);
+         GL20.glDeleteShader(vertex);
+         int fragment = this.shader(35632, reader.useDelimiter("\\A").next());
+         GL20.glAttachShader(this.program, fragment);
+         GL20.glDeleteShader(fragment);
+         GL20.glLinkProgram(this.program);
+         if (GL20.glGetProgrami(this.program, 35714) == 0) {
+            throw new IllegalStateException(GL20.glGetProgramInfoLog(this.program, 4096));
+         }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void render(RenderWorldLastEvent event) {
-        if (mc.thePlayer == null || !OpenGlHelper.isFramebufferEnabled()
-                || !GLContext.getCapabilities().OpenGL20 || mc.gameSettings.anaglyph
-                || glGetInteger(0x8CA6) != mc.getFramebuffer().framebufferObject) return;
-        int oldProgram = glGetInteger(GL_CURRENT_PROGRAM);
-        int oldUnit = glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        glPushAttrib(GL_ENABLE_BIT | GL_TEXTURE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-        try {
-            boolean high = quality.getInput() >= 1;
-            if (program != 0 && high != highQuality) onDisable();
-            if (program == 0) init(high);
-            boolean resize = width != mc.displayWidth || height != mc.displayHeight;
-            width = mc.displayWidth;
-            height = mc.displayHeight;
-            capture(GL13.GL_TEXTURE0,color,GL_RGB8,GL_LINEAR,resize);
-            if (highQuality && bloom.getInput() > 0) {
-                glTexParameteri(GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 5);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-                if (GLContext.getCapabilities().OpenGL30) GL30.glGenerateMipmap(GL_TEXTURE_2D);
-                else if (GLContext.getCapabilities().GL_ARB_framebuffer_object)
-                    ARBFramebufferObject.glGenerateMipmap(GL_TEXTURE_2D);
-                else EXTFramebufferObject.glGenerateMipmapEXT(GL_TEXTURE_2D);
+         this.scene = GL20.glGetUniformLocation(this.program, "scene");
+         this.geometry = GL20.glGetUniformLocation(this.program, "geometry");
+         this.pixel = GL20.glGetUniformLocation(this.program, "pixel");
+         this.controls = GL20.glGetUniformLocation(this.program, "controls");
+         this.color = GL11.glGenTextures();
+         this.depth = GL11.glGenTextures();
+      } catch (Exception ex) {
+         throw new IllegalStateException("Cinematic initialization failed", ex);
+      }
+   }
+
+   private void capture(int unit, int texture, int format, int filter, boolean resize) {
+      GL13.glActiveTexture(unit);
+      GL11.glBindTexture(3553, texture);
+      if (resize) {
+         GL11.glTexParameteri(3553, 10241, filter);
+         GL11.glTexParameteri(3553, 10240, filter);
+         GL11.glTexParameteri(3553, 10242, 33071);
+         GL11.glTexParameteri(3553, 10243, 33071);
+         GL11.glCopyTexImage2D(3553, 0, format, 0, 0, this.width, this.height, 0);
+      } else {
+         GL11.glCopyTexSubImage2D(3553, 0, 0, 0, 0, 0, this.width, this.height);
+      }
+   }
+
+   @SubscribeEvent(priority = EventPriority.LOWEST)
+   public void render(RenderWorldLastEvent event) {
+      if (mc.field_71439_g != null
+         && OpenGlHelper.func_148822_b()
+         && GLContext.getCapabilities().OpenGL20
+         && !mc.field_71474_y.field_74337_g
+         && GL11.glGetInteger(36006) == mc.func_147110_a().field_147616_f) {
+         int oldProgram = GL11.glGetInteger(35725);
+         int oldUnit = GL11.glGetInteger(34016);
+         GL11.glPushAttrib(286976);
+
+         try {
+            boolean high = this.quality.getInput() >= 1.0;
+            if (this.program != 0 && high != this.highQuality) {
+               this.onDisable();
             }
-            capture(GL13.GL_TEXTURE1,depth,GL14.GL_DEPTH_COMPONENT24,GL_NEAREST,resize);
-            long now = System.nanoTime();
-            float light = mc.theWorld.getLightBrightness(new BlockPos(mc.thePlayer.posX,
-                    mc.thePlayer.posY + mc.thePlayer.getEyeHeight(), mc.thePlayer.posZ));
-            float target = 1.30f - 0.42f * light;
-            if (world != mc.theWorld) exposure = target;
-            else exposure += (target-exposure)*(1-Math.exp(-Math.min(.2,(now-previous)*1e-9)
-                    * (target < exposure ? 3.0 : 1.1)));
-            world = mc.theWorld;
-            previous = now;
-            glUseProgram(program);
-            glUniform1i(scene,0);
-            glUniform1i(geometry,1);
-            glUniform2f(pixel,1f/width,1f/height);
-            glUniform4f(controls,(float)ao.getInput(),(float)bloom.getInput(),(float)lens.getInput(),
-                    1f+(exposure-1f)*(float)adaptation.getInput());
-            glDisable(GL_DEPTH_TEST);
-            glDisable(GL_ALPHA_TEST);
-            glDisable(GL_BLEND);
-            glDisable(GL_CULL_FACE);
-            glDepthMask(false);
-            glBegin(GL_TRIANGLES);
-            glVertex2f(-1,-1); glVertex2f(3,-1); glVertex2f(-1,3);
-            glEnd();
-        } catch (RuntimeException ex) {
-            org.apache.logging.log4j.LogManager.getLogger("Cinematic").error("Post processing failed", ex);
-            disable();
-        } finally {
-            glUseProgram(oldProgram);
-            glPopAttrib();
-            GL13.glActiveTexture(oldUnit);
-        }
-    }
 
-    @Override public void onDisable() {
-        if (program != 0) glDeleteProgram(program);
-        if (color != 0) glDeleteTextures(color);
-        if (depth != 0) glDeleteTextures(depth);
-        program = color = depth = width = height = 0;
-        world = null;
-    }
+            if (this.program == 0) {
+               this.init(high);
+            }
+
+            boolean resize = this.width != mc.field_71443_c || this.height != mc.field_71440_d;
+            this.width = mc.field_71443_c;
+            this.height = mc.field_71440_d;
+            this.capture(33984, this.color, 32849, 9729, resize);
+            if (this.highQuality && this.bloom.getInput() > 0.0) {
+               GL11.glTexParameteri(3553, 33085, 5);
+               GL11.glTexParameteri(3553, 10241, 9987);
+               if (GLContext.getCapabilities().OpenGL30) {
+                  GL30.glGenerateMipmap(3553);
+               } else if (GLContext.getCapabilities().GL_ARB_framebuffer_object) {
+                  ARBFramebufferObject.glGenerateMipmap(3553);
+               } else {
+                  EXTFramebufferObject.glGenerateMipmapEXT(3553);
+               }
+            }
+
+            this.capture(33985, this.depth, 33190, 9728, resize);
+            long now = System.nanoTime();
+            float light = mc.field_71441_e
+               .func_175724_o(
+                  new BlockPos(mc.field_71439_g.field_70165_t, mc.field_71439_g.field_70163_u + mc.field_71439_g.func_70047_e(), mc.field_71439_g.field_70161_v)
+               );
+            float target = 1.3F - 0.42F * light;
+            if (this.world != mc.field_71441_e) {
+               this.exposure = target;
+            } else {
+               this.exposure = (float)(
+                  this.exposure
+                     + (target - this.exposure) * (1.0 - Math.exp(-Math.min(0.2, (now - this.previous) * 1.0E-9) * (target < this.exposure ? 3.0 : 1.1)))
+               );
+            }
+
+            this.world = mc.field_71441_e;
+            this.previous = now;
+            GL20.glUseProgram(this.program);
+            GL20.glUniform1i(this.scene, 0);
+            GL20.glUniform1i(this.geometry, 1);
+            GL20.glUniform2f(this.pixel, 1.0F / this.width, 1.0F / this.height);
+            GL20.glUniform4f(
+               this.controls,
+               (float)this.ao.getInput(),
+               (float)this.bloom.getInput(),
+               (float)this.lens.getInput(),
+               1.0F + (this.exposure - 1.0F) * (float)this.adaptation.getInput()
+            );
+            GL11.glDisable(2929);
+            GL11.glDisable(3008);
+            GL11.glDisable(3042);
+            GL11.glDisable(2884);
+            GL11.glDepthMask(false);
+            GL11.glBegin(4);
+            GL11.glVertex2f(-1.0F, -1.0F);
+            GL11.glVertex2f(3.0F, -1.0F);
+            GL11.glVertex2f(-1.0F, 3.0F);
+            GL11.glEnd();
+         } catch (RuntimeException ex) {
+            LogManager.getLogger("Cinematic").error("Post processing failed", ex);
+            this.disable();
+         } finally {
+            GL20.glUseProgram(oldProgram);
+            GL11.glPopAttrib();
+            GL13.glActiveTexture(oldUnit);
+         }
+      }
+   }
+
+   @Override
+   public void onDisable() {
+      if (this.program != 0) {
+         GL20.glDeleteProgram(this.program);
+      }
+
+      if (this.color != 0) {
+         GL11.glDeleteTextures(this.color);
+      }
+
+      if (this.depth != 0) {
+         GL11.glDeleteTextures(this.depth);
+      }
+
+      this.program = this.color = this.depth = this.width = this.height = 0;
+      this.world = null;
+   }
 }

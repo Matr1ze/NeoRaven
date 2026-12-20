@@ -1,8 +1,8 @@
 package xyz.daikirai.util;
 
 public enum FakeRotation {
-    None,
-    Smooth,
-    Forward,
-    Spin
+   None,
+   Smooth,
+   Forward,
+   Spin;
 }

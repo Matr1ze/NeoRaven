@@ -14,23 +14,22 @@ import xyz.daikirai.render.furiah.fx.kit.Glass;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.GroundLayout;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class StainedGlassStyle extends TrailStyleBase {
    private static final double TILE_U = 2.0;
@@ -78,11 +77,7 @@ public final class StainedGlassStyle extends TrailStyleBase {
    private boolean counting;
 
    public StainedGlassStyle(FuriahTrails module) {
-      super(
-         module,
-         TrailStyle.STAINED_GLASS,
-         spec().length(1.6).anchor(TrailAnchor.FEET, true).fade(TrailStyleBase.FadeCurve.LATE)
-      );
+      super(module, TrailStyle.STAINED_GLASS, spec().length(1.6).anchor(TrailAnchor.FEET, true).fade(TrailStyleBase.FadeCurve.LATE));
       this.lead = this.signatureColor("leadColor", "Lead", "The lead lines between the cells.", -15066594, -12961212);
       this.glass3 = this.signatureColor("glass3Color", "Glass 3", "The third glass color (Tinted).", -868018, -6496);
       this.glass2 = this.signatureColor("glass2Color", "Glass 2", "The second glass color (Tinted).", -4184513, -38273);
@@ -97,13 +92,13 @@ public final class StainedGlassStyle extends TrailStyleBase {
             .style(ModeSetting.Style.CHIPS)
       );
       this.glassColors.group("Colors");
-      BooleanSupplier tinted = new BooleanSupplier() {
+      new BooleanSupplier() {
          @Override
          public boolean getAsBoolean() {
             return StainedGlassStyle.this.glassColors.get() == Glass.GlassColors.TINTED;
          }
       };
-      this.doesNotApply(new Setting[]{this.size, this.taper});
+      this.doesNotApply(this.size, this.taper);
       this.variant = this.setting(
          new ModeSetting<>(
                "stained_glass.variant",
@@ -347,31 +342,31 @@ public final class StainedGlassStyle extends TrailStyleBase {
    private int clipSide(int n, double a, double b, double d) {
       if (n < 3) {
          return n;
-      } else {
-         int m = 0;
+      }
 
-         for (int k = 0; k < n; k++) {
-            int kn = (k + 1) % n;
-            double e0 = a * this.pu[k] + b * this.pv[k] + d;
-            double e1 = a * this.pu[kn] + b * this.pv[kn] + d;
-            if (e0 >= 0.0 && m < 40) {
-               this.qu[m] = this.pu[k];
-               this.qv[m] = this.pv[k];
-               m++;
-            }
+      int m = 0;
 
-            if (e0 < 0.0 != e1 < 0.0 && m < 40) {
-               double t = e0 / (e0 - e1);
-               this.qu[m] = this.pu[k] + (this.pu[kn] - this.pu[k]) * t;
-               this.qv[m] = this.pv[k] + (this.pv[kn] - this.pv[k]) * t;
-               m++;
-            }
+      for (int k = 0; k < n; k++) {
+         int kn = (k + 1) % n;
+         double e0 = a * this.pu[k] + b * this.pv[k] + d;
+         double e1 = a * this.pu[kn] + b * this.pv[kn] + d;
+         if (e0 >= 0.0 && m < 40) {
+            this.qu[m] = this.pu[k];
+            this.qv[m] = this.pv[k];
+            m++;
          }
 
-         System.arraycopy(this.qu, 0, this.pu, 0, m);
-         System.arraycopy(this.qv, 0, this.pv, 0, m);
-         return m;
+         if (e0 < 0.0 != e1 < 0.0 && m < 40) {
+            double t = e0 / (e0 - e1);
+            this.qu[m] = this.pu[k] + (this.pu[kn] - this.pu[k]) * t;
+            this.qv[m] = this.pv[k] + (this.pv[kn] - this.pv[k]) * t;
+            m++;
+         }
       }
+
+      System.arraycopy(this.qu, 0, this.pu, 0, m);
+      System.arraycopy(this.qv, 0, this.pv, 0, m);
+      return m;
    }
 
    private static float alphaAt(double d) {
@@ -732,14 +727,14 @@ public final class StainedGlassStyle extends TrailStyleBase {
       );
    }
 
-   public static enum Variant implements Displayable {
+   public enum Variant implements Displayable {
       WALL("Wall", "A low wall of glass standing along your path"),
       FLOOR("Floor", "A band of glass lying on the ground, lit from below");
 
       private final String displayName;
       private final String description;
 
-      private Variant(String displayName, String description) {
+      Variant(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

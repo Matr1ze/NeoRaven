@@ -14,24 +14,25 @@ import xyz.daikirai.module.render.WatermarkModule;
 
 @Mixin(GuiPlayerTabOverlay.class)
 public class MixinGuiPlayerTabOverlay implements TabListData {
-    @Shadow private IChatComponent header;
-    @Shadow private IChatComponent footer;
+   @Shadow
+   private IChatComponent field_175256_i;
+   @Shadow
+   private IChatComponent field_175255_h;
 
-    @Override
-    public IChatComponent onyx$header() {
-        return header;
-    }
+   @Override
+   public IChatComponent onyx$header() {
+      return this.field_175256_i;
+   }
 
-    @Override
-    public IChatComponent onyx$footer() {
-        return footer;
-    }
+   @Override
+   public IChatComponent onyx$footer() {
+      return this.field_175255_h;
+   }
 
-    @Inject(method = "renderPlayerlist", at = @At("HEAD"), cancellable = true)
-    private void onyx$replacePlayerList(int width, Scoreboard scoreboard, ScoreObjective objective,
-                                      CallbackInfo ci) {
-        if (WatermarkModule.replacesTablist()) {
-            ci.cancel();
-        }
-    }
+   @Inject(method = "renderPlayerlist", at = @At("HEAD"), cancellable = true)
+   private void onyx$replacePlayerList(int width, Scoreboard scoreboard, ScoreObjective objective, CallbackInfo ci) {
+      if (WatermarkModule.replacesTablist()) {
+         ci.cancel();
+      }
+   }
 }

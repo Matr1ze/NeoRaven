@@ -5,11 +5,11 @@ import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.trail.PathRecorder;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailStrip;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
@@ -28,11 +28,7 @@ public final class SpeedLinesStyle extends TrailStyleBase {
       super(
          module,
          TrailStyle.SPEED_LINES,
-         spec()
-            .size(0.005, 0.08, 0.02, 0.005)
-            .length(0.35)
-            .anchor(TrailAnchor.WAIST, true)
-            .along(TrailStyleBase.ColorAlong.HEAD_TO_TAIL)
+         spec().size(0.005, 0.08, 0.02, 0.005).length(0.35).anchor(TrailAnchor.WAIST, true).along(TrailStyleBase.ColorAlong.HEAD_TO_TAIL)
       );
       this.lineLength = this.setting(
          new SliderSetting("speed_lines.lineLength", "Line Length", "How long each line is at walking speed.", 0.3, 3.0, 1.2, 0.1).unit(" blocks")
@@ -225,11 +221,11 @@ public final class SpeedLinesStyle extends TrailStyleBase {
       int add() {
          if (this.n < 240) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 240;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 240;
+         return i;
       }
 
       @Override

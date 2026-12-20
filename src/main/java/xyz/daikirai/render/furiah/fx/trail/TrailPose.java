@@ -21,26 +21,26 @@ public final class TrailPose {
    public int held;
 
    public TrailPose from(EntityLivingBase e, float partialTicks, boolean other) {
-      this.x = e.lastTickPosX + (e.posX - e.lastTickPosX) * partialTicks;
-      this.y = e.lastTickPosY + (e.posY - e.lastTickPosY) * partialTicks;
-      this.z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partialTicks;
-      this.bodyYaw = lerpAngle(e.prevRenderYawOffset, e.renderYawOffset, partialTicks);
-      this.sneaking = e.isSneaking();
-      this.riding = e.isRiding();
+      this.x = e.field_70142_S + (e.field_70165_t - e.field_70142_S) * partialTicks;
+      this.y = e.field_70137_T + (e.field_70163_u - e.field_70137_T) * partialTicks;
+      this.z = e.field_70136_U + (e.field_70161_v - e.field_70136_U) * partialTicks;
+      this.bodyYaw = lerpAngle(e.field_70760_ar, e.field_70761_aq, partialTicks);
+      this.sneaking = e.func_70093_af();
+      this.riding = e.func_70115_ae();
       this.other = other;
-      this.limbAmount = e.prevLimbSwingAmount + (e.limbSwingAmount - e.prevLimbSwingAmount) * partialTicks;
-      this.limbSwing = e.limbSwing - e.limbSwingAmount * (1.0F - partialTicks);
+      this.limbAmount = e.field_70722_aY + (e.field_70721_aZ - e.field_70722_aY) * partialTicks;
+      this.limbSwing = e.field_70754_ba - e.field_70721_aZ * (1.0F - partialTicks);
       if (this.limbAmount > 1.0F) {
          this.limbAmount = 1.0F;
       }
 
-      this.swing = e.getSwingProgress(partialTicks);
-      this.pitch = e.prevRotationPitch + (e.rotationPitch - e.prevRotationPitch) * partialTicks;
-      this.age = e.ticksExisted + partialTicks;
+      this.swing = e.func_70678_g(partialTicks);
+      this.pitch = e.field_70127_C + (e.field_70125_A - e.field_70127_C) * partialTicks;
+      this.age = e.field_70173_aa + partialTicks;
       this.held = 0;
-      if (e.getHeldItem() != null) {
+      if (e.func_70694_bm() != null) {
          this.held = 1;
-         if (e instanceof EntityPlayer && ((EntityPlayer)e).getItemInUseCount() > 0 && e.getHeldItem().getItemUseAction() == EnumAction.BLOCK) {
+         if (e instanceof EntityPlayer && ((EntityPlayer)e).func_71052_bv() > 0 && e.func_70694_bm().func_77975_n() == EnumAction.BLOCK) {
             this.held = 3;
          }
       }
@@ -49,12 +49,12 @@ public final class TrailPose {
    }
 
    private static float lerpAngle(float from, float to, float t) {
-      float d = MathHelper.wrapAngleTo180_float(to - from);
+      float d = MathHelper.func_76142_g(to - from);
       return from + d * t;
    }
 
    public float armAngle(boolean right) {
-      float a = MathHelper.cos(this.limbSwing * 0.6662F + (right ? (float) Math.PI : 0.0F)) * this.limbAmount;
+      float a = MathHelper.func_76134_b(this.limbSwing * 0.6662F + (right ? (float) Math.PI : 0.0F)) * this.limbAmount;
       if (this.riding) {
          a -= (float) (Math.PI / 5);
       }
@@ -68,8 +68,8 @@ public final class TrailPose {
          f *= f;
          f *= f;
          f = 1.0F - f;
-         float f2 = MathHelper.sin(f * (float) Math.PI);
-         float f3 = MathHelper.sin(this.swing * (float) Math.PI) * -((float)Math.toRadians(this.pitch) - 0.7F) * 0.75F;
+         float f2 = MathHelper.func_76126_a(f * (float) Math.PI);
+         float f3 = MathHelper.func_76126_a(this.swing * (float) Math.PI) * -((float)Math.toRadians(this.pitch) - 0.7F) * 0.75F;
          a -= f2 * 1.2F + f3;
       }
 
@@ -77,13 +77,13 @@ public final class TrailPose {
          a += 0.4F;
       }
 
-      float idle = MathHelper.sin(this.age * 0.067F) * 0.05F;
+      float idle = MathHelper.func_76126_a(this.age * 0.067F) * 0.05F;
       return right ? a + idle : a - idle;
    }
 
    public float legAngle(boolean right) {
       return this.riding
          ? (float) (-Math.PI * 2.0 / 5.0)
-         : MathHelper.cos(this.limbSwing * 0.6662F + (right ? 0.0F : (float) Math.PI)) * 1.4F * this.limbAmount;
+         : MathHelper.func_76134_b(this.limbSwing * 0.6662F + (right ? 0.0F : (float) Math.PI)) * 1.4F * this.limbAmount;
    }
 }

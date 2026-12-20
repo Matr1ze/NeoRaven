@@ -5,19 +5,20 @@ import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 
 public final class Zoom {
-    private static KeyBinding zoomKey;
+   private static KeyBinding zoomKey;
 
-    private Zoom() {
-    }
+   private Zoom() {
+   }
 
-    public static void find() {
-        for (KeyBinding k : Minecraft.getMinecraft().gameSettings.keyBindings) {
-            if (!k.getKeyDescription().equals("of.key.zoom")) continue;
+   public static void find() {
+      for (KeyBinding k : Minecraft.func_71410_x().field_71474_y.field_74324_K) {
+         if (k.func_151464_g().equals("of.key.zoom")) {
             zoomKey = k;
-        }
-    }
+         }
+      }
+   }
 
-    public static boolean isZooming() {
-        return zoomKey != null && GameSettings.isKeyDown(zoomKey);
-    }
+   public static boolean isZooming() {
+      return zoomKey != null && GameSettings.func_100015_a(zoomKey);
+   }
 }

@@ -1,6 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
 import xyz.daikirai.render.furiah.fx.kit.Sketch;
@@ -16,10 +15,10 @@ import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class SketchRingsStyle extends LandingStyleBase {
    private static final float DRAW = 0.15F;
@@ -51,12 +50,7 @@ public final class SketchRingsStyle extends LandingStyleBase {
    private double az;
 
    public SketchRingsStyle() {
-      super(
-         LandingStyle.SKETCH_RINGS,
-         1.0F,
-         1.9F,
-         new ThemeTint()
-      );
+      super(LandingStyle.SKETCH_RINGS, 1.0F, 1.9F, new ThemeTint());
       this.highlights = ThemeTint.detail(-14020);
       this.tool = this.setting(
          new ModeSetting<>(
@@ -415,7 +409,7 @@ public final class SketchRingsStyle extends LandingStyleBase {
       return (h >>> 8) / 1.6777216E7;
    }
 
-   public static enum Doodles implements Displayable {
+   public enum Doodles implements Displayable {
       STARS("Stars", "Doodled stars"),
       SPIRALS("Spirals", "Little swirls"),
       HEARTS("Hearts", "Little hearts"),
@@ -424,7 +418,7 @@ public final class SketchRingsStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private Doodles(String displayName, String description) {
+      Doodles(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

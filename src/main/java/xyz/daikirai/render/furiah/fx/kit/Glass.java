@@ -50,11 +50,11 @@ public final class Glass {
    private static double edge(double[] e, double theta) {
       if (e[1] == 0.0) {
          return e[0];
-      } else {
-         double x = (theta - e[3]) / e[2];
-         x -= Math.floor(x);
-         return e[0] + e[1] * Math.pow(1.0 - Math.abs(2.0 * x - 1.0), e[4]);
       }
+
+      double x = (theta - e[3]) / e[2];
+      x -= Math.floor(x);
+      return e[0] + e[1] * Math.pow(1.0 - Math.abs(2.0 * x - 1.0), e[4]);
    }
 
    public static double[] arc(double r) {
@@ -859,14 +859,14 @@ public final class Glass {
       public int[] shaftCells;
    }
 
-   public static enum GlassColors implements Displayable {
+   public enum GlassColors implements Displayable {
       CATHEDRAL("Cathedral", "Ruby, sapphire, emerald and gold"),
       TINTED("Tinted", "The three glass colors");
 
       private final String displayName;
       private final String description;
 
-      private GlassColors(String displayName, String description) {
+      GlassColors(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

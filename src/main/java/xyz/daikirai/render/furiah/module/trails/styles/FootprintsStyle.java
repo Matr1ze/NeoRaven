@@ -3,16 +3,17 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
-import java.util.function.BooleanSupplier;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.BlockPos;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.Terrain;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Distortion;
 import xyz.daikirai.render.furiah.render.Easing;
@@ -22,8 +23,6 @@ import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.block.material.Material;
-import net.minecraft.util.BlockPos;
 
 public final class FootprintsStyle extends TrailStyleBase {
    public final ModeSetting<FootprintsStyle.Variant> variant;
@@ -35,11 +34,7 @@ public final class FootprintsStyle extends TrailStyleBase {
    private static final int WARP_SEGMENTS = 18;
 
    public FootprintsStyle(FuriahTrails module) {
-      super(
-         module,
-         TrailStyle.FOOTPRINTS,
-         spec().size(0.1, 0.6, 0.35, 0.01).length(3.0).anchor(TrailAnchor.FEET, true).fade(TrailStyleBase.FadeCurve.LATE)
-      );
+      super(module, TrailStyle.FOOTPRINTS, spec().size(0.1, 0.6, 0.35, 0.01).length(3.0).anchor(TrailAnchor.FEET, true).fade(TrailStyleBase.FadeCurve.LATE));
       this.variant = this.setting(
          new ModeSetting<>("footprints.variant", "Variant", "How the prints look.", FootprintsStyle.Variant.class, FootprintsStyle.Variant.PRINTS)
       );
@@ -82,7 +77,7 @@ public final class FootprintsStyle extends TrailStyleBase {
                   }
                }
 
-               if ((p.state & 1) != 0 && (p.state & 8) == 0 && (p.entity == null || !p.entity.isInLava() && !p.entity.isOnLadder())) {
+               if ((p.state & 1) != 0 && (p.state & 8) == 0 && (p.entity == null || !p.entity.func_180799_ab() && !p.entity.func_70617_f_())) {
                   boolean leftFoot = (step & 1L) == 0L;
                   TrailAnchor.BOTH_FEET.place(p.pose, leftFoot ? 0 : 1, this.point);
                   double g = f.world == null ? 0.0 : Terrain.surfaceAt(f.world, this.point[0], this.point[2], p.pose.y + 0.3, 0.35, 1.2);
@@ -197,8 +192,8 @@ public final class FootprintsStyle extends TrailStyleBase {
             }
 
             Material m;
-            if ((m = f.world.getBlockState(new BlockPos(pr.x[i], y - 0.02, pr.z[i])).getBlock().getMaterial()) == Material.air
-               || m.isLiquid()) {
+            if ((m = f.world.func_180495_p(new BlockPos(pr.x[i], y - 0.02, pr.z[i])).func_177230_c().func_149688_o()) == Material.field_151579_a
+               || m.func_76224_d()) {
                overEdge++;
             }
 
@@ -429,7 +424,7 @@ public final class FootprintsStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Shape implements Displayable {
+   public enum Shape implements Displayable {
       SHOE("Shoe", "A shoe's sole"),
       BARE("Bare foot", "A bare foot with its toes"),
       PAW("Paw", "A paw print"),
@@ -442,7 +437,7 @@ public final class FootprintsStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Shape(String name, String description) {
+      Shape(String name, String description) {
          this.name = name;
          this.description = description;
       }
@@ -458,7 +453,7 @@ public final class FootprintsStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Variant implements Displayable {
+   public enum Variant implements Displayable {
       PRINTS("Prints", "Glowing prints"),
       FROST("Frost", "An icy patch with crystal edges that grows a little, then melts"),
       RIPPLES("Ripples", "Water-like rings spreading from each step"),
@@ -467,7 +462,7 @@ public final class FootprintsStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Variant(String name, String description) {
+      Variant(String name, String description) {
          this.name = name;
          this.description = description;
       }

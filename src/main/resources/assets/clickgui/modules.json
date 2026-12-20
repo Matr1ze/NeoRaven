@@ -3645,81 +3645,6 @@
     ]
   },
   {
-    "cls": "R0",
-    "name": "BedAura2",
-    "category": "player",
-    "enabled": false,
-    "noToggle": false,
-    "hidden": false,
-    "key": 0,
-    "lite": false,
-    "failed": null,
-    "settings": [
-      {
-        "t": "slider",
-        "name": "Search radius",
-        "prefix": "",
-        "suffix": "",
-        "value": 4.0,
-        "min": 1.0,
-        "max": 6.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "toggle",
-        "name": "Packet break",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Break surrounding (Hypixel)",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Maintain ground speed",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Auto tool",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Only rotate on action",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Show swing",
-        "value": false
-      },
-      {
-        "t": "toggle",
-        "name": "Mark breaking block",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Color by progress",
-        "value": true
-      },
-      {
-        "t": "color",
-        "name": "Progress color",
-        "value": -1
-      },
-      {
-        "t": "toggle",
-        "name": "Show progress bar",
-        "value": true
-      }
-    ]
-  },
-  {
     "cls": "R322",
     "name": "Delay Remover",
     "category": "player",
@@ -4599,111 +4524,6 @@
       {
         "t": "toggle",
         "name": "Only while sneaking",
-        "value": false
-      }
-    ]
-  },
-  {
-    "cls": "R0",
-    "name": "Eagle",
-    "category": "player",
-    "enabled": false,
-    "noToggle": false,
-    "hidden": false,
-    "key": 0,
-    "lite": false,
-    "failed": null,
-    "settings": [
-      {
-        "t": "mode",
-        "name": "Mode",
-        "prefix": "",
-        "suffix": "",
-        "value": 1.0,
-        "min": 0.0,
-        "max": 1.0,
-        "step": 1.0,
-        "options": [
-          "Below",
-          "Predictive"
-        ],
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Check depth",
-        "prefix": "",
-        "suffix": "",
-        "value": 4.0,
-        "min": 0.0,
-        "max": 4.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Edge tolerance",
-        "prefix": "",
-        "suffix": "",
-        "value": 0.0,
-        "min": 0.0,
-        "max": 0.5,
-        "step": 0.01,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Prediction",
-        "prefix": "",
-        "suffix": " ticks",
-        "value": 1.0,
-        "min": 1.0,
-        "max": 3.0,
-        "step": 1.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Unsneak delay",
-        "prefix": "",
-        "suffix": " ms",
-        "value": 50.0,
-        "min": 0.0,
-        "max": 500.0,
-        "step": 10.0,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Minimum pitch",
-        "prefix": "",
-        "suffix": "",
-        "value": 0.0,
-        "min": 0.0,
-        "max": 90.0,
-        "step": 1.0,
-        "options": null,
-        "labels": {
-          "0.0": "§cDisabled"
-        }
-      },
-      {
-        "t": "toggle",
-        "name": "Only while bridging",
-        "value": true
-      },
-      {
-        "t": "toggle",
-        "name": "Only while right clicking",
-        "value": false
-      },
-      {
-        "t": "toggle",
-        "name": "Disable on forward",
         "value": false
       }
     ]
@@ -6561,72 +6381,52 @@
   },
   {
     "cls": "R0",
-    "name": "Chat",
+    "name": "Better Chat",
     "category": "render",
-    "enabled": true,
-    "noToggle": true,
+    "enabled": false,
+    "noToggle": false,
     "hidden": false,
     "key": 0,
     "lite": false,
     "failed": null,
     "settings": [
       {
-        "t": "slider",
-        "name": "Open Height",
-        "prefix": "",
-        "suffix": " px",
-        "value": 130,
-        "min": 0,
-        "max": 200,
-        "step": 1,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Width",
-        "prefix": "",
-        "suffix": " px",
-        "value": 320,
-        "min": 40,
-        "max": 320,
-        "step": 1,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Max Closed Height",
-        "prefix": "",
-        "suffix": " px",
-        "value": 130,
-        "min": 0,
-        "max": 500,
-        "step": 1,
-        "options": null,
-        "labels": null
-      },
-      {
-        "t": "slider",
-        "name": "Message disappearance speed",
-        "prefix": "",
-        "suffix": " ms",
-        "value": 5000,
-        "min": 0,
-        "max": 5000,
-        "step": 1,
-        "options": null,
-        "labels": null
+        "t": "desc",
+        "name": "Better Chat 1.8.9: chat lines fade and slide in, backdrop can be cleared, chat can be moved."
       },
       {
         "t": "toggle",
-        "name": "Background",
+        "name": "Smooth",
         "value": true
       },
       {
         "t": "toggle",
-        "name": "Hide Player Source Messages",
+        "name": "Clear",
         "value": false
+      },
+      {
+        "t": "slider",
+        "name": "X offset",
+        "prefix": "",
+        "suffix": " px",
+        "value": 0,
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "options": null,
+        "labels": null
+      },
+      {
+        "t": "slider",
+        "name": "Y offset",
+        "prefix": "",
+        "suffix": " px",
+        "value": 0,
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "options": null,
+        "labels": null
       }
     ]
   },
@@ -11825,6 +11625,32 @@
       }
     ]
   },
-  {"name": "Chunk Animation", "category": "render", "key": 0, "failed": null, "noToggle": false, "hidden": false, "lite": false, "settings": []},
-  {"cls": "ImeCompatibility", "name": "IME Compatibility", "category": "client", "enabled": true, "noToggle": false, "hidden": false, "key": 0, "lite": false, "failed": null, "settings": [{"t": "toggle", "name": "Render IME in game", "value": true}]}
+  {
+    "name": "Chunk Animation",
+    "category": "render",
+    "key": 0,
+    "failed": null,
+    "noToggle": false,
+    "hidden": false,
+    "lite": false,
+    "settings": []
+  },
+  {
+    "cls": "ImeCompatibility",
+    "name": "IME Compatibility",
+    "category": "client",
+    "enabled": true,
+    "noToggle": false,
+    "hidden": false,
+    "key": 0,
+    "lite": false,
+    "failed": null,
+    "settings": [
+      {
+        "t": "toggle",
+        "name": "Render IME in game",
+        "value": true
+      }
+    ]
+  }
 ]

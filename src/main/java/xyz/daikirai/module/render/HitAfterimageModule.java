@@ -10,11 +10,12 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.event.entity.living.LivingEvent.LivingJumpEvent;
+import net.minecraftforge.event.world.WorldEvent.Unload;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
@@ -24,139 +25,241 @@ import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.render.HitAfterimageRenderer;
 import xyz.daikirai.render.HitAfterimageSnapshot;
 
-/** HitAfterimage 1.0: confirmed hurt animation/health loss, frozen pose and ten soft shells. */
 public final class HitAfterimageModule extends Module {
-    private final List<HitAfterimageSnapshot> images = new ArrayList<HitAfterimageSnapshot>();
-    private final Map<EntityLivingBase, Observation> observed = new IdentityHashMap<EntityLivingBase, Observation>();
-    private final HitAfterimageRenderer renderer = new HitAfterimageRenderer();
-    private SliderSetting duration, opacity, selfInterval;
-    private ButtonSetting players, mobs, self, selfTimed, selfJump, selfLand;
-    private ColorSetting color;
-    private WorldClient world;
-    private EntityPlayer selfPlayer;
-    private boolean wasGrounded, timerRunning;
-    private long nextSelfTime, timerPeriod;
-    private int lastSelfTick = Integer.MIN_VALUE;
+   private final List<HitAfterimageSnapshot> images = new ArrayList<>();
+   private final Map<EntityLivingBase, HitAfterimageModule.Observation> observed = new IdentityHashMap<>();
+   private final HitAfterimageRenderer renderer = new HitAfterimageRenderer();
+   private SliderSetting duration;
+   private SliderSetting opacity;
+   private SliderSetting selfInterval;
+   private ButtonSetting players;
+   private ButtonSetting mobs;
+   private ButtonSetting self;
+   private ButtonSetting selfTimed;
+   private ButtonSetting selfJump;
+   private ButtonSetting selfLand;
+   private ColorSetting color;
+   private WorldClient world;
+   private EntityPlayer selfPlayer;
+   private boolean wasGrounded;
+   private boolean timerRunning;
+   private long nextSelfTime;
+   private long timerPeriod;
+   private int lastSelfTick = Integer.MIN_VALUE;
 
-    public HitAfterimageModule(int key) { super("Hit Afterimage", Category.render, key); }
+   public HitAfterimageModule(int key) {
+      super("Hit Afterimage", Category.render, key);
+   }
 
-    @Override public void link() {
-        duration = (SliderSetting) ModuleManager.setting(this, "Duration");
-        opacity = (SliderSetting) ModuleManager.setting(this, "Opacity");
-        players = (ButtonSetting) ModuleManager.setting(this, "Players");
-        mobs = (ButtonSetting) ModuleManager.setting(this, "Mobs");
-        color = (ColorSetting) ModuleManager.setting(this, "Color");
-        // ColorSetting follows the live client theme by default; Module's standard handler opens
-        // ColorEditor, and profiles retain any colour/theme choice the user has already saved.
-        self = (ButtonSetting) ModuleManager.setting(this, "Self");
-        selfTimed = (ButtonSetting) ModuleManager.setting(this, "Self: Timed");
-        selfInterval = (SliderSetting) ModuleManager.setting(this, "Self: Interval");
-        selfJump = (ButtonSetting) ModuleManager.setting(this, "Self: On jump");
-        selfLand = (ButtonSetting) ModuleManager.setting(this, "Self: On land");
-    }
+   @Override
+   public void link() {
+      this.duration = (SliderSetting)ModuleManager.setting(this, "Duration");
+      this.opacity = (SliderSetting)ModuleManager.setting(this, "Opacity");
+      this.players = (ButtonSetting)ModuleManager.setting(this, "Players");
+      this.mobs = (ButtonSetting)ModuleManager.setting(this, "Mobs");
+      this.color = (ColorSetting)ModuleManager.setting(this, "Color");
+      this.self = (ButtonSetting)ModuleManager.setting(this, "Self");
+      this.selfTimed = (ButtonSetting)ModuleManager.setting(this, "Self: Timed");
+      this.selfInterval = (SliderSetting)ModuleManager.setting(this, "Self: Interval");
+      this.selfJump = (ButtonSetting)ModuleManager.setting(this, "Self: On jump");
+      this.selfLand = (ButtonSetting)ModuleManager.setting(this, "Self: On land");
+   }
 
-    private void clear() { images.clear(); observed.clear(); resetSelf(); world = mc.theWorld; }
-    @Override public void onEnable() { clear(); }
-    @Override public void onDisable() { clear(); }
+   private void clear() {
+      this.images.clear();
+      this.observed.clear();
+      this.resetSelf();
+      this.world = mc.field_71441_e;
+   }
 
-    @SubscribeEvent public void unload(WorldEvent.Unload event) {
-        if (event.world == world) { clear(); world = null; }
-    }
+   @Override
+   public void onEnable() {
+      this.clear();
+   }
 
-    @SubscribeEvent public void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !isEnabled()) return;
-        if (world != mc.theWorld) clear();
-        if (world == null || mc.thePlayer == null) { clear(); return; }
-        long now = System.nanoTime();
-        images.removeIf(image -> image.alpha(now, lifetime()) <= 0);
-        for (Observation observation : observed.values()) observation.present = false;
-        for (Entity entity : world.loadedEntityList) {
-            if (!(entity instanceof EntityLivingBase) || entity == mc.thePlayer || entity.isDead) continue;
-            EntityLivingBase living = (EntityLivingBase) entity;
-            boolean allowed = living instanceof EntityPlayer ? players.isToggled() : mobs.isToggled();
-            if (!allowed) continue;
-            Observation old = observed.get(living);
-            int hurt = living.hurtTime;
-            float health = living.getHealth();
-            boolean hit = hurt > (old == null ? 0 : old.hurt)
-                    || old != null && health < old.health - .01F;
-            if (old == null) { old = new Observation(); observed.put(living, old); }
-            old.present = true; old.hurt = hurt; old.health = health;
-            if (hit && (old.lastImage == 0 || now - old.lastImage >= 50000000L)) {
-                old.lastImage = now;
-                if (images.size() >= 24) images.remove(0);
-                images.add(new HitAfterimageSnapshot(living, now));
+   @Override
+   public void onDisable() {
+      this.clear();
+   }
+
+   @SubscribeEvent
+   public void unload(Unload event) {
+      if (event.world == this.world) {
+         this.clear();
+         this.world = null;
+      }
+   }
+
+   @SubscribeEvent
+   public void tick(ClientTickEvent event) {
+      if (event.phase == Phase.END && this.isEnabled()) {
+         if (this.world != mc.field_71441_e) {
+            this.clear();
+         }
+
+         if (this.world != null && mc.field_71439_g != null) {
+            long now = System.nanoTime();
+            this.images.removeIf(image -> image.alpha(now, this.lifetime()) <= 0.0F);
+
+            for (HitAfterimageModule.Observation observation : this.observed.values()) {
+               observation.present = false;
             }
-        }
-        Iterator<Observation> it = observed.values().iterator();
-        while (it.hasNext()) if (!it.next().present) it.remove();
-        sampleSelf(now);
-    }
 
-    private void resetSelf() {
-        selfPlayer = null; wasGrounded = false; timerRunning = false;
-        nextSelfTime = timerPeriod = 0; lastSelfTick = Integer.MIN_VALUE;
-    }
+            for (Entity entity : this.world.field_72996_f) {
+               if (entity instanceof EntityLivingBase && entity != mc.field_71439_g && !entity.field_70128_L) {
+                  EntityLivingBase living = (EntityLivingBase)entity;
+                  boolean allowed = living instanceof EntityPlayer ? this.players.isToggled() : this.mobs.isToggled();
+                  if (allowed) {
+                     HitAfterimageModule.Observation old = this.observed.get(living);
+                     int hurt = living.field_70737_aN;
+                     float health = living.func_110143_aJ();
+                     boolean hit = hurt > (old == null ? 0 : old.hurt) || old != null && health < old.health - 0.01F;
+                     if (old == null) {
+                        old = new HitAfterimageModule.Observation();
+                        this.observed.put(living, old);
+                     }
 
-    private boolean prepareSelf(long now) {
-        if (!self.isToggled() || mc.thePlayer == null || mc.thePlayer.isDead
-                || !mc.thePlayer.isEntityAlive() || mc.thePlayer.isSpectator() || mc.isGamePaused()) {
-            if (selfPlayer != null) images.removeIf(image -> image.entity == selfPlayer);
-            resetSelf();
-            return false;
-        }
-        if (selfPlayer != mc.thePlayer) {
-            resetSelf(); selfPlayer = mc.thePlayer; wasGrounded = selfPlayer.onGround;
-        }
-        long period = Math.max(50000000L, (long) (selfInterval.getInput() * 1000000000L));
-        if (selfTimed.isToggled()) {
-            if (!timerRunning || timerPeriod != period) nextSelfTime = now + period;
-            timerRunning = true; timerPeriod = period;
-        } else { timerRunning = false; nextSelfTime = 0; }
-        return true;
-    }
+                     old.present = true;
+                     old.hurt = hurt;
+                     old.health = health;
+                     if (hit && (old.lastImage == 0L || now - old.lastImage >= 50000000L)) {
+                        old.lastImage = now;
+                        if (this.images.size() >= 24) {
+                           this.images.remove(0);
+                        }
 
-    private void sampleSelf(long now) {
-        if (!prepareSelf(now)) return;
-        boolean landed = !wasGrounded && selfPlayer.onGround;
-        wasGrounded = selfPlayer.onGround;
-        boolean due = timerRunning && now >= nextSelfTime;
-        // Jump/land emissions do not restart the independent interval timer. After a stall, emit
-        // at most once rather than replaying a backlog of expired timer deadlines.
-        if (due) nextSelfTime = now + timerPeriod;
-        if (due || landed && selfLand.isToggled()) addSelf(now);
-    }
+                        this.images.add(new HitAfterimageSnapshot(living, now));
+                     }
+                  }
+               }
+            }
 
-    @SubscribeEvent public void jump(LivingEvent.LivingJumpEvent event) {
-        if (!isEnabled() || event.entityLiving != mc.thePlayer || mc.theWorld == null) return;
-        if (world != mc.theWorld) clear();
-        long now = System.nanoTime();
-        if (prepareSelf(now) && selfJump.isToggled()) addSelf(now);
-    }
+            Iterator<HitAfterimageModule.Observation> it = this.observed.values().iterator();
 
-    private void addSelf(long now) {
-        if (lastSelfTick == selfPlayer.ticksExisted) return;
-        lastSelfTick = selfPlayer.ticksExisted;
-        if (images.size() >= 24) images.remove(0);
-        images.add(new HitAfterimageSnapshot(selfPlayer, now));
-    }
+            while (it.hasNext()) {
+               if (!it.next().present) {
+                  it.remove();
+               }
+            }
 
-    // After Fog Blur and ordinary world effects, before the LOWEST world-lyrics overlay.
-    @SubscribeEvent(priority = EventPriority.LOW) public void render(RenderWorldLastEvent event) {
-        if (!isEnabled()) return;
-        if (world != mc.theWorld) clear();
-        if (world == null || mc.thePlayer == null || mc.getRenderViewEntity() == null) return;
-        long now = System.nanoTime();
-        images.removeIf(image -> image.alpha(now, lifetime()) <= 0);
-        renderer.render(images, event.partialTicks, now, lifetime(), color.color(), (float) opacity.getInput() / 100);
-    }
+            this.sampleSelf(now);
+         } else {
+            this.clear();
+         }
+      }
+   }
 
-    private long lifetime() { return (long) (duration.getInput() * 1000000000L); }
+   private void resetSelf() {
+      this.selfPlayer = null;
+      this.wasGrounded = false;
+      this.timerRunning = false;
+      this.nextSelfTime = this.timerPeriod = 0L;
+      this.lastSelfTick = Integer.MIN_VALUE;
+   }
 
-    private static final class Observation {
-        float health;
-        int hurt;
-        long lastImage;
-        boolean present;
-    }
+   private boolean prepareSelf(long now) {
+      if (this.self.isToggled()
+         && mc.field_71439_g != null
+         && !mc.field_71439_g.field_70128_L
+         && mc.field_71439_g.func_70089_S()
+         && !mc.field_71439_g.func_175149_v()
+         && !mc.func_147113_T()) {
+         if (this.selfPlayer != mc.field_71439_g) {
+            this.resetSelf();
+            this.selfPlayer = mc.field_71439_g;
+            this.wasGrounded = this.selfPlayer.field_70122_E;
+         }
+
+         long period = Math.max(50000000L, (long)(this.selfInterval.getInput() * 1.0E9));
+         if (this.selfTimed.isToggled()) {
+            if (!this.timerRunning || this.timerPeriod != period) {
+               this.nextSelfTime = now + period;
+            }
+
+            this.timerRunning = true;
+            this.timerPeriod = period;
+         } else {
+            this.timerRunning = false;
+            this.nextSelfTime = 0L;
+         }
+
+         return true;
+      } else {
+         if (this.selfPlayer != null) {
+            this.images.removeIf(image -> image.entity == this.selfPlayer);
+         }
+
+         this.resetSelf();
+         return false;
+      }
+   }
+
+   private void sampleSelf(long now) {
+      if (this.prepareSelf(now)) {
+         boolean landed = !this.wasGrounded && this.selfPlayer.field_70122_E;
+         this.wasGrounded = this.selfPlayer.field_70122_E;
+         boolean due = this.timerRunning && now >= this.nextSelfTime;
+         if (due) {
+            this.nextSelfTime = now + this.timerPeriod;
+         }
+
+         if (due || landed && this.selfLand.isToggled()) {
+            this.addSelf(now);
+         }
+      }
+   }
+
+   @SubscribeEvent
+   public void jump(LivingJumpEvent event) {
+      if (this.isEnabled() && event.entityLiving == mc.field_71439_g && mc.field_71441_e != null) {
+         if (this.world != mc.field_71441_e) {
+            this.clear();
+         }
+
+         long now = System.nanoTime();
+         if (this.prepareSelf(now) && this.selfJump.isToggled()) {
+            this.addSelf(now);
+         }
+      }
+   }
+
+   private void addSelf(long now) {
+      if (this.lastSelfTick != this.selfPlayer.field_70173_aa) {
+         this.lastSelfTick = this.selfPlayer.field_70173_aa;
+         if (this.images.size() >= 24) {
+            this.images.remove(0);
+         }
+
+         this.images.add(new HitAfterimageSnapshot(this.selfPlayer, now));
+      }
+   }
+
+   @SubscribeEvent(priority = EventPriority.LOW)
+   public void render(RenderWorldLastEvent event) {
+      if (this.isEnabled()) {
+         if (this.world != mc.field_71441_e) {
+            this.clear();
+         }
+
+         if (this.world != null && mc.field_71439_g != null && mc.func_175606_aa() != null) {
+            long now = System.nanoTime();
+            this.images.removeIf(image -> image.alpha(now, this.lifetime()) <= 0.0F);
+            this.renderer.render(this.images, event.partialTicks, now, this.lifetime(), this.color.color(), (float)this.opacity.getInput() / 100.0F);
+         }
+      }
+   }
+
+   private long lifetime() {
+      return (long)(this.duration.getInput() * 1.0E9);
+   }
+
+   private static final class Observation {
+      float health;
+      int hurt;
+      long lastImage;
+      boolean present;
+
+      private Observation() {
+      }
+   }
 }

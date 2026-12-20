@@ -60,14 +60,14 @@ public final class ViewFrustum {
    public boolean sphere(double x, double y, double z, double radius) {
       if (!this.valid) {
          return true;
-      } else {
-         for (int i = 0; i < 16; i += 4) {
-            if (this.planes[i] * x + this.planes[i + 1] * y + this.planes[i + 2] * z + this.planes[i + 3] < -radius) {
-               return false;
-            }
-         }
-
-         return true;
       }
+
+      for (int i = 0; i < 16; i += 4) {
+         if (this.planes[i] * x + this.planes[i + 1] * y + this.planes[i + 2] * z + this.planes[i + 3] < -radius) {
+            return false;
+         }
+      }
+
+      return true;
    }
 }

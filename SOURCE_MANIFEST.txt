@@ -1,0 +1,18 @@
+NeoRaven B2.6-Fix - Clean Source Package
+========================================
+
+State: WeaponModel fully removed from active source and resources.
+Active Java source files: 999
+Active resource files: 17412
+Included: src/, libs/ (offline build dependencies), Gradle Wrapper, build scripts, README, .gitignore.
+Excluded: dist/, reference/, verification/, Gradle caches, build outputs, logs and historical raw decompile archives.
+
+Build (Windows):
+  cd NeoRaven-Source
+  .\gradlew.bat clean build
+Output: dist/NeoRaven-B2.6-Fix-rebuilt.jar
+Reference output size: 44,290,467 bytes
+Note: exact JAR SHA-256 can vary with archive timestamps; source/resource content is unchanged.
+
+Gradle Wrapper: 8.14.3
+Target: Minecraft 1.8.9 / Forge 11.15.1.2318 / Java 8

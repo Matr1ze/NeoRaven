@@ -63,7 +63,15 @@ public enum LandingStyle {
       this.factory = factory;
    }
 
-   public String displayName() { return displayName; }
-   public Lifecycle lifecycle() { return lifecycle; }
-   LandingStyleBase create() { return factory.get(); }
+   public String displayName() {
+      return this.displayName;
+   }
+
+   public Lifecycle lifecycle() {
+      return this.lifecycle;
+   }
+
+   LandingStyleBase create() {
+      return this.factory.get();
+   }
 }

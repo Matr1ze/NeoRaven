@@ -1,6 +1,5 @@
 package xyz.daikirai.render.furiah.setting;
 
-
 public class EnumSetSetting<E extends Enum<E>> extends StringListSetting implements EnumChoices {
    private final E[] values;
    private final boolean atLeastOne;
@@ -74,5 +73,4 @@ public class EnumSetSetting<E extends Enum<E>> extends StringListSetting impleme
    public boolean showInMenu() {
       return true;
    }
-
 }

@@ -834,7 +834,6 @@ public final class Liquid {
             }
          }
 
-         double r2;
          double sa;
          double ca;
          double dy;
@@ -843,6 +842,7 @@ public final class Liquid {
          double dz;
          double dx;
          double rho;
+         double r2;
          if (this.ringWeight > 0.0
             && (rho = Math.sqrt((dx = x - this.ringX) * dx + (dz = z - this.ringZ) * dz)) > 1.0E-6
             && (

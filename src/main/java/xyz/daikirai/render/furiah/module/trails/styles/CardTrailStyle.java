@@ -2,17 +2,16 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.FxParticles;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.kit.Cards;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
@@ -22,11 +21,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class CardTrailStyle extends TrailStyleBase {
    private static final int MAX_CARDS = 96;
@@ -48,22 +46,18 @@ public final class CardTrailStyle extends TrailStyleBase {
    private final int[] drawnIndex = new int[96];
 
    public CardTrailStyle(FuriahTrails module) {
-      super(
-         module,
-         TrailStyle.CARD_TRAIL,
-         spec().size(0.15, 0.6, 0.34, 0.01).length(2.4).anchor(TrailAnchor.BACK, false)
-      );
+      super(module, TrailStyle.CARD_TRAIL, spec().size(0.15, 0.6, 0.34, 0.01).length(2.4).anchor(TrailAnchor.BACK, false));
       this.symbolColor = this.signatureColor("symbols", "Symbols", "The line art on the faces and the backs.", -1185802, -1);
       this.foil = this.setting(
          new ModeSetting<>(
                "card_trail.foil", "Foil", "The borders' metal leaf: Gold, Silver, Rose gold, or Custom (the Foil Tint).", Cards.Foil.class, Cards.Foil.GOLD
             )
             .style(ModeSetting.Style.CHIPS)
-            .keywords(new String[]{"foil", "gold", "silver", "rose gold", "material", "metal"})
+            .keywords("foil", "gold", "silver", "rose gold", "material", "metal")
       );
       this.foil.group("Colors");
       this.foilTint = ThemeTint.detail(-1851025);
-      this.doesNotApply(new Setting[]{this.density, this.glow});
+      this.doesNotApply(this.density, this.glow);
       this.spacing = this.setting(
          new SliderSetting("card_trail.spacing", "Spacing", "How far you travel between two cards.", 1.0, 4.0, 2.0, 0.25).unit(" blocks")
       );
@@ -267,12 +261,12 @@ public final class CardTrailStyle extends TrailStyleBase {
                   MeshBatch.end();
                }
 
-               int var32 = ColorUtil.shade(this.symbolColor.getColor(0.5F), Math.max(0.45F, this.matLight)) | 0xFF000000;
+               int var31 = ColorUtil.shade(this.symbolColor.getColor(0.5F), Math.max(0.45F, this.matLight)) | 0xFF000000;
                RenderState.decal(true);
                RenderState.translucent(false);
 
                try {
-                  Cards.art(this.drawn, m, this.design.get().ordinal(), var32, 0.9F);
+                  Cards.art(this.drawn, m, this.design.get().ordinal(), var31, 0.9F);
                } finally {
                   RenderState.decal(false);
                   RenderState.translucent(true);
@@ -372,17 +366,17 @@ public final class CardTrailStyle extends TrailStyleBase {
       int add() {
          if (this.n < 96) {
             return this.n++;
-         } else {
-            int oldest = 0;
-
-            for (int i = 1; i < this.n; i++) {
-               if (this.born[i] < this.born[oldest]) {
-                  oldest = i;
-               }
-            }
-
-            return oldest;
          }
+
+         int oldest = 0;
+
+         for (int i = 1; i < this.n; i++) {
+            if (this.born[i] < this.born[oldest]) {
+               oldest = i;
+            }
+         }
+
+         return oldest;
       }
 
       @Override
@@ -447,7 +441,7 @@ public final class CardTrailStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Exit implements Displayable {
+   public enum Exit implements Displayable {
       BURN("Burn away", "Eaten away from its edges with a thin ember line"),
       SPARKLE("Sparkle out", "A burst of gold sparkles as it shrinks away"),
       FALL("Fall and fade", "Tumbling down as it fades");
@@ -455,7 +449,7 @@ public final class CardTrailStyle extends TrailStyleBase {
       private final String displayName;
       private final String description;
 
-      private Exit(String displayName, String description) {
+      Exit(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

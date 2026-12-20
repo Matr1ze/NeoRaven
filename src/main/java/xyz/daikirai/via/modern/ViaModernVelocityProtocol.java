@@ -9,66 +9,82 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
 
-/** Retains the server's 26.3 movement vector through Via's lossy legacy-short conversion. */
 public final class ViaModernVelocityProtocol {
-    private ViaModernVelocityProtocol() { }
+   private ViaModernVelocityProtocol() {
+   }
 
-    /** Read a duplicate of this frame only: cancelled frames cannot leave a pending vector behind. */
-    static Motion capture(UserConnection user, ByteBuf input) throws Exception {
-        if (!ViaNativePlayerState.usesModernInteractionPackets(user)) return null;
-        ByteBuf frame = input.duplicate();
-        if (Types.VAR_INT.readPrimitive(frame) != ClientboundPackets26_3.SET_ENTITY_MOTION.getId()) return null;
-        int entity = Types.VAR_INT.readPrimitive(frame);
-        Vector3d movement = Types.MOVEMENT_VECTOR.read(frame);
-        if (frame.isReadable()) return null;
-        return new Motion(user, entity, movement);
-    }
+   static ViaModernVelocityProtocol.Motion capture(UserConnection user, ByteBuf input) throws Exception {
+      if (!ViaNativePlayerState.usesModernInteractionPackets(user)) {
+         return null;
+      }
 
-    /**
-     * Replace just the decoded S12 frame with its native Packet object. MessageDeserializer's
-     * ByteToMessageDecoder forwards objects unchanged, so no private bytes or extra packets are
-     * needed. The normal NetworkManager listeners and main-thread scheduling still handle it.
-     */
-    static Object preserve(Motion motion, ByteBuf translated) throws Exception {
-        if (motion == null) return translated;
-        ByteBuf frame = translated.duplicate();
-        if (Types.VAR_INT.readPrimitive(frame) != 0x12) return translated;
-        MotionPacket packet = new MotionPacket(motion);
-        packet.readPacketData(new PacketBuffer(frame));
-        if (frame.isReadable() || !packet.matches()) return translated;
-        translated.release();
-        return packet;
-    }
+      ByteBuf frame = input.duplicate();
+      if (Types.VAR_INT.readPrimitive(frame) != ClientboundPackets26_3.SET_ENTITY_MOTION.getId()) {
+         return null;
+      }
 
-    /** Returns null after a reconnect or if an existing packet listener changes the legacy vector. */
-    public static Vector3d movement(S12PacketEntityVelocity packet) {
-        return movement(packet, ViaOffhandBridge.connection());
-    }
+      int entity = Types.VAR_INT.readPrimitive(frame);
+      Vector3d movement = Types.MOVEMENT_VECTOR.read(frame);
+      return frame.isReadable() ? null : new ViaModernVelocityProtocol.Motion(user, entity, movement);
+   }
 
-    static Vector3d movement(S12PacketEntityVelocity packet, UserConnection current) {
-        if (!(packet instanceof MotionPacket)) return null;
-        MotionPacket exact = (MotionPacket) packet;
-        return exact.motion.user == current && exact.matches() ? exact.motion.movement : null;
-    }
+   static Object preserve(ViaModernVelocityProtocol.Motion motion, ByteBuf translated) throws Exception {
+      if (motion == null) {
+         return translated;
+      } else {
+         ByteBuf frame = translated.duplicate();
+         if (Types.VAR_INT.readPrimitive(frame) != 18) {
+            return translated;
+         } else {
+            ViaModernVelocityProtocol.MotionPacket packet = new ViaModernVelocityProtocol.MotionPacket(motion);
+            packet.func_148837_a(new PacketBuffer(frame));
+            if (!frame.isReadable() && packet.matches()) {
+               translated.release();
+               return packet;
+            } else {
+               return translated;
+            }
+         }
+      }
+   }
 
-    static final class Motion {
-        final UserConnection user;
-        final int entity;
-        final Vector3d movement;
-        Motion(UserConnection user, int entity, Vector3d movement) {
-            this.user = user; this.entity = entity; this.movement = movement;
-        }
-    }
+   public static Vector3d movement(S12PacketEntityVelocity packet) {
+      return movement(packet, ViaOffhandBridge.connection());
+   }
 
-    /** Packet-owned metadata follows buffering, cancellation and scheduling of that exact packet. */
-    private static final class MotionPacket extends S12PacketEntityVelocity {
-        final Motion motion;
-        MotionPacket(Motion motion) { this.motion = motion; }
-        boolean matches() {
-            return getEntityID() == motion.entity
-                    && getMotionX() == VelocityUtil.toLegacyVelocity(motion.movement.x())
-                    && getMotionY() == VelocityUtil.toLegacyVelocity(motion.movement.y())
-                    && getMotionZ() == VelocityUtil.toLegacyVelocity(motion.movement.z());
-        }
-    }
+   static Vector3d movement(S12PacketEntityVelocity packet, UserConnection current) {
+      if (!(packet instanceof ViaModernVelocityProtocol.MotionPacket)) {
+         return null;
+      }
+
+      ViaModernVelocityProtocol.MotionPacket exact = (ViaModernVelocityProtocol.MotionPacket)packet;
+      return exact.motion.user == current && exact.matches() ? exact.motion.movement : null;
+   }
+
+   static final class Motion {
+      final UserConnection user;
+      final int entity;
+      final Vector3d movement;
+
+      Motion(UserConnection user, int entity, Vector3d movement) {
+         this.user = user;
+         this.entity = entity;
+         this.movement = movement;
+      }
+   }
+
+   private static final class MotionPacket extends S12PacketEntityVelocity {
+      final ViaModernVelocityProtocol.Motion motion;
+
+      MotionPacket(ViaModernVelocityProtocol.Motion motion) {
+         this.motion = motion;
+      }
+
+      boolean matches() {
+         return this.func_149412_c() == this.motion.entity
+            && this.func_149411_d() == VelocityUtil.toLegacyVelocity(this.motion.movement.x())
+            && this.func_149410_e() == VelocityUtil.toLegacyVelocity(this.motion.movement.y())
+            && this.func_149409_f() == VelocityUtil.toLegacyVelocity(this.motion.movement.z());
+      }
+   }
 }

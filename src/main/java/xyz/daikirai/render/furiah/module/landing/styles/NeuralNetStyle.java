@@ -13,8 +13,8 @@ import xyz.daikirai.render.furiah.render.Procedural;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class NeuralNetStyle extends LandingStyleBase {
    private static final int POINTS = 26;
@@ -27,12 +27,7 @@ public final class NeuralNetStyle extends LandingStyleBase {
    private final Rng rng = new Rng();
 
    public NeuralNetStyle() {
-      super(
-         LandingStyle.NEURAL_NET,
-         1.3F,
-         2.4F,
-         new ThemeTint()
-      );
+      super(LandingStyle.NEURAL_NET, 1.3F, 2.4F, new ThemeTint());
       this.tendrils = this.setting(new SliderSetting("neural.tendrils", "Tendrils", "How many tendrils crawl out.", 8.0, 14.0, 11.0, 1.0));
       this.length = this.setting(new SliderSetting("neural.length", "Length", "How far they reach.", 1.0, 3.0, 2.0, 0.05).unit(" blocks"));
       this.wiggle = this.setting(new SliderSetting("neural.wiggle", "Wiggle", "How much they wriggle.", 0.0, 2.0, 1.0, 0.05).unit("x"));

@@ -1,12 +1,12 @@
 package xyz.daikirai.render.furiah.module.ambience;
 
+import net.minecraft.util.MathHelper;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.util.MathHelper;
 
 final class EmbersStyle extends AmbientStyleBase {
    final SliderSetting rise;
@@ -40,26 +40,26 @@ final class EmbersStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         p.a[i] = this.rng.next() * 6.283F;
-         p.b[i] = this.rng.next() * 6.283F;
-         p.vx[i] = MathHelper.cos(p.b[i]);
-         p.vz[i] = MathHelper.sin(p.b[i]);
-         p.c[i] = this.rng.next() * 50.0F;
-         p.size[i] = this.rng.range(0.6F, 1.4F);
-         p.life[i] = this.lifetime.getFloat() * this.rng.range(0.7F, 1.3F);
-         p.d[i] = this.rng.range(0.7F, 1.3F);
-         float f = p.age[i] = fresh ? this.rng.next() * p.life[i] : 0.0F;
-         double y;
-         if (!fresh
-            && !Double.isNaN(p.ground[i])
-            && !env.solidAt(p.x[i], y = p.ground[i] + this.lowest() + this.rng.next() * Math.max(0.5F, (this.highest() - this.lowest()) * 0.3F), p.z[i])) {
-            p.teleport(i, p.x[i], y, p.z[i]);
-         }
-
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      p.a[i] = this.rng.next() * 6.283F;
+      p.b[i] = this.rng.next() * 6.283F;
+      p.vx[i] = MathHelper.func_76134_b(p.b[i]);
+      p.vz[i] = MathHelper.func_76126_a(p.b[i]);
+      p.c[i] = this.rng.next() * 50.0F;
+      p.size[i] = this.rng.range(0.6F, 1.4F);
+      p.life[i] = this.lifetime.getFloat() * this.rng.range(0.7F, 1.3F);
+      p.d[i] = this.rng.range(0.7F, 1.3F);
+      float f = p.age[i] = fresh ? this.rng.next() * p.life[i] : 0.0F;
+      double y;
+      if (!fresh
+         && !Double.isNaN(p.ground[i])
+         && !env.solidAt(p.x[i], y = p.ground[i] + this.lowest() + this.rng.next() * Math.max(0.5F, (this.highest() - this.lowest()) * 0.3F), p.z[i])) {
+         p.teleport(i, p.x[i], y, p.z[i]);
+      }
+
+      return true;
    }
 
    @Override
@@ -67,22 +67,22 @@ final class EmbersStyle extends AmbientStyleBase {
       AmbientPool p = this.pool;
       if (p.age[i] >= p.life[i]) {
          return false;
-      } else {
-         float sp = this.speed.getFloat();
-         this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
-         float zig = 0.6F * MathHelper.sin(p.age[i] * 3.1F * sp + p.a[i]);
-         double nx = p.x[i] + (this.flow[0] + p.vx[i] * zig) * sp * dt;
-         double nz = p.z[i] + (this.flow[2] + p.vz[i] * zig) * sp * dt;
-         double ny = p.y[i] + (0.75F * this.rise.getFloat() * p.d[i] + this.flow[1] * 0.3F) * sp * dt;
-         if (env.solidAt(nx, ny, nz)) {
-            return false;
-         } else {
-            p.x[i] = nx;
-            p.y[i] = ny;
-            p.z[i] = nz;
-            return true;
-         }
       }
+
+      float sp = this.speed.getFloat();
+      this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
+      float zig = 0.6F * MathHelper.func_76126_a(p.age[i] * 3.1F * sp + p.a[i]);
+      double nx = p.x[i] + (this.flow[0] + p.vx[i] * zig) * sp * dt;
+      double nz = p.z[i] + (this.flow[2] + p.vz[i] * zig) * sp * dt;
+      double ny = p.y[i] + (0.75F * this.rise.getFloat() * p.d[i] + this.flow[1] * 0.3F) * sp * dt;
+      if (env.solidAt(nx, ny, nz)) {
+         return false;
+      }
+
+      p.x[i] = nx;
+      p.y[i] = ny;
+      p.z[i] = nz;
+      return true;
    }
 
    private int emberColor(int i) {

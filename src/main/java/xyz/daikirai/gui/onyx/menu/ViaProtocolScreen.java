@@ -1,184 +1,181 @@
 package xyz.daikirai.gui.onyx.menu;
 
-import static xyz.daikirai.client.UiLanguage.format;
-import static xyz.daikirai.client.UiLanguage.text;
-
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
-import net.minecraft.client.gui.GuiMultiplayer;
-import net.minecraft.client.gui.GuiScreen;
-import xyz.daikirai.gui.onyx.Icons;
-import xyz.daikirai.gui.onyx.material.Material;
-import xyz.daikirai.gui.onyx.render.Typeface;
-import xyz.daikirai.gui.onyx.render.UI;
-import xyz.daikirai.via.ViaCompatibility;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.gui.GuiMultiplayer;
+import net.minecraft.client.gui.GuiScreen;
+import xyz.daikirai.client.UiLanguage;
+import xyz.daikirai.gui.onyx.material.Material;
+import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.via.ViaCompatibility;
 
-/** Protocol selection uses the same list, theme and controls as the world and server screens. */
 public final class ViaProtocolScreen extends AndroidListScreen {
-    private final List<ProtocolVersion> versions = new ArrayList<ProtocolVersion>();
-    private String error;
+   private final List<ProtocolVersion> versions = new ArrayList<>();
+   private String error;
 
-    public ViaProtocolScreen(GuiScreen parent) {
-        super(parent);
-    }
+   public ViaProtocolScreen(GuiScreen parent) {
+      super(parent);
+   }
 
-    @Override
-    public void initGui() {
-        // GuiScreen reinitializes on a window resize. Keep an unapplied choice across that resize.
-        ProtocolVersion pending = selectedVersion();
-        String pendingError = error;
-        super.initGui();
-        if (pending != null && versions.contains(pending)) {
-            selected = versions.indexOf(pending);
-        }
-        error = pendingError;
-        showRow(selected);
-    }
+   @Override
+   public void func_73866_w_() {
+      ProtocolVersion pending = this.selectedVersion();
+      String pendingError = this.error;
+      super.func_73866_w_();
+      if (pending != null && this.versions.contains(pending)) {
+         this.selected = this.versions.indexOf(pending);
+      }
 
-    @Override
-    protected void onShown() {
-        versions.clear();
-        versions.addAll(ViaCompatibility.versions());
-        selected = versions.indexOf(ViaCompatibility.target());
-    }
+      this.error = pendingError;
+      this.showRow(this.selected);
+   }
 
-    @Override
-    protected String title() {
-        return "Server protocol";
-    }
+   @Override
+   protected void onShown() {
+      this.versions.clear();
+      this.versions.addAll(ViaCompatibility.versions());
+      this.selected = this.versions.indexOf(ViaCompatibility.target());
+   }
 
-    @Override
-    protected String doneLabel() {
-        return "Cancel";
-    }
+   @Override
+   protected String title() {
+      return "Server protocol";
+   }
 
-    @Override
-    protected GuiScreen parentOrTitle() {
-        // The vanilla/Onyx protocol button opens from this world-independent server list.
-        if (parent instanceof GuiMultiplayer && mc.theWorld == null) return parent;
-        return super.parentOrTitle();
-    }
+   @Override
+   protected String doneLabel() {
+      return "Cancel";
+   }
 
-    @Override
-    protected String caption() {
-        String caption = error != null ? text(error)
-                : text("Current") + ": " + ViaCompatibility.name(ViaCompatibility.target())
-                + "  \u00b7  " + format("%d versions - pick one, then Apply", versions.size());
-        return ui.truncate(Typeface.CAPTION, caption, DESIGN_WIDTH - PAD * 2.0F);
-    }
+   @Override
+   protected GuiScreen parentOrTitle() {
+      return this.parent instanceof GuiMultiplayer && this.field_146297_k.field_71441_e == null ? this.parent : super.parentOrTitle();
+   }
 
-    @Override
-    public int rowCount() {
-        return versions.size();
-    }
+   @Override
+   protected String caption() {
+      String caption = this.error != null
+         ? UiLanguage.text(this.error)
+         : UiLanguage.text("Current")
+            + ": "
+            + ViaCompatibility.name(ViaCompatibility.target())
+            + "  ·  "
+            + UiLanguage.format("%d versions - pick one, then Apply", this.versions.size());
+      return this.ui.truncate(Typeface.CAPTION, caption, 612.0F);
+   }
 
-    @Override
-    protected float rowHeight() {
-        return 48.0F;
-    }
+   @Override
+   public int rowCount() {
+      return this.versions.size();
+   }
 
-    @Override
-    protected void drawRow(int index, float x, float y, float width, float height) {
-        ProtocolVersion version = versions.get(index);
-        boolean active = selected == index;
-        boolean current = version.equalTo(ViaCompatibility.target());
-        int ink = active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink();
-        int softInk = active ? Material.withAlpha(ink, 0.7F) : AndroidWallpaper.faintInk();
-        float cy = y + height / 2.0F;
+   @Override
+   protected float rowHeight() {
+      return 48.0F;
+   }
 
-        ui.circle(x + 18.0F, cy, 16.0F,
-                active ? Material.withAlpha(ink, 0.14F) : AndroidWallpaper.surfaceHigh());
-        ui.icon(active ? Icons.CHECK : "\ue640", x + 18.0F, cy, 18.0F,
-                active ? ink : AndroidWallpaper.onSurfaceVariant());
-        ui.text(Typeface.BODY_MEDIUM, ViaCompatibility.name(version), x + 48.0F, y + 17.0F,
-                ink, UI.ALIGN_LEFT);
-        ui.text(Typeface.CAPTION, text(version.equalTo(ProtocolVersion.v1_8)
-                        ? "Native - no translation" : "Connect using this version"),
-                x + 48.0F, y + 33.0F, softInk, UI.ALIGN_LEFT);
+   @Override
+   protected void drawRow(int index, float x, float y, float width, float height) {
+      ProtocolVersion version = this.versions.get(index);
+      boolean active = this.selected == index;
+      boolean current = version.equalTo(ViaCompatibility.target());
+      int ink = active ? AndroidWallpaper.onPrimaryContainer() : AndroidWallpaper.ink();
+      int softInk = active ? Material.withAlpha(ink, 0.7F) : AndroidWallpaper.faintInk();
+      float cy = y + height / 2.0F;
+      this.ui.circle(x + 18.0F, cy, 16.0F, active ? Material.withAlpha(ink, 0.14F) : AndroidWallpaper.surfaceHigh());
+      this.ui.icon(active ? "\ue5ca" : "\ue640", x + 18.0F, cy, 18.0F, active ? ink : AndroidWallpaper.onSurfaceVariant());
+      this.ui.text(Typeface.BODY_MEDIUM, ViaCompatibility.name(version), x + 48.0F, y + 17.0F, ink, 0);
+      this.ui
+         .text(
+            Typeface.CAPTION,
+            UiLanguage.text(version.equalTo(ProtocolVersion.v1_8) ? "Native - no translation" : "Connect using this version"),
+            x + 48.0F,
+            y + 33.0F,
+            softInk,
+            0
+         );
+      if (current) {
+         String label = UiLanguage.text("Current");
+         float badgeWidth = Typeface.CAPTION.width(label) + 20.0F;
+         float badgeX = x + width - badgeWidth;
+         this.ui.rounded(badgeX, cy - 10.0F, badgeWidth, 20.0F, 10.0F, active ? Material.withAlpha(ink, 0.12F) : AndroidWallpaper.primaryContainer());
+         this.ui.text(Typeface.CAPTION, label, badgeX + badgeWidth / 2.0F, cy, active ? ink : AndroidWallpaper.onPrimaryContainer(), 1);
+      }
+   }
 
-        if (current) {
-            String label = text("Current");
-            float badgeWidth = Typeface.CAPTION.width(label) + 20.0F;
-            float badgeX = x + width - badgeWidth;
-            ui.rounded(badgeX, cy - 10.0F, badgeWidth, 20.0F, 10.0F,
-                    active ? Material.withAlpha(ink, 0.12F) : AndroidWallpaper.primaryContainer());
-            ui.text(Typeface.CAPTION, label, badgeX + badgeWidth / 2.0F, cy,
-                    active ? ink : AndroidWallpaper.onPrimaryContainer(), UI.ALIGN_CENTER);
-        }
-    }
+   @Override
+   protected void buildActions(List<AndroidListScreen.Action> actions) {
+      actions.add(new AndroidListScreen.Action("Apply", 0, this::apply, this.canApply()));
+   }
 
-    @Override
-    protected void buildActions(List<Action> actions) {
-        actions.add(new Action("Apply", FILLED, this::apply, canApply()));
-    }
+   @Override
+   protected void activate(int index) {
+      if (index >= 0 && index < this.versions.size()) {
+         this.selected = index;
+         this.apply();
+      }
+   }
 
-    @Override
-    protected void activate(int index) {
-        if (index < 0 || index >= versions.size()) return;
-        selected = index;
-        apply();
-    }
+   private ProtocolVersion selectedVersion() {
+      return this.selected >= 0 && this.selected < this.versions.size() ? this.versions.get(this.selected) : null;
+   }
 
-    private ProtocolVersion selectedVersion() {
-        return selected >= 0 && selected < versions.size() ? versions.get(selected) : null;
-    }
+   private boolean canApply() {
+      ProtocolVersion version = this.selectedVersion();
+      return version != null && !version.equalTo(ViaCompatibility.target());
+   }
 
-    private boolean canApply() {
-        ProtocolVersion version = selectedVersion();
-        return version != null && !version.equalTo(ViaCompatibility.target());
-    }
+   private void apply() {
+      if (this.canApply()) {
+         try {
+            ViaCompatibility.select(this.selectedVersion());
+            this.close();
+         } catch (IOException failure) {
+            this.error = "Couldn't save the protocol selection";
+         }
+      }
+   }
 
-    private void apply() {
-        if (!canApply()) return;
-        try {
-            ViaCompatibility.select(selectedVersion());
-            close();
-        } catch (IOException failure) {
-            error = "Couldn't save the protocol selection";
-        }
-    }
+   public String selectedName() {
+      ProtocolVersion version = this.selectedVersion();
+      return version == null ? null : ViaCompatibility.name(version);
+   }
 
-    public String selectedName() {
-        ProtocolVersion version = selectedVersion();
-        return version == null ? null : ViaCompatibility.name(version);
-    }
+   public String targetName() {
+      return ViaCompatibility.name(ViaCompatibility.target());
+   }
 
-    public String targetName() {
-        return ViaCompatibility.name(ViaCompatibility.target());
-    }
+   public boolean canApplyPublic() {
+      return this.canApply();
+   }
 
-    public boolean canApplyPublic() {
-        return canApply();
-    }
+   public String rowName(int index) {
+      return index >= 0 && index < this.versions.size() ? ViaCompatibility.name(this.versions.get(index)) : null;
+   }
 
-    public String rowName(int index) {
-        return index >= 0 && index < versions.size() ? ViaCompatibility.name(versions.get(index)) : null;
-    }
+   public float[] applyCenter() {
+      return this.actionCenter("Apply");
+   }
 
-    public float[] applyCenter() {
-        return actionCenter("Apply");
-    }
+   public float scale() {
+      return this.scale;
+   }
 
-    public float scale() {
-        return scale;
-    }
+   public float originX() {
+      return this.ox;
+   }
 
-    public float originX() {
-        return ox;
-    }
+   public float originY() {
+      return this.oy;
+   }
 
-    public float originY() {
-        return oy;
-    }
+   public void clickDesign(int screenX, int screenY) {
+      this.func_73864_a(screenX, screenY, 0);
+   }
 
-    public void clickDesign(int screenX, int screenY) {
-        mouseClicked(screenX, screenY, 0);
-    }
-
-    public void pressKey(int keyCode) {
-        keyTyped('\0', keyCode);
-    }
+   public void pressKey(int keyCode) {
+      this.func_73869_a('\u0000', keyCode);
+   }
 }

@@ -15,10 +15,10 @@ public final class NearCamera {
    public static float fade(Camera cam, double x, double y, double z) {
       if (cam == null) {
          return 1.0F;
-      } else {
-         float d = (float)Math.sqrt(cam.distanceSq(x, y, z));
-         return Easing.smoothstep(0.48F, 1.2F, d);
       }
+
+      float d = (float)Math.sqrt(cam.distanceSq(x, y, z));
+      return Easing.smoothstep(0.48F, 1.2F, d);
    }
 
    public static float dark(Camera cam, double x, double y, double z, float alpha) {

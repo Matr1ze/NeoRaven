@@ -1,7 +1,8 @@
 package xyz.daikirai.render.furiah.module.ambience;
 
-import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraftforge.client.event.EntityViewRenderEvent.FogColors;
+import net.minecraftforge.client.event.EntityViewRenderEvent.RenderFogEvent;
 
 public final class FogCapture {
    private static float red = 0.75F;
@@ -21,14 +22,14 @@ public final class FogCapture {
       out[2] = blue;
    }
 
-   public static void colors(EntityViewRenderEvent.FogColors event) {
+   public static void colors(FogColors event) {
       red = event.red;
       green = event.green;
       blue = event.blue;
       linear = false;
    }
 
-   public static void fog(EntityViewRenderEvent.RenderFogEvent event, float factor) {
+   public static void fog(RenderFogEvent event, float factor) {
       if (event.fogMode == 0) {
          float[] se = vanilla(event);
          start = se[0] * factor;
@@ -37,24 +38,24 @@ public final class FogCapture {
       }
    }
 
-   private static float[] vanilla(EntityViewRenderEvent.RenderFogEvent event) {
+   private static float[] vanilla(RenderFogEvent event) {
       float f = event.farPlaneDistance;
       if (event.fogMode == -1) {
          SE[0] = 0.0F;
          SE[1] = f;
          return SE;
-      } else {
-         SE[0] = f * 0.75F;
-         SE[1] = f;
-         if (event.entity != null
-            && event.entity.worldObj != null
-            && event.entity.worldObj.provider.doesXZShowFog((int)event.entity.posX, (int)event.entity.posZ)) {
-            SE[0] = f * 0.05F;
-            SE[1] = Math.min(f, 192.0F) * 0.5F;
-         }
-
-         return SE;
       }
+
+      SE[0] = f * 0.75F;
+      SE[1] = f;
+      if (event.entity != null
+         && event.entity.field_70170_p != null
+         && event.entity.field_70170_p.field_73011_w.func_76568_b((int)event.entity.field_70165_t, (int)event.entity.field_70161_v)) {
+         SE[0] = f * 0.05F;
+         SE[1] = Math.min(f, 192.0F) * 0.5F;
+      }
+
+      return SE;
    }
 
    public static float fade(double distance) {
@@ -66,10 +67,10 @@ public final class FogCapture {
       }
    }
 
-   static void scaleFog(EntityViewRenderEvent.RenderFogEvent event, float factor) {
+   static void scaleFog(RenderFogEvent event, float factor) {
       float[] se = vanilla(event);
-      GlStateManager.setFogStart(se[0] * factor);
-      GlStateManager.setFogEnd(se[1] * factor);
+      GlStateManager.func_179102_b(se[0] * factor);
+      GlStateManager.func_179153_c(se[1] * factor);
    }
 
    static void apply(AmbientEnv env, float fallbackEnd) {

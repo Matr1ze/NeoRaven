@@ -10,8 +10,8 @@ import xyz.daikirai.render.furiah.module.hit.HitStyleBase;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class GlassShatterStyle extends HitStyleBase {
    private static final int RADIALS = 8;

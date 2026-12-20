@@ -13,8 +13,8 @@ import xyz.daikirai.render.furiah.render.Procedural;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class EnergyFissuresStyle extends LandingStyleBase {
    private static final int MAX_POINTS = 17;

@@ -1,13 +1,12 @@
 package xyz.daikirai.render.furiah.module.hit.styles;
 
-import xyz.daikirai.render.furiah.fx.kit.Glitch;
-
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Locale;
 import xyz.daikirai.render.furiah.fx.Basis;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.kit.Glass;
+import xyz.daikirai.render.furiah.fx.kit.Glitch;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.module.hit.HitFx;
 import xyz.daikirai.render.furiah.module.hit.HitStyle;
@@ -21,10 +20,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class MosaicStyle extends HitStyleBase {
    private static final int RUBY = 0;
@@ -78,11 +77,7 @@ public final class MosaicStyle extends HitStyleBase {
    private boolean shardBounced;
 
    public MosaicStyle() {
-      super(
-         HitStyle.MOSAIC,
-         0.75F,
-         new ThemeTint()
-      );
+      super(HitStyle.MOSAIC, 0.75F, new ThemeTint());
       this.glass2 = ThemeTint.detail(-4184513);
       this.glass3 = ThemeTint.detail(-868018);
       this.lead = ThemeTint.detail(-15066594);
@@ -645,7 +640,7 @@ public final class MosaicStyle extends HitStyleBase {
       }
    }
 
-   public static enum Pattern implements Displayable {
+   public enum Pattern implements Displayable {
       ROSE("Rose", "Petals round a golden heart"),
       QUATREFOIL("Quatrefoil", "Four round lobes"),
       STAR("Star", "A many-pointed star");
@@ -653,7 +648,7 @@ public final class MosaicStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private Pattern(String displayName, String description) {
+      Pattern(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

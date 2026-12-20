@@ -6,127 +6,167 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.Shader;
 import xyz.daikirai.gui.onyx.render.UI;
 
-/** Cached wallpaper textures for the notification shade and its glass cards. */
 final class NotificationBackdrop {
-    private static Shader blur;
-    private Framebuffer background, horizontal, blurred;
-    private boolean ready;
-    private int updates;
+   private static Shader blur;
+   private Framebuffer background;
+   private Framebuffer horizontal;
+   private Framebuffer blurred;
+   private boolean ready;
+   private int updates;
 
-    static void warmup() {
-        if (blur == null) blur = Shader.load("box_blur");
-    }
+   static void warmup() {
+      if (blur == null) {
+         blur = Shader.load("box_blur");
+      }
+   }
 
-    boolean ready() { return ready; }
+   boolean ready() {
+      return this.ready;
+   }
 
-    boolean resize() {
-        if (!Display.isVisible()) return false;
-        Minecraft mc = Minecraft.getMinecraft();
-        if (background != null && background.framebufferWidth == mc.displayWidth
-                && background.framebufferHeight == mc.displayHeight) return false;
-        dispose(); warmup();
-        if (!OpenGlHelper.isFramebufferEnabled()) return true;
-        background = target(mc.displayWidth, mc.displayHeight);
-        horizontal = target(Math.max(1, mc.displayWidth / 2), Math.max(1, mc.displayHeight / 2));
-        blurred = target(horizontal.framebufferWidth, horizontal.framebufferHeight);
-        mc.getFramebuffer().bindFramebuffer(true);
-        return true;
-    }
+   boolean resize() {
+      if (!Display.isVisible()) {
+         return false;
+      }
 
-    private Framebuffer target(int width, int height) {
-        Framebuffer result = new Framebuffer(width, height, false);
-        result.setFramebufferFilter(GL11.GL_LINEAR);
-        GlStateManager.bindTexture(result.framebufferTexture);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-        GlStateManager.bindTexture(0);
-        return result;
-    }
+      Minecraft mc = Minecraft.func_71410_x();
+      if (this.background != null && this.background.field_147621_c == mc.field_71443_c && this.background.field_147618_d == mc.field_71440_d) {
+         return false;
+      }
 
-    void capture(Runnable draw) {
-        if (background == null || !Display.isVisible()) return;
-        Minecraft mc = Minecraft.getMinecraft();
-        try {
-            background.bindFramebuffer(true);
-            mc.entityRenderer.setupOverlayRendering();
+      this.dispose();
+      warmup();
+      if (!OpenGlHelper.func_148822_b()) {
+         return true;
+      }
+
+      this.background = this.target(mc.field_71443_c, mc.field_71440_d);
+      this.horizontal = this.target(Math.max(1, mc.field_71443_c / 2), Math.max(1, mc.field_71440_d / 2));
+      this.blurred = this.target(this.horizontal.field_147621_c, this.horizontal.field_147618_d);
+      mc.func_147110_a().func_147610_a(true);
+      return true;
+   }
+
+   private Framebuffer target(int width, int height) {
+      Framebuffer result = new Framebuffer(width, height, false);
+      result.func_147607_a(9729);
+      GlStateManager.func_179144_i(result.field_147617_g);
+      GL11.glTexParameteri(3553, 10242, 33071);
+      GL11.glTexParameteri(3553, 10243, 33071);
+      GlStateManager.func_179144_i(0);
+      return result;
+   }
+
+   void capture(Runnable draw) {
+      if (this.background != null && Display.isVisible()) {
+         Minecraft mc = Minecraft.func_71410_x();
+
+         try {
+            this.background.func_147610_a(true);
+            mc.field_71460_t.func_78478_c();
             draw.run();
             if (blur.valid()) {
-                pass(background, horizontal, 1, 0);
-                pass(horizontal, blurred, 0, 1);
-                for (int round = 0; round < 2; round++) {
-                    pass(blurred, horizontal, 1, 0);
-                    pass(horizontal, blurred, 0, 1);
-                }
+               this.pass(this.background, this.horizontal, 1.0F, 0.0F);
+               this.pass(this.horizontal, this.blurred, 0.0F, 1.0F);
+
+               for (int round = 0; round < 2; round++) {
+                  this.pass(this.blurred, this.horizontal, 1.0F, 0.0F);
+                  this.pass(this.horizontal, this.blurred, 0.0F, 1.0F);
+               }
             }
-            updates++; ready = true;
-        } finally {
-            mc.getFramebuffer().bindFramebuffer(true);
-            mc.entityRenderer.setupOverlayRendering();
-            GlStateManager.color(1, 1, 1, 1);
-        }
-    }
 
-    private void pass(Framebuffer source, Framebuffer target, float dx, float dy) {
-        target.bindFramebuffer(true);
-        GlStateManager.matrixMode(GL11.GL_PROJECTION); GlStateManager.loadIdentity();
-        GL11.glOrtho(0, 1, 0, 1, -1, 1);
-        GlStateManager.matrixMode(GL11.GL_MODELVIEW); GlStateManager.loadIdentity();
-        GlStateManager.disableBlend(); GlStateManager.disableAlpha(); GlStateManager.disableDepth();
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        GlStateManager.disableCull();
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        GlStateManager.enableTexture2D(); GlStateManager.bindTexture(source.framebufferTexture);
-        blur.use(); blur.uniform1i("Sampler0", 0);
-        blur.uniform2f("uResolution", source.framebufferWidth, source.framebufferHeight);
-        blur.uniform2f("uBlurDir", dx, dy); blur.uniform1f("uRadius", Blur.samplingRadius());
-        GlStateManager.color(1, 1, 1, 1);
-        quad(0, 0, 1, 1, false);
-        Shader.unbind();
-        if (culling) GlStateManager.enableCull();
-    }
+            this.updates++;
+            this.ready = true;
+         } finally {
+            mc.func_147110_a().func_147610_a(true);
+            mc.field_71460_t.func_78478_c();
+            GlStateManager.func_179131_c(1.0F, 1.0F, 1.0F, 1.0F);
+         }
+      }
+   }
 
-    void draw(UI ui, float width, float height, int tint, float offset) {
-        if (!ready) return;
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        GlStateManager.enableTexture2D(); GlStateManager.bindTexture(background.framebufferTexture);
-        GlStateManager.color(1, 1, 1, 1);
-        // Menu wallpapers can leave their final scrim alpha in the target; the shade itself is opaque.
-        GlStateManager.disableBlend();
-        quad(0, 0, width, height, true);
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
-        GlStateManager.disableTexture2D();
-        glass(ui, 0, 0, width, height, 0, tint, offset);
-    }
+   private void pass(Framebuffer source, Framebuffer target, float dx, float dy) {
+      target.func_147610_a(true);
+      GlStateManager.func_179128_n(5889);
+      GlStateManager.func_179096_D();
+      GL11.glOrtho(0.0, 1.0, 0.0, 1.0, -1.0, 1.0);
+      GlStateManager.func_179128_n(5888);
+      GlStateManager.func_179096_D();
+      GlStateManager.func_179084_k();
+      GlStateManager.func_179118_c();
+      GlStateManager.func_179097_i();
+      boolean culling = GL11.glIsEnabled(2884);
+      GlStateManager.func_179129_p();
+      GlStateManager.func_179138_g(OpenGlHelper.field_77478_a);
+      GlStateManager.func_179098_w();
+      GlStateManager.func_179144_i(source.field_147617_g);
+      blur.use();
+      blur.uniform1i("Sampler0", 0);
+      blur.uniform2f("uResolution", source.field_147621_c, source.field_147618_d);
+      blur.uniform2f("uBlurDir", dx, dy);
+      blur.uniform1f("uRadius", Blur.samplingRadius());
+      GlStateManager.func_179131_c(1.0F, 1.0F, 1.0F, 1.0F);
+      quad(0.0F, 0.0F, 1.0F, 1.0F, false);
+      Shader.unbind();
+      if (culling) {
+         GlStateManager.func_179089_o();
+      }
+   }
 
-    boolean glass(UI ui, float x, float y, float width, float height, float radius, int tint, float offset) {
-        return ready && blur.valid()
-                && ui.glass(x, y, width, height, radius, blurred.framebufferTexture, offset, tint, 0.55F);
-    }
+   void draw(UI ui, float width, float height, int tint, float offset) {
+      if (this.ready) {
+         GlStateManager.func_179138_g(OpenGlHelper.field_77478_a);
+         GlStateManager.func_179098_w();
+         GlStateManager.func_179144_i(this.background.field_147617_g);
+         GlStateManager.func_179131_c(1.0F, 1.0F, 1.0F, 1.0F);
+         GlStateManager.func_179084_k();
+         quad(0.0F, 0.0F, width, height, true);
+         GlStateManager.func_179147_l();
+         GlStateManager.func_179120_a(770, 771, 1, 771);
+         GlStateManager.func_179090_x();
+         this.glass(ui, 0.0F, 0.0F, width, height, 0.0F, tint, offset);
+      }
+   }
 
-    boolean dispersion(UI ui, float x, float y, float width, float height, float radius, int tint, float offset) {
-        return ready && blur.valid()
-                && ui.hudDispersion(x, y, width, height, radius, tint, blurred.framebufferTexture, offset);
-    }
+   boolean glass(UI ui, float x, float y, float width, float height, float radius, int tint, float offset) {
+      return this.ready && blur.valid() && ui.glass(x, y, width, height, radius, this.blurred.field_147617_g, offset, tint, 0.55F);
+   }
 
-    private static void quad(float x, float y, float w, float h, boolean flip) {
-        GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(0, flip ? 1 : 0); GL11.glVertex2f(x, y);
-        GL11.glTexCoord2f(0, flip ? 0 : 1); GL11.glVertex2f(x, y + h);
-        GL11.glTexCoord2f(1, flip ? 0 : 1); GL11.glVertex2f(x + w, y + h);
-        GL11.glTexCoord2f(1, flip ? 1 : 0); GL11.glVertex2f(x + w, y);
-        GL11.glEnd();
-    }
+   boolean dispersion(UI ui, float x, float y, float width, float height, float radius, int tint, float offset) {
+      return this.ready && blur.valid() && ui.hudDispersion(x, y, width, height, radius, tint, this.blurred.field_147617_g, offset);
+   }
 
-    void dispose() {
-        if (background != null) background.deleteFramebuffer();
-        if (horizontal != null) horizontal.deleteFramebuffer();
-        if (blurred != null) blurred.deleteFramebuffer();
-        background = horizontal = blurred = null; ready = false;
-    }
+   private static void quad(float x, float y, float w, float h, boolean flip) {
+      GL11.glBegin(7);
+      GL11.glTexCoord2f(0.0F, flip ? 1.0F : 0.0F);
+      GL11.glVertex2f(x, y);
+      GL11.glTexCoord2f(0.0F, flip ? 0.0F : 1.0F);
+      GL11.glVertex2f(x, y + h);
+      GL11.glTexCoord2f(1.0F, flip ? 0.0F : 1.0F);
+      GL11.glVertex2f(x + w, y + h);
+      GL11.glTexCoord2f(1.0F, flip ? 1.0F : 0.0F);
+      GL11.glVertex2f(x + w, y);
+      GL11.glEnd();
+   }
+
+   void dispose() {
+      if (this.background != null) {
+         this.background.func_147608_a();
+      }
+
+      if (this.horizontal != null) {
+         this.horizontal.func_147608_a();
+      }
+
+      if (this.blurred != null) {
+         this.blurred.func_147608_a();
+      }
+
+      this.background = this.horizontal = this.blurred = null;
+      this.ready = false;
+   }
 }

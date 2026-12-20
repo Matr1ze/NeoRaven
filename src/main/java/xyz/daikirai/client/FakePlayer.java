@@ -1,6 +1,10 @@
 package xyz.daikirai.client;
 
 import com.mojang.authlib.GameProfile;
+import java.lang.ref.WeakReference;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -11,102 +15,105 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import xyz.daikirai.module.render.VictoryEffectModule;
 
-import java.lang.ref.WeakReference;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
-
-/** A client-side practice target using the local player's skin. */
 public final class FakePlayer extends EntityOtherPlayerMP {
-    private static WeakReference<FakePlayer> active = new WeakReference<>(null);
+   private static WeakReference<FakePlayer> active = new WeakReference<>(null);
+   private final boolean damageable;
+   private final ResourceLocation skin;
+   private final String skinType;
 
-    private final boolean damageable;
-    private final ResourceLocation skin;
-    private final String skinType;
+   private FakePlayer(WorldClient world, EntityPlayerSP player, boolean damageable) {
+      super(world, new GameProfile(UUID.randomUUID(), "FakePlayer"));
+      this.damageable = damageable;
+      this.skin = player.func_110306_p();
+      this.skinType = player.func_175154_l();
+      this.func_70606_j(20.0F);
+   }
 
-    private FakePlayer(WorldClient world, EntityPlayerSP player, boolean damageable) {
-        super(world, new GameProfile(UUID.randomUUID(), "FakePlayer"));
-        this.damageable = damageable;
-        skin = player.getLocationSkin();
-        skinType = player.getSkinType();
-        setHealth(20.0F);
-    }
+   public static int clear() {
+      WorldClient world = Minecraft.func_71410_x().field_71441_e;
+      if (world == null) {
+         return 0;
+      }
 
-    public static int clear() {
-        WorldClient world = Minecraft.getMinecraft().theWorld;
-        if (world == null) return 0;
-        int removed = 0;
-        Set<EntityPlayer> targets = new HashSet<>(world.playerEntities);
-        // A target in an unloaded chunk can still be registered by ID.
-        FakePlayer previous = active.get();
-        if (previous != null && previous.worldObj == world) targets.add(previous);
-        for (EntityPlayer player : targets) {
-            if (player instanceof FakePlayer && world.getEntityByID(player.getEntityId()) == player) {
-                world.removeEntityFromWorld(player.getEntityId());
-                removed++;
+      int removed = 0;
+      Set<EntityPlayer> targets = new HashSet<>(world.field_73010_i);
+      FakePlayer previous = active.get();
+      if (previous != null && previous.field_70170_p == world) {
+         targets.add(previous);
+      }
+
+      for (EntityPlayer player : targets) {
+         if (player instanceof FakePlayer && world.func_73045_a(player.func_145782_y()) == player) {
+            world.func_73028_b(player.func_145782_y());
+            removed++;
+         }
+      }
+
+      active.clear();
+      return removed;
+   }
+
+   public static boolean spawn(boolean damageable) {
+      Minecraft mc = Minecraft.func_71410_x();
+      WorldClient world = mc.field_71441_e;
+      EntityPlayerSP player = mc.field_71439_g;
+      if (world != null && player != null) {
+         clear();
+         FakePlayer target = new FakePlayer(world, player, damageable);
+         float yaw = player.field_70177_z + 180.0F;
+         double angle = Math.toRadians(player.field_70177_z);
+         target.func_70080_a(player.field_70165_t - 2.0 * Math.sin(angle), player.field_70163_u, player.field_70161_v + 2.0 * Math.cos(angle), yaw, 0.0F);
+         if (!world.func_175667_e(new BlockPos(target)) || !world.func_72945_a(target, target.func_174813_aQ()).isEmpty()) {
+            target.func_70080_a(player.field_70165_t, player.field_70163_u, player.field_70161_v, yaw, 0.0F);
+         }
+
+         target.field_70759_as = target.field_70758_at = yaw;
+         target.field_70761_aq = target.field_70760_ar = yaw;
+         int id = -target.func_145782_y();
+
+         while (world.func_73045_a(id) != null) {
+            id--;
+         }
+
+         world.func_73027_a(id, target);
+         active = new WeakReference<>(target);
+         return true;
+      } else {
+         return false;
+      }
+   }
+
+   public ResourceLocation func_110306_p() {
+      return this.skin;
+   }
+
+   public String func_175154_l() {
+      return this.skinType;
+   }
+
+   public boolean func_70097_a(DamageSource source, float amount) {
+      EntityPlayerSP player = Minecraft.func_71410_x().field_71439_g;
+      if (this.func_70089_S() && amount > 0.0F && player != null && source.func_76346_g() == player && this.field_70172_ad <= this.field_70771_an / 2) {
+         this.field_70172_ad = this.field_70771_an;
+         this.field_70737_aN = this.field_70738_aO = 10;
+         VictoryEffectModule debug = VictoryEffectModule.debugInstance();
+         if (this.damageable || debug != null) {
+            this.func_70606_j(this.func_110143_aJ() - amount);
+            if (this.func_110143_aJ() <= 0.0F && debug != null) {
+               debug.onPracticeKill(this);
             }
-        }
-        active.clear();
-        return removed;
-    }
+         }
 
-    public static boolean spawn(boolean damageable) {
-        Minecraft mc = Minecraft.getMinecraft();
-        WorldClient world = mc.theWorld;
-        EntityPlayerSP player = mc.thePlayer;
-        if (world == null || player == null) return false;
+         return true;
+      } else {
+         return false;
+      }
+   }
 
-        clear();
-
-        FakePlayer target = new FakePlayer(world, player, damageable);
-        float yaw = player.rotationYaw + 180.0F;
-        double angle = Math.toRadians(player.rotationYaw);
-        target.setPositionAndRotation(player.posX - 2.0 * Math.sin(angle), player.posY,
-                player.posZ + 2.0 * Math.cos(angle), yaw, 0.0F);
-        if (!world.isBlockLoaded(new BlockPos(target))
-                || !world.getCollidingBoundingBoxes(target, target.getEntityBoundingBox()).isEmpty()) {
-            target.setPositionAndRotation(player.posX, player.posY, player.posZ, yaw, 0.0F);
-        }
-        target.rotationYawHead = target.prevRotationYawHead = yaw;
-        target.renderYawOffset = target.prevRenderYawOffset = yaw;
-
-        int id = -target.getEntityId();
-        while (world.getEntityByID(id) != null) id--;
-        world.addEntityToWorld(id, target);
-        active = new WeakReference<>(target);
-        return true;
-    }
-
-    @Override
-    public ResourceLocation getLocationSkin() {
-        return skin;
-    }
-
-    @Override
-    public String getSkinType() {
-        return skinType;
-    }
-
-    @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-        EntityPlayerSP player = Minecraft.getMinecraft().thePlayer;
-        if (!isEntityAlive() || !(amount > 0.0F) || player == null || source.getEntity() != player
-                || hurtResistantTime > maxHurtResistantTime / 2) return false;
-        hurtResistantTime = maxHurtResistantTime;
-        hurtTime = maxHurtTime = 10;
-        VictoryEffectModule debug = VictoryEffectModule.debugInstance();
-        if (damageable || debug != null) {
-            setHealth(getHealth() - amount);
-            if (getHealth() <= 0 && debug != null) debug.onPracticeKill(this);
-        }
-        return true;
-    }
-
-    @Override
-    protected void onDeathUpdate() {
-        super.onDeathUpdate();
-        if (isDead && worldObj.getEntityByID(getEntityId()) == this) {
-            ((WorldClient) worldObj).removeEntityFromWorld(getEntityId());
-        }
-    }
+   protected void func_70609_aI() {
+      super.func_70609_aI();
+      if (this.field_70128_L && this.field_70170_p.func_73045_a(this.func_145782_y()) == this) {
+         ((WorldClient)this.field_70170_p).func_73028_b(this.func_145782_y());
+      }
+   }
 }

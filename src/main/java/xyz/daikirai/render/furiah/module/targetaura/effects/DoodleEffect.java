@@ -12,10 +12,10 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class DoodleEffect extends AuraEffect {
    private static final int NIGHT = -3549953;
@@ -47,12 +47,7 @@ public final class DoodleEffect extends AuraEffect {
    private final Sketch.Plane plane = new Sketch.Plane();
 
    public DoodleEffect() {
-      super(
-         EffectType.DOODLE,
-         "doodle",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.DOODLE, "doodle", new ThemeTint(), true);
       this.highlights = ThemeTint.detail(-14020);
       this.tool = this.setting(
          new ModeSetting<>(
@@ -391,7 +386,7 @@ public final class DoodleEffect extends AuraEffect {
       );
    }
 
-   public static enum Doodles implements Displayable {
+   public enum Doodles implements Displayable {
       CIRCLE_ARROWS("Circle + arrows", "Just the circle and the arrows"),
       STARS("Stars", "And a few stars"),
       CROWN("Crown", "And a crown on the head"),
@@ -401,7 +396,7 @@ public final class DoodleEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private Doodles(String displayName, String description) {
+      Doodles(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

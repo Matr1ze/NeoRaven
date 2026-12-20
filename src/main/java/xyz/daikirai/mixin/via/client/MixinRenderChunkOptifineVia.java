@@ -8,17 +8,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.daikirai.via.modern.ViaModernWorldProtocol;
 
-/**
- * OptiFine M5 replaces the interface query with these section-empty helpers. They do not exist in
- * vanilla/Forge's RenderChunk, so this mixin is only applied when OptiFine is present (see OptifineMixinPlugin).
- */
 @Mixin(RenderChunk.class)
 public abstract class MixinRenderChunkOptifineVia {
-    @Dynamic("OptiFine M5 adds these section-empty helpers after the compile-time Forge class")
-    @SuppressWarnings("target")
-    @Inject(method={"isChunkRegionEmpty()Z", "isChunkRegionEmpty(Lnet/minecraft/util/BlockPos;)Z"},
-            at=@At("RETURN"),cancellable=true,remap=false,require=0)
-    private void boop$sourceOptifineSection(CallbackInfoReturnable<Boolean> callback) {
-        if(callback.getReturnValue()&&ViaModernWorldProtocol.hasRenderableSection(((RenderChunk)(Object)this).getPosition()))callback.setReturnValue(false);
-    }
+   @Inject(
+      method = {"isChunkRegionEmpty()Z", "isChunkRegionEmpty(Lnet/minecraft/util/BlockPos;)Z"},
+      at = @At("RETURN"),
+      cancellable = true,
+      remap = false,
+      require = 0
+   )
+   @Dynamic("OptiFine M5 adds these section-empty helpers after the compile-time Forge class")
+   private void boop$sourceOptifineSection(CallbackInfoReturnable<Boolean> callback) {
+      if (callback.getReturnValue() && ViaModernWorldProtocol.hasRenderableSection(((RenderChunk)(Object)this).func_178568_j())) {
+         callback.setReturnValue(false);
+      }
+   }
 }

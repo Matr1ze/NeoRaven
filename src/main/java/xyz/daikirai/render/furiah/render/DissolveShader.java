@@ -1,12 +1,14 @@
 package xyz.daikirai.render.furiah.render;
 
+import net.minecraft.client.renderer.OpenGlHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GL20;
 import xyz.daikirai.render.furiah.asset.AssetSource;
 import xyz.daikirai.render.furiah.asset.ShaderFiles;
-import net.minecraft.client.renderer.OpenGlHelper;
-import org.lwjgl.opengl.GL20;
 
 public final class DissolveShader {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final String VERT = "fx/dissolve.vsh";
    private static final String FRAG = "fx/dissolve.fsh";
    private static boolean compiled;
@@ -69,13 +71,13 @@ public final class DissolveShader {
    public static boolean available() {
       if (OptiFineCompat.shadersActive()) {
          return false;
-      } else {
-         if (!compiled || filesGeneration != AssetSource.generation()) {
-            compile();
-         }
-
-         return program != 0 && !broken;
       }
+
+      if (!compiled || filesGeneration != AssetSource.generation()) {
+         compile();
+      }
+
+      return program != 0 && !broken;
    }
 
    static void begin(BodyProxy.Look look, double ox, double oy, double oz) {
@@ -108,7 +110,7 @@ public final class DissolveShader {
       }
 
       broken = false;
-      if (!OpenGlHelper.shadersSupported) {
+      if (!OpenGlHelper.field_148824_g) {
          broken = true;
       } else {
          String vertex = ShaderFiles.text("fx/dissolve.vsh");
@@ -128,29 +130,31 @@ public final class DissolveShader {
                GL20.glAttachShader(p, vs);
                GL20.glAttachShader(p, fs);
                GL20.glLinkProgram(p);
-               if (GL20.glGetProgrami(p, 35714) != 0) {
-                  program = p;
-                  uOrigin = GL20.glGetUniformLocation(p, "uOrigin");
-                  uProgress = GL20.glGetUniformLocation(p, "uProgress");
-                  uNoise = GL20.glGetUniformLocation(p, "uNoise");
-                  uEdge = GL20.glGetUniformLocation(p, "uEdge");
-                  uEdgeColor = GL20.glGetUniformLocation(p, "uEdgeColor");
-                  uAlpha = GL20.glGetUniformLocation(p, "uAlpha");
-                  uLit = GL20.glGetUniformLocation(p, "uLit");
-                  GL20.glUseProgram(p);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uLightmap"), 1);
+               if (GL20.glGetProgrami(p, 35714) == 0) {
+                  LOG.warn("Dissolve shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
+                  fail("the shader did not link", null);
                   return;
                }
 
-               LOG.warn("Dissolve shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
-               fail("the shader did not link", null);
+               program = p;
+               uOrigin = GL20.glGetUniformLocation(p, "uOrigin");
+               uProgress = GL20.glGetUniformLocation(p, "uProgress");
+               uNoise = GL20.glGetUniformLocation(p, "uNoise");
+               uEdge = GL20.glGetUniformLocation(p, "uEdge");
+               uEdgeColor = GL20.glGetUniformLocation(p, "uEdgeColor");
+               uAlpha = GL20.glGetUniformLocation(p, "uAlpha");
+               uLit = GL20.glGetUniformLocation(p, "uLit");
+               GL20.glUseProgram(p);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uLightmap"), 1);
             } catch (RuntimeException | LinkageError var9) {
                fail("shader setup failed", var9);
                return;
             } finally {
                GL20.glUseProgram(before);
             }
+
+            return;
          }
       }
    }

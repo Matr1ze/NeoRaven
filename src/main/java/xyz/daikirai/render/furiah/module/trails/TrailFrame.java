@@ -1,10 +1,10 @@
 package xyz.daikirai.render.furiah.module.trails;
 
+import net.minecraft.world.World;
 import xyz.daikirai.render.furiah.fx.FxParticles;
 import xyz.daikirai.render.furiah.fx.trail.LightCache;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.Easing;
-import net.minecraft.world.World;
 
 public final class TrailFrame {
    public final Camera cam = new Camera();
@@ -102,16 +102,18 @@ public final class TrailFrame {
    public float nearFade(double x, double y, double z) {
       if (this.nearOuter <= 0.0F) {
          return 1.0F;
-      } else {
-         double dx = x - this.eyeX;
-         double dy = y - this.eyeY;
-         double dz = z - this.eyeZ;
-         float d = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
-         return Easing.smoothstep(this.nearInner, this.nearOuter, d);
       }
+
+      double dx = x - this.eyeX;
+      double dy = y - this.eyeY;
+      double dz = z - this.eyeZ;
+      float d = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
+      return Easing.smoothstep(this.nearInner, this.nearOuter, d);
    }
 
-   public float fog(double x, double y, double z) { return 1.0F; }
+   public float fog(double x, double y, double z) {
+      return 1.0F;
+   }
 
    public float pixels(float width, double x, double y, double z) {
       double dx = x - this.eyeX;

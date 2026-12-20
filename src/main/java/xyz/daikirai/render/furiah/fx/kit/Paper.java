@@ -369,9 +369,6 @@ public final class Paper {
                qz = kz + (qz - kz) * show;
             }
 
-            double nz;
-            double e1x;
-            double e2x;
             double ny;
             double e2y;
             double e1z;
@@ -379,6 +376,9 @@ public final class Paper {
             double e1y;
             double nx;
             double l;
+            double nz;
+            double e1x;
+            double e2x;
             if (!(
                (
                      l = Math.sqrt(

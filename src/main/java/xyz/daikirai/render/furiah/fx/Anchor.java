@@ -47,24 +47,24 @@ public final class Anchor {
    }
 
    public static Anchor entity(Entity e, double offX, double offY, double offZ, boolean follow, float partialTicks) {
-      double fx = e.lastTickPosX + (e.posX - e.lastTickPosX) * partialTicks;
-      double fy = e.lastTickPosY + (e.posY - e.lastTickPosY) * partialTicks;
-      double fz = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partialTicks;
+      double fx = e.field_70142_S + (e.field_70165_t - e.field_70142_S) * partialTicks;
+      double fy = e.field_70137_T + (e.field_70163_u - e.field_70137_T) * partialTicks;
+      double fz = e.field_70136_U + (e.field_70161_v - e.field_70136_U) * partialTicks;
       return new Anchor(e, follow, fx, fy, fz, offX, offY, offZ);
    }
 
    public void update(float partialTicks, World world) {
       if (this.entity != null) {
-         boolean gone = this.entity.isDead
+         boolean gone = this.entity.field_70128_L
             || world == null
-            || this.entity.worldObj != world
-            || world.getEntityByID(this.entity.getEntityId()) != this.entity;
+            || this.entity.field_70170_p != world
+            || world.func_73045_a(this.entity.func_145782_y()) != this.entity;
          if (gone) {
             this.entity = null;
          } else if (this.follow) {
-            this.feetX = this.entity.lastTickPosX + (this.entity.posX - this.entity.lastTickPosX) * partialTicks;
-            this.feetY = this.entity.lastTickPosY + (this.entity.posY - this.entity.lastTickPosY) * partialTicks;
-            this.feetZ = this.entity.lastTickPosZ + (this.entity.posZ - this.entity.lastTickPosZ) * partialTicks;
+            this.feetX = this.entity.field_70142_S + (this.entity.field_70165_t - this.entity.field_70142_S) * partialTicks;
+            this.feetY = this.entity.field_70137_T + (this.entity.field_70163_u - this.entity.field_70137_T) * partialTicks;
+            this.feetZ = this.entity.field_70136_U + (this.entity.field_70161_v - this.entity.field_70136_U) * partialTicks;
          }
       }
 

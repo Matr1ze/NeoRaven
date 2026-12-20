@@ -1,249 +1,244 @@
 package xyz.daikirai.gui.onyx.menu;
 
-import xyz.daikirai.client.UiLanguage;
-import net.minecraft.client.audio.PositionedSoundRecord;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.util.ResourceLocation;
-import org.lwjgl.input.Keyboard;
-import xyz.daikirai.gui.ColorEditor;
-import xyz.daikirai.gui.onyx.Icons;
-import xyz.daikirai.gui.onyx.Widgets;
-import xyz.daikirai.gui.onyx.hud.AndroidClock;
-import xyz.daikirai.gui.onyx.material.Material;
-import xyz.daikirai.gui.onyx.material.Scheme;
-import xyz.daikirai.gui.onyx.render.Typeface;
-import xyz.daikirai.gui.onyx.render.UI;
-import xyz.daikirai.module.setting.ColorSetting;
-
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
+import net.minecraft.client.audio.PositionedSoundRecord;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.ResourceLocation;
+import xyz.daikirai.client.UiLanguage;
+import xyz.daikirai.gui.ColorEditor;
+import xyz.daikirai.gui.onyx.Widgets;
+import xyz.daikirai.gui.onyx.hud.AndroidClock;
+import xyz.daikirai.gui.onyx.material.Material;
+import xyz.daikirai.gui.onyx.material.Scheme;
+import xyz.daikirai.gui.onyx.render.Typeface;
+import xyz.daikirai.module.setting.ColorSetting;
 
-/** Background settings shared by the title screens, with a live wallpaper preview. */
 final class BackgroundScreen extends MenuScreen {
+   private static final float PANEL_HEIGHT = 442.0F;
+   private static final float LEFT = 22.0F;
+   private static final float WIDTH = 516.0F;
+   private static final float PREVIEW_Y = 52.0F;
+   private static final float PREVIEW_H = 150.0F;
+   private static final float ROWS_Y = 216.0F;
+   private static final float ROW_H = 36.0F;
+   private static final float ROW_GAP = 6.0F;
+   private static final float MENU_W = 208.0F;
+   private static final float MENU_X = 330.0F;
+   private static final float DOCK_Y = rowY(1);
+   private static final float DARK_Y = rowY(2);
+   private static final String[] BLUR_OPTIONS = new String[]{"Off", "Mica", "Frosted glass"};
+   private static final String[] CLOCK_OPTIONS = new String[]{"Digital", "Analog"};
+   private final ColorSetting dockColor = new ColorSetting("Dock colour", -1);
+   private final List<MenuBackground.Style> backgrounds = Arrays.asList(MenuBackground.styles());
+   private final BackgroundScreen.Dropdown wallpaper = new BackgroundScreen.Dropdown(
+      "Background image",
+      rowY(0),
+      this.backgrounds.size(),
+      index -> MenuBackground.label(this.backgrounds.get(index)),
+      () -> this.backgrounds.indexOf(MenuBackground.current()),
+      index -> MenuBackground.select(this.backgrounds.get(index))
+   );
+   private final BackgroundScreen.Dropdown blur = new BackgroundScreen.Dropdown(
+      "Background blur", rowY(3), BLUR_OPTIONS.length, index -> BLUR_OPTIONS[index], MenuTheme::blurMode, MenuTheme::setBlurMode
+   );
+   private final BackgroundScreen.Dropdown clock = new BackgroundScreen.Dropdown(
+      "Clock face", rowY(4), CLOCK_OPTIONS.length, index -> CLOCK_OPTIONS[index], MenuTheme::clockStyle, MenuTheme::setClockStyle
+   );
+   private final BackgroundScreen.Dropdown[] dropdowns = new BackgroundScreen.Dropdown[]{this.wallpaper, this.blur, this.clock};
+   private BackgroundScreen.Dropdown openDropdown;
 
-    private static final float PANEL_HEIGHT = 442.0F;
-    private static final float LEFT = 22.0F;
-    private static final float WIDTH = 516.0F;
-    private static final float PREVIEW_Y = 52.0F;
-    private static final float PREVIEW_H = 150.0F;
-    private static final float ROWS_Y = PREVIEW_Y + PREVIEW_H + 14.0F;
-    private static final float ROW_H = 36.0F;
-    private static final float ROW_GAP = 6.0F;
-    private static final float MENU_W = 208.0F;
-    private static final float MENU_X = LEFT + WIDTH - MENU_W;
-    private static final float DOCK_Y = rowY(1);
-    private static final float DARK_Y = rowY(2);
+   BackgroundScreen(GuiScreen parent) {
+      super(parent, 560.0F, 442.0F);
+      this.dockColor.setAppearance(MenuTheme.dockColor() == 0 ? -1 : MenuTheme.dockColor(), MenuTheme.dockFollows());
+   }
 
-    private final ColorSetting dockColor = new ColorSetting("Dock colour", 0xFFFFFFFF);
-    private final List<MenuBackground.Style> backgrounds = Arrays.asList(MenuBackground.styles());
+   private static float rowY(int index) {
+      return 216.0F + index * 42.0F;
+   }
 
-    private final Dropdown wallpaper = new Dropdown("Background image", rowY(0), backgrounds.size(),
-            index -> MenuBackground.label(backgrounds.get(index)),
-            () -> backgrounds.indexOf(MenuBackground.current()), index -> MenuBackground.select(backgrounds.get(index)));
-    private final Dropdown blur = new Dropdown("Background blur", rowY(3), MenuTheme.BLUR_OPTIONS.length,
-            index -> MenuTheme.BLUR_OPTIONS[index], MenuTheme::blurMode, MenuTheme::setBlurMode);
-    private final Dropdown clock = new Dropdown("Clock face", rowY(4), MenuTheme.CLOCK_OPTIONS.length,
-            index -> MenuTheme.CLOCK_OPTIONS[index], MenuTheme::clockStyle, MenuTheme::setClockStyle);
-    private final Dropdown[] dropdowns = {wallpaper, blur, clock};
-    private Dropdown openDropdown;
+   private static boolean rowHit(float y, float mx, float my) {
+      return mx >= 22.0F && mx < 538.0F && my >= y && my < y + 36.0F;
+   }
 
-    BackgroundScreen(GuiScreen parent) {
-        super(parent, 560.0F, PANEL_HEIGHT);
-        dockColor.setAppearance(MenuTheme.dockColor() == 0 ? 0xFFFFFFFF : MenuTheme.dockColor(),
-                MenuTheme.dockFollows());
-    }
+   @Override
+   void drawContent(Scheme s) {
+      this.title("Menu background");
+      int wanted = this.dockColor.followsTheme() ? 0 : this.dockColor.color();
+      if (wanted != MenuTheme.dockColor() || this.dockColor.followsTheme() != MenuTheme.dockFollows()) {
+         MenuTheme.setDock(this.dockColor.color(), this.dockColor.followsTheme());
+      }
 
-    private static float rowY(int index) {
-        return ROWS_Y + index * (ROW_H + ROW_GAP);
-    }
+      MenuBackground.Style current = MenuBackground.current();
+      this.ui.scissorPush(22.0F, 52.0F, 516.0F, 150.0F);
+      MenuBackground.drawInto(this.ui, this.previewStyle(), 22.0F, 52.0F, 516.0F, 150.0F, false, System.currentTimeMillis());
+      this.ui.scissorPop();
+      this.ui.outline(22.0F, 52.0F, 516.0F, 150.0F, 18.0F, 1.0F, s.outlineVariant);
+      this.drawDropdown(s, this.wallpaper, MenuBackground.label(current));
+      this.drawDock(s);
+      this.drawDarkMode(s);
+      this.drawDropdown(s, this.blur, this.blur.optionLabel.apply(MenuTheme.blurMode()));
+      if (!current.wallpaper()) {
+         this.caption(s, this.blur.y, "Only affects wallpapers");
+      }
 
-    private static boolean rowHit(float y, float mx, float my) {
-        return mx >= LEFT && mx < LEFT + WIDTH && my >= y && my < y + ROW_H;
-    }
+      this.drawDropdown(s, this.clock, this.clock.optionLabel.apply(MenuTheme.clockStyle()));
+      this.drawClockGlyph(s, 422.0F, this.clock.y + 18.0F, 11.0F, MenuTheme.clockStyle() == 1);
+   }
 
-    @Override
-    void drawContent(Scheme s) {
-        title("Menu background");
-        // The colour editor writes into the setting; mirror its saved value into the menu theme.
-        int wanted = dockColor.followsTheme() ? 0 : dockColor.color();
-        if (wanted != MenuTheme.dockColor() || dockColor.followsTheme() != MenuTheme.dockFollows()) {
-            MenuTheme.setDock(dockColor.color(), dockColor.followsTheme());
-        }
+   private MenuBackground.Style previewStyle() {
+      int hovered = this.openDropdown == this.wallpaper ? this.wallpaper.optionAt(this.mx, this.my) : -1;
+      return hovered >= 0 ? this.backgrounds.get(hovered) : MenuBackground.current();
+   }
 
-        MenuBackground.Style current = MenuBackground.current();
-        ui.scissorPush(LEFT, PREVIEW_Y, WIDTH, PREVIEW_H);
-        MenuBackground.drawInto(ui, previewStyle(), LEFT, PREVIEW_Y, WIDTH, PREVIEW_H, false,
-                System.currentTimeMillis());
-        ui.scissorPop();
-        ui.outline(LEFT, PREVIEW_Y, WIDTH, PREVIEW_H, 18.0F, 1.0F, s.outlineVariant);
+   @Override
+   void drawOverlay(Scheme s) {
+      if (this.openDropdown != null) {
+         BackgroundScreen.Dropdown dropdown = this.openDropdown;
+         String[] options = new String[dropdown.count];
 
-        drawDropdown(s, wallpaper, MenuBackground.label(current));
-        drawDock(s);
-        drawDarkMode(s);
-        drawDropdown(s, blur, blur.optionLabel.apply(MenuTheme.blurMode()));
-        if (!current.wallpaper()) {
-            caption(s, blur.y, "Only affects wallpapers");
-        }
-        drawDropdown(s, clock, clock.optionLabel.apply(MenuTheme.clockStyle()));
-        drawClockGlyph(s, LEFT + WIDTH - 116.0F, clock.y + ROW_H / 2.0F, 11.0F,
-                MenuTheme.clockStyle() == MenuTheme.CLOCK_ANALOG);
-    }
-
-    private MenuBackground.Style previewStyle() {
-        int hovered = openDropdown == wallpaper ? wallpaper.optionAt(mx, my) : -1;
-        return hovered >= 0 ? backgrounds.get(hovered) : MenuBackground.current();
-    }
-
-    @Override
-    void drawOverlay(Scheme s) {
-        if (openDropdown == null) {
-            return;
-        }
-        Dropdown dropdown = openDropdown;
-        String[] options = new String[dropdown.count];
-        for (int i = 0; i < options.length; i++) {
+         for (int i = 0; i < options.length; i++) {
             options[i] = dropdown.optionLabel.apply(i);
-        }
-        Widgets.menu(ui, s, MENU_X, dropdown.popupY(), MENU_W, options, dropdown.selected.getAsInt(),
-                dropdown.optionAt(mx, my), 1.0F);
-    }
+         }
 
-    private void drawRow(Scheme s, float y, String label) {
-        boolean hovered = rowHit(y, mx, my) && (openDropdown == null || !openDropdown.popupHit(mx, my));
-        ui.rounded(LEFT, y, WIDTH, ROW_H, 14.0F,
-                Material.mix(s.surfaceContainerHighest, s.onSurface, hovered ? 0.08F : 0.0F));
-        ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(label), LEFT + 18.0F, y + ROW_H / 2.0F, s.onSurface, UI.ALIGN_LEFT);
-    }
+         Widgets.menu(this.ui, s, 330.0F, dropdown.popupY(), 208.0F, options, dropdown.selected.getAsInt(), dropdown.optionAt(this.mx, this.my), 1.0F);
+      }
+   }
 
-    private void drawDropdown(Scheme s, Dropdown dropdown, String summary) {
-        drawRow(s, dropdown.y, dropdown.label);
-        float centerY = dropdown.y + ROW_H / 2.0F;
-        ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(summary), LEFT + WIDTH - 44.0F, centerY, s.primary, UI.ALIGN_RIGHT);
-        ui.icon(Icons.EXPAND_MORE, LEFT + WIDTH - 22.0F, centerY, 16.0F,
-                openDropdown == dropdown ? s.primary : s.onSurfaceVariant);
-    }
+   private void drawRow(Scheme s, float y, String label) {
+      boolean hovered = rowHit(y, this.mx, this.my) && (this.openDropdown == null || !this.openDropdown.popupHit(this.mx, this.my));
+      this.ui.rounded(22.0F, y, 516.0F, 36.0F, 14.0F, Material.mix(s.surfaceContainerHighest, s.onSurface, hovered ? 0.08F : 0.0F));
+      this.ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(label), 40.0F, y + 18.0F, s.onSurface, 0);
+   }
 
-    private void drawDock(Scheme s) {
-        drawRow(s, DOCK_Y, "Dock colour");
-        caption(s, DOCK_Y, dockColor.followsTheme() ? "Follows the wallpaper" : "Custom colour");
-        float centerY = DOCK_Y + ROW_H / 2.0F;
-        int swatch = dockColor.followsTheme() ? AndroidWallpaper.dock() : dockColor.color();
-        ui.rounded(LEFT + WIDTH - 76.0F, centerY - 11.0F, 40.0F, 22.0F, 11.0F, swatch);
-        ui.outline(LEFT + WIDTH - 76.0F, centerY - 11.0F, 40.0F, 22.0F, 11.0F, 1.0F, s.outlineVariant);
-        ui.icon(Icons.PALETTE, LEFT + WIDTH - 22.0F, centerY, 16.0F, s.outlineVariant);
-    }
+   private void drawDropdown(Scheme s, BackgroundScreen.Dropdown dropdown, String summary) {
+      this.drawRow(s, dropdown.y, dropdown.label);
+      float centerY = dropdown.y + 18.0F;
+      this.ui.text(Typeface.BODY_MEDIUM, UiLanguage.text(summary), 494.0F, centerY, s.primary, 2);
+      this.ui.icon("\ue5cf", 516.0F, centerY, 16.0F, this.openDropdown == dropdown ? s.primary : s.onSurfaceVariant);
+   }
 
-    private void drawDarkMode(Scheme s) {
-        drawRow(s, DARK_Y, "Dark mode");
-        caption(s, DARK_Y, "Shared across client screens and HUDs");
-        float trackX = LEFT + WIDTH - 22.0F - Widgets.SWITCH_WIDTH;
-        Widgets.toggle(ui, s, trackX, DARK_Y + (ROW_H - Widgets.SWITCH_HEIGHT) / 2.0F,
-                MenuTheme.dark() ? 1.0F : 0.0F, rowHit(DARK_Y, mx, my) && openDropdown == null, false);
-    }
+   private void drawDock(Scheme s) {
+      this.drawRow(s, DOCK_Y, "Dock colour");
+      this.caption(s, DOCK_Y, this.dockColor.followsTheme() ? "Follows the wallpaper" : "Custom colour");
+      float centerY = DOCK_Y + 18.0F;
+      int swatch = this.dockColor.followsTheme() ? AndroidWallpaper.dock() : this.dockColor.color();
+      this.ui.rounded(462.0F, centerY - 11.0F, 40.0F, 22.0F, 11.0F, swatch);
+      this.ui.outline(462.0F, centerY - 11.0F, 40.0F, 22.0F, 11.0F, 1.0F, s.outlineVariant);
+      this.ui.icon("\ue40a", 516.0F, centerY, 16.0F, s.outlineVariant);
+   }
 
-    private void caption(Scheme s, float y, String caption) {
-        ui.text(Typeface.CAPTION, UiLanguage.text(caption), LEFT + 150.0F, y + ROW_H / 2.0F, s.onSurfaceVariant, UI.ALIGN_LEFT);
-    }
+   private void drawDarkMode(Scheme s) {
+      this.drawRow(s, DARK_Y, "Dark mode");
+      this.caption(s, DARK_Y, "Shared across client screens and HUDs");
+      float trackX = 478.0F;
+      Widgets.toggle(this.ui, s, trackX, DARK_Y + 7.0F, MenuTheme.dark() ? 1.0F : 0.0F, rowHit(DARK_Y, this.mx, this.my) && this.openDropdown == null, false);
+   }
 
-    private void drawClockGlyph(Scheme s, float cx, float cy, float radius, boolean analog) {
-        if (analog) {
-            AndroidClock.glyph(ui, cx, cy, radius, s);
-        } else {
-            ui.rounded(cx - radius * 0.72F, cy - radius * 0.6F, radius * 0.46F, radius * 1.1F,
-                    radius * 0.16F, s.onSurface);
-            ui.rounded(cx - radius * 0.10F, cy - radius * 0.6F, radius * 0.46F, radius * 1.1F,
-                    radius * 0.16F, s.onSurface);
-            ui.circle(cx + radius * 0.56F, cy - radius * 0.28F, radius * 0.12F, s.onSurface);
-            ui.circle(cx + radius * 0.56F, cy + radius * 0.32F, radius * 0.12F, s.onSurface);
-        }
-    }
+   private void caption(Scheme s, float y, String caption) {
+      this.ui.text(Typeface.CAPTION, UiLanguage.text(caption), 172.0F, y + 18.0F, s.onSurfaceVariant, 0);
+   }
 
-    @Override
-    boolean clickContent(float x, float y) {
-        if (openDropdown != null) {
-            Dropdown dropdown = openDropdown;
-            openDropdown = null;
-            if (dropdown.popupHit(x, y)) {
-                int option = dropdown.optionAt(x, y);
-                if (option >= 0) {
-                    dropdown.select.accept(option);
-                    click();
-                }
-                return true;
+   private void drawClockGlyph(Scheme s, float cx, float cy, float radius, boolean analog) {
+      if (analog) {
+         AndroidClock.glyph(this.ui, cx, cy, radius, s);
+      } else {
+         this.ui.rounded(cx - radius * 0.72F, cy - radius * 0.6F, radius * 0.46F, radius * 1.1F, radius * 0.16F, s.onSurface);
+         this.ui.rounded(cx - radius * 0.1F, cy - radius * 0.6F, radius * 0.46F, radius * 1.1F, radius * 0.16F, s.onSurface);
+         this.ui.circle(cx + radius * 0.56F, cy - radius * 0.28F, radius * 0.12F, s.onSurface);
+         this.ui.circle(cx + radius * 0.56F, cy + radius * 0.32F, radius * 0.12F, s.onSurface);
+      }
+   }
+
+   @Override
+   boolean clickContent(float x, float y) {
+      if (this.openDropdown != null) {
+         BackgroundScreen.Dropdown dropdown = this.openDropdown;
+         this.openDropdown = null;
+         if (dropdown.popupHit(x, y)) {
+            int option = dropdown.optionAt(x, y);
+            if (option >= 0) {
+               dropdown.select.accept(option);
+               this.click();
             }
-            if (rowHit(dropdown.y, x, y)) {
-                click();
-                return true;
-            }
-        }
-        for (Dropdown dropdown : dropdowns) {
-            if (rowHit(dropdown.y, x, y)) {
-                openDropdown = dropdown;
-                click();
-                return true;
-            }
-        }
-        if (rowHit(DOCK_Y, x, y)) {
-            click();
-            mc.displayGuiScreen(new ColorEditor(this, dockColor));
+
             return true;
-        }
-        if (rowHit(DARK_Y, x, y)) {
-            click();
-            MenuTheme.toggle();
+         }
+
+         if (rowHit(dropdown.y, x, y)) {
+            this.click();
             return true;
-        }
-        return false;
-    }
+         }
+      }
 
-    @Override
-    protected void keyTyped(char c, int key) throws IOException {
-        if (key == Keyboard.KEY_ESCAPE && openDropdown != null) {
-            openDropdown = null;
-            return;
-        }
-        super.keyTyped(c, key);
-    }
+      for (BackgroundScreen.Dropdown dropdown : this.dropdowns) {
+         if (rowHit(dropdown.y, x, y)) {
+            this.openDropdown = dropdown;
+            this.click();
+            return true;
+         }
+      }
 
-    private void click() {
-        mc.getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation("gui.button.press"), 1.0F));
-    }
+      if (rowHit(DOCK_Y, x, y)) {
+         this.click();
+         this.field_146297_k.func_147108_a(new ColorEditor(this, this.dockColor));
+         return true;
+      } else if (rowHit(DARK_Y, x, y)) {
+         this.click();
+         MenuTheme.toggle();
+         return true;
+      } else {
+         return false;
+      }
+   }
 
-    private static final class Dropdown {
-        final String label;
-        final float y;
-        final int count;
-        final IntFunction<String> optionLabel;
-        final IntSupplier selected;
-        final IntConsumer select;
+   @Override
+   protected void func_73869_a(char c, int key) throws IOException {
+      if (key == 1 && this.openDropdown != null) {
+         this.openDropdown = null;
+      } else {
+         super.func_73869_a(c, key);
+      }
+   }
 
-        Dropdown(String label, float y, int count, IntFunction<String> optionLabel,
-                 IntSupplier selected, IntConsumer select) {
-            this.label = label;
-            this.y = y;
-            this.count = count;
-            this.optionLabel = optionLabel;
-            this.selected = selected;
-            this.select = select;
-        }
+   private void click() {
+      this.field_146297_k.func_147118_V().func_147682_a(PositionedSoundRecord.func_147674_a(new ResourceLocation("gui.button.press"), 1.0F));
+   }
 
-        float popupY() {
-            float below = y + ROW_H + 4.0F;
-            float height = Widgets.menuFullHeight(count);
-            return below + height <= PANEL_HEIGHT - 12.0F ? below : y - height - 4.0F;
-        }
+   private static final class Dropdown {
+      final String label;
+      final float y;
+      final int count;
+      final IntFunction<String> optionLabel;
+      final IntSupplier selected;
+      final IntConsumer select;
 
-        boolean popupHit(float x, float y) {
-            float top = popupY();
-            return x >= MENU_X && x < MENU_X + MENU_W && y >= top && y < top + Widgets.menuFullHeight(count);
-        }
+      Dropdown(String label, float y, int count, IntFunction<String> optionLabel, IntSupplier selected, IntConsumer select) {
+         this.label = label;
+         this.y = y;
+         this.count = count;
+         this.optionLabel = optionLabel;
+         this.selected = selected;
+         this.select = select;
+      }
 
-        int optionAt(float x, float y) {
-            return popupHit(x, y) ? Widgets.menuOptionAt(y - popupY(), count) : -1;
-        }
-    }
+      float popupY() {
+         float below = this.y + 36.0F + 4.0F;
+         float height = Widgets.menuFullHeight(this.count);
+         return below + height <= 430.0F ? below : this.y - height - 4.0F;
+      }
+
+      boolean popupHit(float x, float y) {
+         float top = this.popupY();
+         return x >= 330.0F && x < 538.0F && y >= top && y < top + Widgets.menuFullHeight(this.count);
+      }
+
+      int optionAt(float x, float y) {
+         return this.popupHit(x, y) ? Widgets.menuOptionAt(y - this.popupY(), this.count) : -1;
+      }
+   }
 }

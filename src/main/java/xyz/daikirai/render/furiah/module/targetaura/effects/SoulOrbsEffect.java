@@ -6,8 +6,8 @@ import xyz.daikirai.render.furiah.module.targetaura.EffectType;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class SoulOrbsEffect extends AuraEffect {
    private static final int SAMPLES = 24;

@@ -138,7 +138,7 @@ public final class Sketch {
       }
    }
 
-   public static enum Tool implements Displayable {
+   public enum Tool implements Displayable {
       PENCIL("Pencil", "Graphite on paper", Strokes.Tool.PENCIL, -12961222, 0.032),
       MARKER("Marker", "A see-through marker", Strokes.Tool.MARKER, -13668371, 0.055),
       CHALK("Chalk", "Dusty chalk", Strokes.Tool.CHALK, -723728, 0.065);
@@ -149,7 +149,7 @@ public final class Sketch {
       private final int color;
       private final double width;
 
-      private Tool(String displayName, String description, Strokes.Tool stroke, int color, double width) {
+      Tool(String displayName, String description, Strokes.Tool stroke, int color, double width) {
          this.displayName = displayName;
          this.description = description;
          this.stroke = stroke;

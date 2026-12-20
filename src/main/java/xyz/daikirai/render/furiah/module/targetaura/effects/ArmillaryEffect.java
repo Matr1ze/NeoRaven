@@ -16,10 +16,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ArmillaryEffect extends AuraEffect {
    private static final int SEGMENTS = 48;
@@ -66,12 +66,7 @@ public final class ArmillaryEffect extends AuraEffect {
    private final int[] sectionColors = new int[48];
 
    public ArmillaryEffect() {
-      super(
-         EffectType.ARMILLARY,
-         "armillary",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.ARMILLARY, "armillary", new ThemeTint(), true);
       this.material = this.materialSetting("armillary", Material.BRASS, "What the sphere is made of. Custom takes the Metal Tint, with a finish.");
       this.finish = this.finishSetting("armillary", Finish.METALLIC, this.material);
       this.starColor = new ThemeTint();
@@ -451,7 +446,7 @@ public final class ArmillaryEffect extends AuraEffect {
       }
    }
 
-   public static enum Glyphs implements Displayable {
+   public enum Glyphs implements Displayable {
       TICKS("Ticks", "Tick marks"),
       ROMAN("Roman numerals", "Tick marks and numerals"),
       STARS("Stars", "Tick marks and small stars"),
@@ -460,7 +455,7 @@ public final class ArmillaryEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private Glyphs(String displayName, String description) {
+      Glyphs(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -476,14 +471,14 @@ public final class ArmillaryEffect extends AuraEffect {
       }
    }
 
-   public static enum Motion implements Displayable {
+   public enum Motion implements Displayable {
       CLOCKWORK("Clockwork", "Steps forward in small ticks"),
       SMOOTH("Smooth", "Turns evenly");
 
       private final String displayName;
       private final String description;
 
-      private Motion(String displayName, String description) {
+      Motion(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -499,14 +494,14 @@ public final class ArmillaryEffect extends AuraEffect {
       }
    }
 
-   public static enum Position implements Displayable {
+   public enum Position implements Displayable {
       BODY("Around body", "Round the torso"),
       HEAD("Above head", "Smaller, above the head");
 
       private final String displayName;
       private final String description;
 
-      private Position(String displayName, String description) {
+      Position(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

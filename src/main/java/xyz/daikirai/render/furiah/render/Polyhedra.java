@@ -262,7 +262,7 @@ public final class Polyhedra {
       EDGES[2] = edgesOf(FACES[2]);
    }
 
-   public static enum Shape {
+   public enum Shape {
       CUBE,
       OCTAHEDRON,
       ICOSAHEDRON;

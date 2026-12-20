@@ -18,7 +18,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
 import xyz.daikirai.client.FakePlayer;
 import xyz.daikirai.client.Hypixel;
 import xyz.daikirai.module.ModuleManager;
@@ -30,227 +31,311 @@ import xyz.daikirai.render.victory.VictoryPlayback;
 import xyz.daikirai.render.victory.VictoryScene;
 
 public final class VictoryEffectModule extends VisualModule {
-    private static final Pattern WIN = Pattern.compile(
-            "^(?:victory|you (?:win|won)(?: the game)?|your team (?:wins|won)|"
-            + "(?:你|您|你们|你所在的队伍|你的队伍)?(?:获得了?|取得了?)?(?:游戏)?胜利|你赢了|勝利)[!！。. ]*$",
-            Pattern.CASE_INSENSITIVE);
-    private static final String NAME = "([A-Za-z0-9_]{1,16}|你|您)(?![A-Za-z0-9_])";
-    private static final Pattern PASSIVE = Pattern.compile("^" + NAME
-            + "\\s*(?:was .{1,64}? by |fell into the void while (?:escaping|fighting) |"
-            + "被(?=.{1,64}(?:击杀|击败|淘汰|杀死|虚空|摔死|击落|推下))|死于)\\s*" + NAME,
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern ACTIVE = Pattern.compile("^" + NAME
-            + "\\s*(?:killed |slayed |eliminated |(?:最终)?(?:击杀|击败|淘汰|杀死)了?\\s*)" + NAME,
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern TAGS = Pattern.compile("\\[[^\\]]{1,32}\\]\\s*");
-    private final Map<String, Target> recent = new HashMap<>();
-    private final SliderSetting mode = mode("Mode", 0, "Champions 2021", "Champions 2023");
-    private final ButtonSetting waitForMusic = toggle("Wait for victory music", false);
-    private final ButtonSetting debug = toggle("Debug", false);
-    private final ButtonSetting showGiant = toggle("Show giant player", false);
-    private VictoryPlayback playback;
-    private WorldClient world;
-    private Target finisher;
-    private VictoryScene scene;
-    private ChampionsScene champions;
-    private long killedAt;
-    private long wonAt;
+   private static final Pattern WIN = Pattern.compile(
+      "^(?:victory|you (?:win|won)(?: the game)?|your team (?:wins|won)|(?:你|您|你们|你所在的队伍|你的队伍)?(?:获得了?|取得了?)?(?:游戏)?胜利|你赢了|勝利)[!！。. ]*$", 2
+   );
+   private static final String NAME = "([A-Za-z0-9_]{1,16}|你|您)(?![A-Za-z0-9_])";
+   private static final Pattern PASSIVE = Pattern.compile(
+      "^([A-Za-z0-9_]{1,16}|你|您)(?![A-Za-z0-9_])\\s*(?:was .{1,64}? by |fell into the void while (?:escaping|fighting) |被(?=.{1,64}(?:击杀|击败|淘汰|杀死|虚空|摔死|击落|推下))|死于)\\s*([A-Za-z0-9_]{1,16}|你|您)(?![A-Za-z0-9_])",
+      2
+   );
+   private static final Pattern ACTIVE = Pattern.compile(
+      "^([A-Za-z0-9_]{1,16}|你|您)(?![A-Za-z0-9_])\\s*(?:killed |slayed |eliminated |(?:最终)?(?:击杀|击败|淘汰|杀死)了?\\s*)([A-Za-z0-9_]{1,16}|你|您)(?![A-Za-z0-9_])", 2
+   );
+   private static final Pattern TAGS = Pattern.compile("\\[[^\\]]{1,32}\\]\\s*");
+   private final Map<String, VictoryEffectModule.Target> recent = new HashMap<>();
+   private final SliderSetting mode = this.mode("Mode", 0, "Champions 2021", "Champions 2023");
+   private final ButtonSetting waitForMusic = this.toggle("Wait for victory music", false);
+   private final ButtonSetting debug = this.toggle("Debug", false);
+   private final ButtonSetting showGiant = this.toggle("Show giant player", false);
+   private VictoryPlayback playback;
+   private WorldClient world;
+   private VictoryEffectModule.Target finisher;
+   private VictoryScene scene;
+   private ChampionsScene champions;
+   private long killedAt;
+   private long wonAt;
 
-    public VictoryEffectModule(int key) {
-        super("Victory Effect", key);
-    }
+   public VictoryEffectModule(int key) {
+      super("Victory Effect", key);
+   }
 
-    public static VictoryEffectModule debugInstance() {
-        VictoryEffectModule module = (VictoryEffectModule) ModuleManager.get("Victory Effect");
-        return module != null && module.isEnabled() && module.debug.isToggled() ? module : null;
-    }
+   public static VictoryEffectModule debugInstance() {
+      VictoryEffectModule module = (VictoryEffectModule)ModuleManager.get("Victory Effect");
+      return module != null && module.isEnabled() && module.debug.isToggled() ? module : null;
+   }
 
-    public void onPracticeKill(FakePlayer victim) {
-        if (victim.worldObj != mc.theWorld || mc.thePlayer == null) return;
-        long now = System.nanoTime();
-        Target target = new Target();
-        target.update(victim, now);
-        startDebug(target, now);
-    }
+   public void onPracticeKill(FakePlayer victim) {
+      if (victim.field_70170_p == mc.field_71441_e && mc.field_71439_g != null) {
+         long now = System.nanoTime();
+         VictoryEffectModule.Target target = new VictoryEffectModule.Target();
+         target.update(victim, now);
+         this.startDebug(target, now);
+      }
+   }
 
-    public void resetProfileSettings() {
-        mode.setValue(mode.defaultValue);
-        showGiant.set(false);
-    }
+   public void resetProfileSettings() {
+      this.mode.setValue(this.mode.defaultValue);
+      this.showGiant.set(false);
+   }
 
-    @Override public ArrayList<Setting> getSettings() {
-        if (mode.getInput() == 0) return super.getSettings();
-        ArrayList<Setting> rows = new ArrayList<>(super.getSettings());
-        rows.remove(waitForMusic);
-        rows.remove(showGiant);
-        return rows;
-    }
+   @Override
+   public ArrayList<Setting> getSettings() {
+      if (this.mode.getInput() == 0.0) {
+         return super.getSettings();
+      }
 
-    @Override public ArrayList<Setting> persistedSettings() {
-        return super.getSettings();
-    }
+      ArrayList<Setting> rows = new ArrayList<>(super.getSettings());
+      rows.remove(this.waitForMusic);
+      rows.remove(this.showGiant);
+      return rows;
+   }
 
-    @Override public void onDisable() {
-        finish();
-        world = null;
-        clearTargets();
-    }
+   @Override
+   public ArrayList<Setting> persistedSettings() {
+      return super.getSettings();
+   }
 
-    private void clearTargets() {
-        recent.clear();
-        finisher = null;
-        wonAt = 0;
-    }
+   @Override
+   public void onDisable() {
+      this.finish();
+      this.world = null;
+      this.clearTargets();
+   }
 
-    private void finish() {
-        if (champions != null) champions.dispose();
-        champions = null;
-        if (scene != null) scene.dispose();
-        scene = null;
-        VictoryPlayback previous = playback;
-        playback = null;
-        if (previous != null) previous.finish();
-    }
+   private void clearTargets() {
+      this.recent.clear();
+      this.finisher = null;
+      this.wonAt = 0L;
+   }
 
-    @SubscribeEvent public void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (world != mc.theWorld) {
-            if (mc.theWorld == null || playback == null || !playback.continuing()) finish();
-            clearTargets();
-            world = mc.theWorld;
-        }
-        long now = System.nanoTime();
-        if (champions != null && champions.finished(now)) finish();
-        if (scene != null && playback.shouldFinish(waitForMusic.isToggled(), scene.finished(now), now)) {
-            finish();
+   private void finish() {
+      if (this.champions != null) {
+         this.champions.dispose();
+      }
+
+      this.champions = null;
+      if (this.scene != null) {
+         this.scene.dispose();
+      }
+
+      this.scene = null;
+      VictoryPlayback previous = this.playback;
+      this.playback = null;
+      if (previous != null) {
+         previous.finish();
+      }
+   }
+
+   @SubscribeEvent
+   public void tick(ClientTickEvent event) {
+      if (event.phase == Phase.END) {
+         if (this.world != mc.field_71441_e) {
+            if (mc.field_71441_e == null || this.playback == null || !this.playback.continuing()) {
+               this.finish();
+            }
+
+            this.clearTargets();
+            this.world = mc.field_71441_e;
+         }
+
+         long now = System.nanoTime();
+         if (this.champions != null && this.champions.finished(now)) {
+            this.finish();
+         }
+
+         if (this.scene != null && this.playback.shouldFinish(this.waitForMusic.isToggled(), this.scene.finished(now), now)) {
+            this.finish();
+         } else if (this.world != null && mc.field_71439_g != null) {
+            if (this.champions != null) {
+               this.champions.updateEntry(now, mc.field_71439_g.func_174791_d());
+            }
+
+            if (this.scene != null) {
+               this.scene.resumeAfterTransfer();
+               if (this.scene.checkEntry(now)) {
+                  this.playback.enterEclipse(now);
+               }
+            }
+
+            if (this.finisher != null && now - this.killedAt > 2500000000L) {
+               this.finisher = null;
+            }
+
+            if (this.wonAt != 0L && now - this.wonAt > 1000000000L) {
+               this.wonAt = 0L;
+            }
+
+            this.recent.values().removeIf(targetx -> now - targetx.lastSeen > 6000000000L);
+
+            for (EntityPlayer player : this.world.field_73010_i) {
+               if (player instanceof AbstractClientPlayer
+                  && !(player instanceof FakePlayer)
+                  && player != mc.field_71439_g
+                  && !player.func_175149_v()
+                  && !player.field_70128_L
+                  && !(player.func_110143_aJ() <= 0.0F)) {
+                  if (!mc.field_71439_g.func_142014_c(player) && !Hypixel.sameTeam(player)) {
+                     VictoryEffectModule.Target target = this.recent.computeIfAbsent(player.func_70005_c_(), name -> new VictoryEffectModule.Target());
+                     target.update((AbstractClientPlayer)player, now);
+                  } else {
+                     this.recent.remove(player.func_70005_c_());
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   @Override
+   public boolean onReceivePacket(Packet packet, INetHandler handler) {
+      boolean title = packet instanceof S45PacketTitle;
+      IChatComponent component;
+      if (title) {
+         component = ((S45PacketTitle)packet).func_179805_b();
+      } else {
+         if (!(packet instanceof S02PacketChat) || ((S02PacketChat)packet).func_179841_c() == 2) {
+            return true;
+         }
+
+         component = ((S02PacketChat)packet).func_148915_c();
+      }
+
+      if (component != null) {
+         String line = EnumChatFormatting.func_110646_a(component.func_150260_c()).trim();
+         mc.func_152344_a(
+            () -> {
+               if (this.isEnabled()
+                  && this.world != null
+                  && this.world == mc.field_71441_e
+                  && mc.field_71439_g != null
+                  && handler == mc.func_147114_u()
+                  && (!this.playing() || this.debug.isToggled())) {
+                  this.message(line, title);
+               }
+            }
+         );
+      }
+
+      return true;
+   }
+
+   private void message(String line, boolean title) {
+      long now = System.nanoTime();
+      if (WIN.matcher(line).matches()) {
+         if (this.debug.isToggled()) {
             return;
-        }
-        if (world == null || mc.thePlayer == null) return;
-        if (champions != null) champions.updateEntry(now, mc.thePlayer.getPositionVector());
-        if (scene != null) {
-            scene.resumeAfterTransfer();
-            if (scene.checkEntry(now)) playback.enterEclipse(now);
-        }
-        if (finisher != null && now - killedAt > 2_500_000_000L) finisher = null;
-        if (wonAt != 0 && now - wonAt > 1_000_000_000L) wonAt = 0;
-        recent.values().removeIf(target -> now - target.lastSeen > 6_000_000_000L);
-        // The server can remove a player before broadcasting the kill, including for bow and void kills.
-        for (EntityPlayer player : world.playerEntities) {
-            if (!(player instanceof AbstractClientPlayer) || player instanceof FakePlayer
-                    || player == mc.thePlayer || player.isSpectator()
-                    || player.isDead || player.getHealth() <= 0) continue;
-            if (mc.thePlayer.isOnSameTeam(player) || Hypixel.sameTeam(player)) {
-                recent.remove(player.getName());
-                continue;
+         }
+
+         this.wonAt = now;
+      } else {
+         if (title || line.contains(":") || line.contains("：")) {
+            return;
+         }
+
+         String text = TAGS.matcher(line).replaceAll("").trim();
+         Matcher passive = PASSIVE.matcher(text);
+         Matcher active = ACTIVE.matcher(text);
+         String victim;
+         String killer;
+         if (passive.find()) {
+            victim = passive.group(1);
+            killer = passive.group(2);
+         } else {
+            if (!active.find()) {
+               return;
             }
-            Target target = recent.computeIfAbsent(player.getName(), name -> new Target());
-            target.update((AbstractClientPlayer) player, now);
-        }
-    }
 
-    @Override public boolean onReceivePacket(Packet packet, INetHandler handler) {
-        IChatComponent component;
-        boolean title = packet instanceof S45PacketTitle;
-        if (title) {
-            component = ((S45PacketTitle) packet).getMessage();
-        } else if (packet instanceof S02PacketChat && ((S02PacketChat) packet).getType() != 2) {
-            component = ((S02PacketChat) packet).getChatComponent();
-        } else return true;
-        if (component != null) {
-            String line = EnumChatFormatting.getTextWithoutFormattingCodes(component.getUnformattedText()).trim();
-            mc.addScheduledTask(() -> {
-                if (isEnabled() && world != null && world == mc.theWorld && mc.thePlayer != null
-                        && handler == mc.getNetHandler() && (!playing() || debug.isToggled())) message(line, title);
-            });
-        }
-        return true;
-    }
+            victim = active.group(2);
+            killer = active.group(1);
+         }
 
-    private void message(String line, boolean title) {
-        long now = System.nanoTime();
-        if (WIN.matcher(line).matches()) {
-            if (debug.isToggled()) return;
-            wonAt = now;
-        } else {
-            if (title || line.contains(":") || line.contains("：")) return;
-            String text = TAGS.matcher(line).replaceAll("").trim();
-            Matcher passive = PASSIVE.matcher(text);
-            Matcher active = ACTIVE.matcher(text);
-            String victim;
-            String killer;
-            if (passive.find()) {
-                victim = passive.group(1);
-                killer = passive.group(2);
-            } else if (active.find()) {
-                victim = active.group(2);
-                killer = active.group(1);
-            } else return;
-            // A later elimination credited to someone else supersedes our earlier kill.
-            boolean ownKill = mc.thePlayer.getName().equalsIgnoreCase(killer) || "You".equalsIgnoreCase(killer)
-                    || "你".equals(killer) || "您".equals(killer);
-            finisher = ownKill ? recent.get(victim) : null;
-            killedAt = now;
-            if (debug.isToggled() && finisher != null) {
-                startDebug(finisher, now);
-                return;
-            }
-        }
-        if (finisher != null && wonAt != 0 && now - killedAt <= 2_500_000_000L && now - wonAt <= 1_000_000_000L) {
-            start(now);
-        }
-    }
+         boolean ownKill = mc.field_71439_g.func_70005_c_().equalsIgnoreCase(killer)
+            || "You".equalsIgnoreCase(killer)
+            || "你".equals(killer)
+            || "您".equals(killer);
+         this.finisher = ownKill ? this.recent.get(victim) : null;
+         this.killedAt = now;
+         if (this.debug.isToggled() && this.finisher != null) {
+            this.startDebug(this.finisher, now);
+            return;
+         }
+      }
 
-    private void startDebug(Target target, long now) {
-        finisher = null;
-        if (playback != null && !playback.canRestart()) return;
-        if (playing() && now - target.lastTrigger <= 1_000_000_000L) return;
-        finish();
-        world = mc.theWorld;
-        finisher = target;
-        start(now);
-    }
+      if (this.finisher != null && this.wonAt != 0L && now - this.killedAt <= 2500000000L && now - this.wonAt <= 1000000000L) {
+         this.start(now);
+      }
+   }
 
-    private boolean playing() {
-        return scene != null || champions != null;
-    }
+   private void startDebug(VictoryEffectModule.Target target, long now) {
+      this.finisher = null;
+      if (this.playback == null || this.playback.canRestart()) {
+         if (!this.playing() || now - target.lastTrigger > 1000000000L) {
+            this.finish();
+            this.world = mc.field_71441_e;
+            this.finisher = target;
+            this.start(now);
+         }
+      }
+   }
 
-    public boolean replacesClouds() {
-        return champions != null && world == mc.theWorld && champions.replacesClouds(System.nanoTime());
-    }
+   private boolean playing() {
+      return this.scene != null || this.champions != null;
+   }
 
-    private void start(long now) {
-        if (mode.getInput() == 1) {
-            champions = new ChampionsScene(finisher.position, finisher.skin, finisher.slim, now);
-        } else {
-            scene = new VictoryScene(finisher.position, finisher.skin, finisher.slim, now);
-            playback = new VictoryPlayback(scene, waitForMusic.isToggled(), now);
-        }
-        finisher.lastTrigger = now;
-        finisher = null;
-        wonAt = 0;
-    }
+   public boolean replacesClouds() {
+      return this.champions != null && this.world == mc.field_71441_e && this.champions.replacesClouds(System.nanoTime());
+   }
 
-    @SubscribeEvent public void render(RenderWorldLastEvent event) {
-        if (world != mc.theWorld || mc.getRenderViewEntity() == null) return;
-        if (champions != null) champions.render(System.nanoTime());
-        if (scene != null) scene.render(System.nanoTime(), showGiant.isToggled());
-    }
+   private void start(long now) {
+      if (this.mode.getInput() == 1.0) {
+         this.champions = new ChampionsScene(this.finisher.position, this.finisher.skin, this.finisher.slim, now);
+      } else {
+         this.scene = new VictoryScene(this.finisher.position, this.finisher.skin, this.finisher.slim, now);
+         this.playback = new VictoryPlayback(this.scene, this.waitForMusic.isToggled(), now);
+      }
 
-    private static final class Target {
-        long lastSeen;
-        long lastTrigger;
-        ResourceLocation skin;
-        boolean slim;
-        Vec3 position;
-        Vec3 ground;
+      this.finisher.lastTrigger = now;
+      this.finisher = null;
+      this.wonAt = 0L;
+   }
 
-        void update(AbstractClientPlayer player, long now) {
-            lastSeen = now;
-            skin = player.getLocationSkin();
-            slim = "slim".equals(player.getSkinType());
-            position = player.getPositionVector();
-            if (player.onGround) ground = position;
-            if (ground != null && position.yCoord < ground.yCoord - 4) position = ground;
-        }
-    }
+   @SubscribeEvent
+   public void render(RenderWorldLastEvent event) {
+      if (this.world == mc.field_71441_e && mc.func_175606_aa() != null) {
+         if (this.champions != null) {
+            this.champions.render(System.nanoTime());
+         }
+
+         if (this.scene != null) {
+            this.scene.render(System.nanoTime(), this.showGiant.isToggled());
+         }
+      }
+   }
+
+   private static final class Target {
+      long lastSeen;
+      long lastTrigger;
+      ResourceLocation skin;
+      boolean slim;
+      Vec3 position;
+      Vec3 ground;
+
+      private Target() {
+      }
+
+      void update(AbstractClientPlayer player, long now) {
+         this.lastSeen = now;
+         this.skin = player.func_110306_p();
+         this.slim = "slim".equals(player.func_175154_l());
+         this.position = player.func_174791_d();
+         if (player.field_70122_E) {
+            this.ground = this.position;
+         }
+
+         if (this.ground != null && this.position.field_72448_b < this.ground.field_72448_b - 4.0) {
+            this.position = this.ground;
+         }
+      }
+   }
 }

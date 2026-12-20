@@ -1,13 +1,13 @@
 package xyz.daikirai.render.furiah.module.ambience;
 
-import xyz.daikirai.render.furiah.fx.Rng;
-import xyz.daikirai.render.furiah.render.Camera;
-import xyz.daikirai.render.furiah.render.Easing;
-import xyz.daikirai.render.furiah.render.ViewFrustum;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.util.BlockPos.MutableBlockPos;
 import net.minecraft.world.World;
+import xyz.daikirai.render.furiah.fx.Rng;
+import xyz.daikirai.render.furiah.render.Camera;
+import xyz.daikirai.render.furiah.render.Easing;
+import xyz.daikirai.render.furiah.render.ViewFrustum;
 
 final class AmbientEnv {
    private static final int CACHE = 200;
@@ -75,42 +75,42 @@ final class AmbientEnv {
    double groundAt(double x, double z) {
       if (this.preview) {
          return this.flatGround;
-      } else {
-         int bx = (int)Math.floor(x);
-         int bz = (int)Math.floor(z);
-         int ix = bx - this.cacheX0;
-         int iz = bz - this.cacheZ0;
-         if (ix >= 0 && iz >= 0 && ix < 200 && iz < 200) {
-            int k = ix * 200 + iz;
-            if (this.groundStamp[k] != this.stamp) {
-               this.groundStamp[k] = this.stamp;
-               this.groundY[k] = this.lookUpGround(bx, bz);
-            }
+      }
 
-            return this.groundY[k] == Integer.MIN_VALUE ? Double.NaN : this.groundY[k];
-         } else {
-            int y = this.lookUpGround(bx, bz);
-            return y == Integer.MIN_VALUE ? Double.NaN : y;
+      int bx = (int)Math.floor(x);
+      int bz = (int)Math.floor(z);
+      int ix = bx - this.cacheX0;
+      int iz = bz - this.cacheZ0;
+      if (ix >= 0 && iz >= 0 && ix < 200 && iz < 200) {
+         int k = ix * 200 + iz;
+         if (this.groundStamp[k] != this.stamp) {
+            this.groundStamp[k] = this.stamp;
+            this.groundY[k] = this.lookUpGround(bx, bz);
          }
+
+         return this.groundY[k] == Integer.MIN_VALUE ? Double.NaN : this.groundY[k];
+      } else {
+         int y = this.lookUpGround(bx, bz);
+         return y == Integer.MIN_VALUE ? Double.NaN : y;
       }
    }
 
    private int lookUpGround(int bx, int bz) {
       if (this.world == null) {
          return Integer.MIN_VALUE;
-      } else {
-         this.probe.set(bx, 64, bz);
-         return !this.world.isBlockLoaded(this.probe) ? Integer.MIN_VALUE : this.world.getPrecipitationHeight(this.probe).getY();
       }
+
+      this.probe.func_181079_c(bx, 64, bz);
+      return !this.world.func_175667_e(this.probe) ? Integer.MIN_VALUE : this.world.func_175725_q(this.probe).func_177956_o();
    }
 
    boolean solidAt(double x, double y, double z) {
       if (this.preview) {
          return y < this.flatGround;
       } else if (this.world != null && !(y < 0.0) && !(y >= 256.0)) {
-         this.probe.set((int)Math.floor(x), (int)Math.floor(y), (int)Math.floor(z));
-         Block block = this.world.getBlockState(this.probe).getBlock();
-         return block.getMaterial().blocksMovement();
+         this.probe.func_181079_c((int)Math.floor(x), (int)Math.floor(y), (int)Math.floor(z));
+         Block block = this.world.func_180495_p(this.probe).func_177230_c();
+         return block.func_149688_o().func_76230_c();
       } else {
          return false;
       }
@@ -118,8 +118,8 @@ final class AmbientEnv {
 
    boolean liquidAt(double x, double y, double z) {
       if (!this.preview && this.world != null && !(y < 0.0) && !(y >= 256.0)) {
-         this.probe.set((int)Math.floor(x), (int)Math.floor(y), (int)Math.floor(z));
-         return this.world.getBlockState(this.probe).getBlock().getMaterial().isLiquid();
+         this.probe.func_181079_c((int)Math.floor(x), (int)Math.floor(y), (int)Math.floor(z));
+         return this.world.func_180495_p(this.probe).func_177230_c().func_149688_o().func_76224_d();
       } else {
          return false;
       }
@@ -128,44 +128,48 @@ final class AmbientEnv {
    double floorBelow(double x, double y, double z, int depth) {
       if (this.preview) {
          return y >= this.flatGround && y - this.flatGround <= depth ? this.flatGround : Double.NaN;
-      } else if (this.world == null) {
-         return Double.NaN;
-      } else {
-         int bx = (int)Math.floor(x);
-         int bz = (int)Math.floor(z);
+      }
 
-         int top;
-         for (int by = top = (int)Math.floor(y); by >= Math.max(0, top - depth); by--) {
-            this.probe.set(bx, by, bz);
-            Material m = this.world.getBlockState(this.probe).getBlock().getMaterial();
-            if (m.blocksMovement() || m.isLiquid()) {
-               return by == top ? Double.NaN : by + 1;
-            }
-         }
-
+      if (this.world == null) {
          return Double.NaN;
       }
+
+      int bx = (int)Math.floor(x);
+      int bz = (int)Math.floor(z);
+
+      int top;
+      for (int by = top = (int)Math.floor(y); by >= Math.max(0, top - depth); by--) {
+         this.probe.func_181079_c(bx, by, bz);
+         Material m = this.world.func_180495_p(this.probe).func_177230_c().func_149688_o();
+         if (m.func_76230_c() || m.func_76224_d()) {
+            return by == top ? Double.NaN : by + 1;
+         }
+      }
+
+      return Double.NaN;
    }
 
    double headroom(double x, double y, double z, int max) {
       if (this.preview) {
          return max;
-      } else if (this.world == null) {
-         return 0.0;
-      } else {
-         int bx = (int)Math.floor(x);
-         int bz = (int)Math.floor(z);
-
-         int y0;
-         for (int by = y0 = (int)Math.floor(y); by < y0 + max && by < 256; by++) {
-            this.probe.set(bx, by, bz);
-            if (this.world.getBlockState(this.probe).getBlock().getMaterial().blocksMovement()) {
-               return by - y;
-            }
-         }
-
-         return max;
       }
+
+      if (this.world == null) {
+         return 0.0;
+      }
+
+      int bx = (int)Math.floor(x);
+      int bz = (int)Math.floor(z);
+
+      int y0;
+      for (int by = y0 = (int)Math.floor(y); by < y0 + max && by < 256; by++) {
+         this.probe.func_181079_c(bx, by, bz);
+         if (this.world.func_180495_p(this.probe).func_177230_c().func_149688_o().func_76230_c()) {
+            return by - y;
+         }
+      }
+
+      return max;
    }
 
    float edgeFade(double dx, double dz, float r) {
@@ -174,7 +178,7 @@ final class AmbientEnv {
    }
 
    float fog(double dist) {
-      return dist <= this.fogStart ? 0.0F : Easing.clamp01((float)((dist - this.fogStart) / Math.max(0.001, (double)(this.fogEnd - this.fogStart))));
+      return dist <= this.fogStart ? 0.0F : Easing.clamp01((float)((dist - this.fogStart) / Math.max(0.001, this.fogEnd - this.fogStart)));
    }
 
    static float nearFade(double dist) {

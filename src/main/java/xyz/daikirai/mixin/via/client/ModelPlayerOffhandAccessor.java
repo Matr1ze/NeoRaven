@@ -6,5 +6,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(ModelPlayer.class)
 public interface ModelPlayerOffhandAccessor {
-    @Accessor("smallArms") boolean boop$offhandSmallArms();
+   @Accessor("smallArms")
+   boolean boop$offhandSmallArms();
 }

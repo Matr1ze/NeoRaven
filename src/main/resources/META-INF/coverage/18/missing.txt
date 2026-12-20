@@ -1,0 +1,184 @@
+java.base;Lcom/sun/crypto/provider/GaloisCounterMode$GCMOperation;;
+java.base;Lcom/sun/crypto/provider/GaloisCounterMode$GCMOperation;doFinal;(Ljava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)I; abstract
+java.base;Lcom/sun/crypto/provider/GaloisCounterMode$GCMOperation;doFinal;([BII[BI)I; abstract
+java.base;Lcom/sun/crypto/provider/GaloisCounterMode$GCMOperation;update;(Ljava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)I; abstract
+java.base;Lcom/sun/crypto/provider/GaloisCounterMode$GCMOperation;update;([BIILjava/nio/ByteBuffer;)I; abstract
+java.base;Lcom/sun/crypto/provider/GaloisCounterMode$GCMOperation;update;([BII[BI)I; abstract
+java.base;Ljava/net/spi/InetAddressResolver$LookupPolicy;;
+java.base;Ljava/net/spi/InetAddressResolver$LookupPolicy;IPV4;I; static
+java.base;Ljava/net/spi/InetAddressResolver$LookupPolicy;IPV4_FIRST;I; static
+java.base;Ljava/net/spi/InetAddressResolver$LookupPolicy;IPV6;I; static
+java.base;Ljava/net/spi/InetAddressResolver$LookupPolicy;IPV6_FIRST;I; static
+java.base;Ljava/net/spi/InetAddressResolver$LookupPolicy;characteristics;()I;
+java.base;Ljava/net/spi/InetAddressResolver$LookupPolicy;of;(I)Ljava/net/spi/InetAddressResolver$LookupPolicy;; static
+java.base;Ljava/net/spi/InetAddressResolver;;
+java.base;Ljava/net/spi/InetAddressResolver;lookupByAddress;([B)Ljava/lang/String;; abstract
+java.base;Ljava/net/spi/InetAddressResolver;lookupByName;(Ljava/lang/String;Ljava/net/spi/InetAddressResolver$LookupPolicy;)Ljava/util/stream/Stream;; abstract
+java.base;Ljava/net/spi/InetAddressResolverProvider$Configuration;;
+java.base;Ljava/net/spi/InetAddressResolverProvider$Configuration;builtinResolver;()Ljava/net/spi/InetAddressResolver;; abstract
+java.base;Ljava/net/spi/InetAddressResolverProvider$Configuration;lookupLocalHostName;()Ljava/lang/String;; abstract
+java.base;Ljava/net/spi/InetAddressResolverProvider;;
+java.base;Ljava/net/spi/InetAddressResolverProvider;<init>;()V;
+java.base;Ljava/net/spi/InetAddressResolverProvider;get;(Ljava/net/spi/InetAddressResolverProvider$Configuration;)Ljava/net/spi/InetAddressResolver;; abstract
+java.base;Ljava/net/spi/InetAddressResolverProvider;name;()Ljava/lang/String;; abstract
+java.base;Ljava/security/KeyStore;getAttributes;(Ljava/lang/String;)Ljava/util/Set;;
+java.base;Ljava/security/KeyStoreSpi;engineGetAttributes;(Ljava/lang/String;)Ljava/util/Set;;
+java.base;Ljavax/security/auth/Subject;callAs;(Ljavax/security/auth/Subject;Ljava/util/concurrent/Callable;)Ljava/lang/Object;; static
+java.base;Ljavax/security/auth/Subject;current;()Ljavax/security/auth/Subject;; static
+java.compiler;Ljavax/annotation/processing/Messager;printError;(Ljava/lang/CharSequence;)V;
+java.compiler;Ljavax/annotation/processing/Messager;printError;(Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;)V;
+java.compiler;Ljavax/annotation/processing/Messager;printNote;(Ljava/lang/CharSequence;)V;
+java.compiler;Ljavax/annotation/processing/Messager;printNote;(Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;)V;
+java.compiler;Ljavax/annotation/processing/Messager;printWarning;(Ljava/lang/CharSequence;)V;
+java.compiler;Ljavax/annotation/processing/Messager;printWarning;(Ljava/lang/CharSequence;Ljavax/lang/model/element/Element;)V;
+java.compiler;Ljavax/lang/model/SourceVersion;RELEASE_18;Ljavax/lang/model/SourceVersion;; static
+java.compiler;Ljavax/lang/model/SourceVersion;runtimeVersion;()Ljava/lang/Runtime$Version;;
+java.compiler;Ljavax/lang/model/SourceVersion;valueOf;(Ljava/lang/Runtime$Version;)Ljavax/lang/model/SourceVersion;; static
+java.compiler;Ljavax/lang/model/util/Elements;getFileObjectOf;(Ljavax/lang/model/element/Element;)Ljavax/tools/JavaFileObject;;
+java.compiler;Ljavax/lang/model/util/Elements;getOutermostTypeElement;(Ljavax/lang/model/element/Element;)Ljavax/lang/model/element/TypeElement;;
+java.compiler;Ljavax/tools/DocumentationTool$Location;SNIPPET_PATH;Ljavax/tools/DocumentationTool$Location;; static
+java.compiler;Ljavax/tools/ForwardingJavaFileManager;getFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljava/lang/String;[Ljavax/tools/FileObject;)Ljavax/tools/FileObject;;
+java.compiler;Ljavax/tools/ForwardingJavaFileManager;getJavaFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljavax/tools/JavaFileObject$Kind;[Ljavax/tools/FileObject;)Ljavax/tools/JavaFileObject;;
+java.compiler;Ljavax/tools/JavaFileManager;getFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljava/lang/String;[Ljavax/tools/FileObject;)Ljavax/tools/FileObject;;
+java.compiler;Ljavax/tools/JavaFileManager;getJavaFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljavax/tools/JavaFileObject$Kind;[Ljavax/tools/FileObject;)Ljavax/tools/JavaFileObject;;
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;;
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;TLS_SERVER_END_POINT;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;; static
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;TLS_UNIQUE;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;; static
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;getName;()Ljava/lang/String;;
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;valueOf;(Ljava/lang/String;)Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;; static
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;values;()[Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;; static
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;;
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;CHANNEL_BINDING;Ljava/lang/String;; static
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;CHANNEL_BINDING_TYPE;Ljava/lang/String;; static
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;create;(Ljava/security/cert/X509Certificate;)Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;; static
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;getData;()[B;
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;getType;()Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;;
+java.naming;Lcom/sun/jndi/ldap/sasl/TlsChannelBinding;parseType;(Ljava/lang/String;)Lcom/sun/jndi/ldap/sasl/TlsChannelBinding$TlsChannelBindingType;; static
+java.naming;Lcom/sun/naming/internal/ObjectFactoriesFilter;canInstantiateObjectsFactory;(Ljava/lang/Class;)Z; static
+java.net.http;Ljava/net/http/HttpRequest$Builder;HEAD;()Ljava/net/http/HttpRequest$Builder;;
+java.xml;Lcom/sun/org/apache/bcel/internal/generic/ConstantPoolGen;CONSTANT_POOL_SIZE;I; static
+java.xml;Lcom/sun/org/apache/xerces/internal/dom/DOMNormalizer;fAttributeList;Ljava/util/List;;
+java.xml;Lcom/sun/org/apache/xpath/internal/jaxp/XPathExpressionImpl;<init>;(Lcom/sun/org/apache/xpath/internal/XPath;Lcom/sun/org/apache/xpath/internal/jaxp/JAXPPrefixResolver;Ljavax/xml/xpath/XPathFunctionResolver;Ljavax/xml/xpath/XPathVariableResolver;ZLjdk/xml/internal/JdkXmlFeatures;)V;
+java.xml;Lcom/sun/org/apache/xpath/internal/jaxp/XPathFactoryImpl;getProperty;(Ljava/lang/String;)Ljava/lang/String;;
+java.xml;Lcom/sun/org/apache/xpath/internal/jaxp/XPathFactoryImpl;setProperty;(Ljava/lang/String;Ljava/lang/String;)V;
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources;ER_GETTING_NULL_PROPERTY;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources;ER_GETTING_UNKNOWN_PROPERTY;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources;ER_PROPERTY_NAME_NULL;Ljava/lang/String;; static
+java.xml;Lcom/sun/org/apache/xpath/internal/res/XPATHErrorResources;ER_PROPERTY_UNKNOWN;Ljava/lang/String;; static
+java.xml;Ljavax/xml/xpath/XPathFactory;getProperty;(Ljava/lang/String;)Ljava/lang/String;;
+java.xml;Ljavax/xml/xpath/XPathFactory;setProperty;(Ljava/lang/String;Ljava/lang/String;)V;
+jdk.compiler;Lcom/sun/source/doctree/DocTree$Kind;SNIPPET;Lcom/sun/source/doctree/DocTree$Kind;; static
+jdk.compiler;Lcom/sun/source/doctree/DocTreeVisitor;visitSnippet;(Lcom/sun/source/doctree/SnippetTree;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/source/doctree/SnippetTree;;
+jdk.compiler;Lcom/sun/source/doctree/SnippetTree;getAttributes;()Ljava/util/List;; abstract
+jdk.compiler;Lcom/sun/source/doctree/SnippetTree;getBody;()Lcom/sun/source/doctree/TextTree;; abstract
+jdk.compiler;Lcom/sun/source/util/DocTreeFactory;newSnippetTree;(Ljava/util/List;Lcom/sun/source/doctree/TextTree;)Lcom/sun/source/doctree/SnippetTree;; abstract
+jdk.compiler;Lcom/sun/source/util/DocTreeScanner;visitSnippet;(Lcom/sun/source/doctree/SnippetTree;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/source/util/SimpleDocTreeVisitor;visitSnippet;(Lcom/sun/source/doctree/SnippetTree;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/tools/javac/api/ClientCodeWrapper$WrappedJavaFileManager;getFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljava/lang/String;[Ljavax/tools/FileObject;)Ljavax/tools/FileObject;;
+jdk.compiler;Lcom/sun/tools/javac/api/ClientCodeWrapper$WrappedJavaFileManager;getJavaFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljavax/tools/JavaFileObject$Kind;[Ljavax/tools/FileObject;)Ljavax/tools/JavaFileObject;;
+jdk.compiler;Lcom/sun/tools/javac/code/Source;JDK18;Lcom/sun/tools/javac/code/Source;; static
+jdk.compiler;Lcom/sun/tools/javac/code/Symbol$ClassSymbol;getRecordComponent;(Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;ZLcom/sun/tools/javac/util/List;)Lcom/sun/tools/javac/code/Symbol$RecordComponent;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symbol$VarSymbol;setLazyConstValue;(Lcom/sun/tools/javac/comp/Env;Lcom/sun/tools/javac/comp/Attr;Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;)V;
+jdk.compiler;Lcom/sun/tools/javac/code/Symtab;externalizableType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symtab;ioExceptionType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symtab;objectInputStreamType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symtab;objectOutputStreamType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symtab;objectStreamExceptionType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/code/Symtab;objectStreamFieldType;Lcom/sun/tools/javac/code/Type;;
+jdk.compiler;Lcom/sun/tools/javac/comp/Attr;attribLazyConstantValue;(Lcom/sun/tools/javac/comp/Env;Lcom/sun/tools/javac/tree/JCTree$JCVariableDecl;Lcom/sun/tools/javac/code/Type;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/tools/javac/comp/Attr;attribTopLevel;(Lcom/sun/tools/javac/comp/Env;)V;
+jdk.compiler;Lcom/sun/tools/javac/comp/Check;checkSerialStructure;(Lcom/sun/tools/javac/tree/JCTree$JCClassDecl;Lcom/sun/tools/javac/code/Symbol$ClassSymbol;)V;
+jdk.compiler;Lcom/sun/tools/javac/jvm/ClassFile$Version;V62;Lcom/sun/tools/javac/jvm/ClassFile$Version;; static
+jdk.compiler;Lcom/sun/tools/javac/jvm/Target;JDK1_18;Lcom/sun/tools/javac/jvm/Target;; static
+jdk.compiler;Lcom/sun/tools/javac/jvm/Target;optimizeOuterThis;()Z;
+jdk.compiler;Lcom/sun/tools/javac/main/DelegatingJavaFileManager;getFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljava/lang/String;[Ljavax/tools/FileObject;)Ljavax/tools/FileObject;;
+jdk.compiler;Lcom/sun/tools/javac/main/DelegatingJavaFileManager;getJavaFileForOutputForOriginatingFiles;(Ljavax/tools/JavaFileManager$Location;Ljava/lang/String;Ljavax/tools/JavaFileObject$Kind;[Ljavax/tools/FileObject;)Ljavax/tools/JavaFileObject;;
+jdk.compiler;Lcom/sun/tools/javac/model/JavacElements;getFileObjectOf;(Ljavax/lang/model/element/Element;)Ljavax/tools/JavaFileObject;;
+jdk.compiler;Lcom/sun/tools/javac/model/JavacElements;getOutermostTypeElement;(Ljavax/lang/model/element/Element;)Ljavax/lang/model/element/TypeElement;;
+jdk.compiler;Lcom/sun/tools/javac/parser/DocCommentParser;erroneous;(Ljava/lang/String;II)Lcom/sun/tools/javac/tree/DCTree$DCErroneous;;
+jdk.compiler;Lcom/sun/tools/javac/parser/DocCommentParser;isHorizontalWhitespace;(C)Z;
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;DefaultIneffective;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;ExternalizableMissingPublicNoArgCtor;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;ImproperSPF;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;IneffectualSerialFieldEnum;(Ljava/lang/String;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;IneffectualSerialFieldExternalizable;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;IneffectualSerialFieldInterface;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;IneffectualSerialFieldRecord;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;IneffectualSerialMethodEnum;(Ljava/lang/String;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;IneffectualSerialMethodExternalizable;(Lcom/sun/tools/javac/util/Name;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;IneffectualSerialMethodRecord;(Ljava/lang/String;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;NonPrivateMethodWeakerAccess;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;NonSerializableInstanceField;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;NonSerializableInstanceFieldArray;(Lcom/sun/tools/javac/code/Type;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;OSFArraySPF;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SPFNullInit;Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialConcreteInstanceMethod;(Lcom/sun/tools/javac/util/Name;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialMethodNoArgs;(Lcom/sun/tools/javac/util/Name;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialMethodNotPrivate;(Lcom/sun/tools/javac/util/Name;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialMethodOneArg;(Lcom/sun/tools/javac/util/Name;I)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialMethodParameterType;(Lcom/sun/tools/javac/util/Name;Lcom/sun/tools/javac/code/Type;Lcom/sun/tools/javac/code/Type;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialMethodStatic;(Lcom/sun/tools/javac/util/Name;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialMethodUnexpectedException;(Lcom/sun/tools/javac/util/Name;Lcom/sun/tools/javac/code/Type;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerialMethodUnexpectedReturnType;(Lcom/sun/tools/javac/util/Name;Lcom/sun/tools/javac/code/Type;Lcom/sun/tools/javac/code/Type;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/resources/CompilerProperties$Warnings;SerializableMissingAccessNoArgCtor;(Lcom/sun/tools/javac/util/Name;)Lcom/sun/tools/javac/util/JCDiagnostic$Warning;; static
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCDocComment;getSourcePosition;(I)I;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCEndPosTree;getEndPos;()I;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCErroneous;getEndPosition;()I;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCErroneous;setPrefPos;(I)Lcom/sun/tools/javac/tree/DCTree$DCErroneous;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;<init>;(Ljava/util/List;Lcom/sun/tools/javac/tree/DCTree$DCText;)V;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;accept;(Lcom/sun/source/doctree/DocTreeVisitor;Ljava/lang/Object;)Ljava/lang/Object;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;attributes;Ljava/util/List;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;body;Lcom/sun/tools/javac/tree/DCTree$DCText;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;getAttributes;()Ljava/util/List;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;getBody;()Lcom/sun/source/doctree/TextTree;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree$DCSnippet;getKind;()Lcom/sun/source/doctree/DocTree$Kind;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree;createDiagnosticPosition;(Lcom/sun/tools/javac/parser/Tokens$Comment;III)Lcom/sun/tools/javac/util/JCDiagnostic$DiagnosticPosition;; static
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree;getEndPosition;()I;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree;getPreferredPosition;()I;
+jdk.compiler;Lcom/sun/tools/javac/tree/DCTree;getStartPosition;()I;
+jdk.compiler;Lcom/sun/tools/javac/tree/DocPretty;visitSnippet;(Lcom/sun/source/doctree/SnippetTree;Ljava/lang/Void;)Ljava/lang/Void;;
+jdk.compiler;Lcom/sun/tools/javac/tree/DocTreeMaker;newSnippetTree;(Ljava/util/List;Lcom/sun/source/doctree/TextTree;)Lcom/sun/tools/javac/tree/DCTree$DCSnippet;;
+jdk.compiler;Lcom/sun/tools/javac/util/Names;jdk_unsupported;Lcom/sun/tools/javac/util/Name;;
+jdk.httpserver;Lcom/sun/net/httpserver/Filter;adaptRequest;(Ljava/lang/String;Ljava/util/function/UnaryOperator;)Lcom/sun/net/httpserver/Filter;; static
+jdk.httpserver;Lcom/sun/net/httpserver/Headers;<init>;(Ljava/util/Map;)V;
+jdk.httpserver;Lcom/sun/net/httpserver/Headers;of;(Ljava/util/Map;)Lcom/sun/net/httpserver/Headers;; static
+jdk.httpserver;Lcom/sun/net/httpserver/Headers;of;([Ljava/lang/String;)Lcom/sun/net/httpserver/Headers;; static
+jdk.httpserver;Lcom/sun/net/httpserver/HttpHandlers;;
+jdk.httpserver;Lcom/sun/net/httpserver/HttpHandlers;handleOrElse;(Ljava/util/function/Predicate;Lcom/sun/net/httpserver/HttpHandler;Lcom/sun/net/httpserver/HttpHandler;)Lcom/sun/net/httpserver/HttpHandler;; static
+jdk.httpserver;Lcom/sun/net/httpserver/HttpHandlers;of;(ILcom/sun/net/httpserver/Headers;Ljava/lang/String;)Lcom/sun/net/httpserver/HttpHandler;; static
+jdk.httpserver;Lcom/sun/net/httpserver/HttpServer;create;(Ljava/net/InetSocketAddress;ILjava/lang/String;Lcom/sun/net/httpserver/HttpHandler;[Lcom/sun/net/httpserver/Filter;)Lcom/sun/net/httpserver/HttpServer;; static
+jdk.httpserver;Lcom/sun/net/httpserver/HttpsServer;create;(Ljava/net/InetSocketAddress;ILjava/lang/String;Lcom/sun/net/httpserver/HttpHandler;[Lcom/sun/net/httpserver/Filter;)Lcom/sun/net/httpserver/HttpsServer;; static
+jdk.httpserver;Lcom/sun/net/httpserver/Request;;
+jdk.httpserver;Lcom/sun/net/httpserver/Request;getRequestHeaders;()Lcom/sun/net/httpserver/Headers;; abstract
+jdk.httpserver;Lcom/sun/net/httpserver/Request;getRequestMethod;()Ljava/lang/String;; abstract
+jdk.httpserver;Lcom/sun/net/httpserver/Request;getRequestURI;()Ljava/net/URI;; abstract
+jdk.httpserver;Lcom/sun/net/httpserver/Request;with;(Ljava/lang/String;Ljava/util/List;)Lcom/sun/net/httpserver/Request;;
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;;
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;INFO;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;; static
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;NONE;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;; static
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;VERBOSE;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;; static
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;valueOf;(Ljava/lang/String;)Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;; static
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;values;()[Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;; static
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer;;
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer;createFileHandler;(Ljava/nio/file/Path;)Lcom/sun/net/httpserver/HttpHandler;; static
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer;createFileServer;(Ljava/net/InetSocketAddress;Ljava/nio/file/Path;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;)Lcom/sun/net/httpserver/HttpServer;; static
+jdk.httpserver;Lcom/sun/net/httpserver/SimpleFileServer;createOutputFilter;(Ljava/io/OutputStream;Lcom/sun/net/httpserver/SimpleFileServer$OutputLevel;)Lcom/sun/net/httpserver/Filter;; static
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$Attributes;nodeMargin;()Ljava/lang/String;;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$Attributes;nodeSep;()D;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$Attributes;requiresStyle;()Ljava/lang/String;;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$Attributes;requiresTransitiveStyle;()Ljava/lang/String;;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;<init>;()V;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;arrowColor;()Ljava/lang/String;;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;arrowSize;()I;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;arrowWidth;()I;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;fontColor;()Ljava/lang/String;;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;fontName;()Ljava/lang/String;;
+jdk.jdeps;Lcom/sun/tools/jdeps/ModuleDotGraph$DotGraphAttributes;fontSize;()I;
+jdk.jdi;Lcom/sun/tools/example/debug/tty/TTY;LIST_RESET;Ljava/util/Set;; static
+jdk.jdi;Lcom/sun/tools/example/debug/tty/TTY;REPEATABLE;Ljava/util/Set;; static
+jdk.jdi;Lcom/sun/tools/example/debug/tty/TTY;doRepeat;(Ljava/util/StringTokenizer;)V;
+jdk.jdi;Lcom/sun/tools/example/debug/tty/TTY;nextListTarget;Ljava/lang/Integer;;
+jdk.jdi;Lcom/sun/tools/example/debug/tty/TTY;repeat;Z;

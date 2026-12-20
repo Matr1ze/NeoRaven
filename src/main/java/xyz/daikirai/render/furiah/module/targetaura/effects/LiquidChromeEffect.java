@@ -1,7 +1,6 @@
 package xyz.daikirai.render.furiah.module.targetaura.effects;
 
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.kit.Liquid;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.module.targetaura.AuraEffect;
@@ -14,10 +13,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class LiquidChromeEffect extends AuraEffect {
    private static final int MAX_DROPS = 6;
@@ -50,12 +49,7 @@ public final class LiquidChromeEffect extends AuraEffect {
    private final double[] orbitDir = new double[3];
 
    public LiquidChromeEffect() {
-      super(
-         EffectType.LIQUID_CHROME,
-         "liquidchrome",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.LIQUID_CHROME, "liquidchrome", new ThemeTint(), true);
       this.material = this.materialSetting("liquidchrome", Material.CHROME, "What the drops are made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting("liquidchrome", Finish.METALLIC, this.material);
       this.drops = this.look(this.setting(new SliderSetting("liquidchrome.drops", "Drops", "How many drops float round the target.", 2.0, 6.0, 4.0, 1.0)));
@@ -99,7 +93,7 @@ public final class LiquidChromeEffect extends AuraEffect {
 
          Material m = this.material.get();
          MeshBatch.begin(m, this.finish.get(), c.light, 0.24F, -1, true, !glass);
-         double s = Math.max(0.75, (double)this.size(c));
+         double s = Math.max(0.75, this.size(c));
          double h = 1.72 * s / this.quality.get().cells;
          int half = (int)Math.ceil(1.05 * s / h);
          int below = (int)Math.ceil(0.65 / h);
@@ -264,7 +258,7 @@ public final class LiquidChromeEffect extends AuraEffect {
       );
    }
 
-   public static enum Quality implements Displayable {
+   public enum Quality implements Displayable {
       LOW("Low", "16 cells across", 16),
       MEDIUM("Medium", "24 cells across", 24),
       HIGH("High", "32 cells across", 32);
@@ -273,7 +267,7 @@ public final class LiquidChromeEffect extends AuraEffect {
       private final String description;
       final int cells;
 
-      private Quality(String displayName, String description, int cells) {
+      Quality(String displayName, String description, int cells) {
          this.displayName = displayName;
          this.description = description;
          this.cells = cells;

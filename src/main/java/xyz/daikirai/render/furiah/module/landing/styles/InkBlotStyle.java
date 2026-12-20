@@ -1,6 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
@@ -17,9 +16,9 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class InkBlotStyle extends LandingStyleBase {
    private static final float BLOT = 0.12F;
@@ -43,9 +42,7 @@ public final class InkBlotStyle extends LandingStyleBase {
    private final Strokes.Style brush = new Strokes.Style();
 
    public InkBlotStyle() {
-      super(
-         LandingStyle.INK_BLOT, 1.4F, 2.6F, ThemeTint.detail(-15461356)
-      );
+      super(LandingStyle.INK_BLOT, 1.4F, 2.6F, ThemeTint.detail(-15461356));
       this.seal = ThemeTint.detail(-3660241);
       this.blotSize = this.look(this.setting(new SliderSetting("inkblot.blotSize", "Blot Size", "How big the blot is.", 50.0, 150.0, 100.0, 5.0).unit("%")));
       this.splatter = this.look(
@@ -63,8 +60,7 @@ public final class InkBlotStyle extends LandingStyleBase {
             })
       );
       this.enso = this.setting(
-         new BooleanSetting("inkblot.enso", "Enso Ring", "A brush circle painted round the blot.", false)
-            .keywords(new String[]{"enso", "ensō", "circle", "brush ring"})
+         new BooleanSetting("inkblot.enso", "Enso Ring", "A brush circle painted round the blot.", false).keywords("enso", "ensō", "circle", "brush ring")
       );
       this.soakSpeed = this.setting(
          new SliderSetting("inkblot.soakSpeed", "Soak Speed", "How fast the ink soaks into the ground.", 50.0, 200.0, 100.0, 5.0).unit("%")

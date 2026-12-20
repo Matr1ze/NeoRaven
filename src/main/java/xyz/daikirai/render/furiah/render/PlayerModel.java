@@ -53,7 +53,7 @@ public final class PlayerModel {
    }
 
    public static float armorOffsetY(int part, boolean slim) {
-      return !slim || part != 2 && part != 3 ? 0.0F : -0.5F;
+      return slim && (part == 2 || part == 3) ? -0.5F : 0.0F;
    }
 
    public static boolean armorCovers(int slot, int part) {

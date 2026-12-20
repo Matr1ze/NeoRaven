@@ -1,6 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
@@ -16,10 +15,10 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class CathedralLightStyle extends LandingStyleBase {
    private static final float LIT = 0.25F;
@@ -49,12 +48,7 @@ public final class CathedralLightStyle extends LandingStyleBase {
    private final double[] center = new double[2];
 
    public CathedralLightStyle() {
-      super(
-         LandingStyle.CATHEDRAL_LIGHT,
-         1.6F,
-         2.3F,
-         new ThemeTint()
-      );
+      super(LandingStyle.CATHEDRAL_LIGHT, 1.6F, 2.3F, new ThemeTint());
       this.lead = ThemeTint.detail(-15066594);
       this.glassColors = this.setting(
          new ModeSetting<>(
@@ -66,7 +60,7 @@ public final class CathedralLightStyle extends LandingStyleBase {
             )
             .style(ModeSetting.Style.CHIPS)
       );
-      BooleanSupplier tinted = new BooleanSupplier() {
+      new BooleanSupplier() {
          @Override
          public boolean getAsBoolean() {
             return CathedralLightStyle.this.glassColors.get() == Glass.GlassColors.TINTED;
@@ -510,7 +504,7 @@ public final class CathedralLightStyle extends LandingStyleBase {
       return (h >>> 8) / 1.6777216E7F;
    }
 
-   public static enum Pattern implements Displayable {
+   public enum Pattern implements Displayable {
       ROSE("Rose", "A rose window's petals and rings"),
       MANDALA("Mandala", "Rings of pointed cells"),
       LANCET("Lancet trio", "Three tall lancets in a circle of stone");
@@ -518,7 +512,7 @@ public final class CathedralLightStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private Pattern(String displayName, String description) {
+      Pattern(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

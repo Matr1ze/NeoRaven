@@ -18,7 +18,7 @@ public enum Material implements Displayable {
    private final String displayName;
    private final String description;
 
-   private Material(String displayName, String description) {
+   Material(String displayName, String description) {
       this.displayName = displayName;
       this.description = description;
    }

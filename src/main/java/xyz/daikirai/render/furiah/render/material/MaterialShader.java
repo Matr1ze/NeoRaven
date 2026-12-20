@@ -1,14 +1,16 @@
 package xyz.daikirai.render.furiah.render.material;
 
+import net.minecraft.client.renderer.OpenGlHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GL20;
 import xyz.daikirai.render.furiah.asset.AssetSource;
 import xyz.daikirai.render.furiah.asset.ShaderFiles;
 import xyz.daikirai.render.furiah.render.GlSave;
 import xyz.daikirai.render.furiah.render.OptiFineCompat;
-import net.minecraft.client.renderer.OpenGlHelper;
-import org.lwjgl.opengl.GL20;
 
 final class MaterialShader {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final String VERT = "material/material.vsh";
    private static final String FRAG = "material/material.fsh";
    private static boolean compiled;
@@ -32,15 +34,17 @@ final class MaterialShader {
    static boolean usable() {
       if (forceFallback != null && forceFallback) {
          return false;
-      } else if (OptiFineCompat.shadersActive()) {
-         return false;
-      } else {
-         if (!compiled || filesGeneration != AssetSource.generation()) {
-            compile();
-         }
-
-         return program != 0 && !broken;
       }
+
+      if (OptiFineCompat.shadersActive()) {
+         return false;
+      }
+
+      if (!compiled || filesGeneration != AssetSource.generation()) {
+         compile();
+      }
+
+      return program != 0 && !broken;
    }
 
    static void begin(boolean tintable, float light, int rimColor, float rim, boolean glass) {
@@ -65,7 +69,7 @@ final class MaterialShader {
       }
 
       broken = false;
-      if (!OpenGlHelper.shadersSupported) {
+      if (!OpenGlHelper.field_148824_g) {
          broken = true;
          LOG.info("Materials: no shader support here; the fallback shades them");
       } else {
@@ -88,20 +92,20 @@ final class MaterialShader {
                GL20.glLinkProgram(p);
                GL20.glDeleteShader(vs);
                GL20.glDeleteShader(fs);
-               if (GL20.glGetProgrami(p, 35714) != 0) {
-                  program = p;
-                  uTintable = GL20.glGetUniformLocation(p, "uTintable");
-                  uLight = GL20.glGetUniformLocation(p, "uLight");
-                  uRim = GL20.glGetUniformLocation(p, "uRim");
-                  uGlass = GL20.glGetUniformLocation(p, "uGlass");
-                  GL20.glUseProgram(p);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uMatcap"), 0);
+               if (GL20.glGetProgrami(p, 35714) == 0) {
+                  LOG.warn("Material shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
+                  GL20.glDeleteProgram(p);
+                  fail("it did not link");
                   return;
                }
 
-               LOG.warn("Material shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
-               GL20.glDeleteProgram(p);
-               fail("it did not link");
+               program = p;
+               uTintable = GL20.glGetUniformLocation(p, "uTintable");
+               uLight = GL20.glGetUniformLocation(p, "uLight");
+               uRim = GL20.glGetUniformLocation(p, "uRim");
+               uGlass = GL20.glGetUniformLocation(p, "uGlass");
+               GL20.glUseProgram(p);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uMatcap"), 0);
             } catch (RuntimeException | LinkageError var9) {
                LOG.warn("Material shader setup failed", var9);
                fail("its setup failed");
@@ -109,6 +113,8 @@ final class MaterialShader {
             } finally {
                GL20.glUseProgram(before);
             }
+
+            return;
          }
       }
    }

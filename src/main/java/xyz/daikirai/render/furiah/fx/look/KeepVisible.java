@@ -73,19 +73,19 @@ public final class KeepVisible {
    public float solid(double x, double y, double z) {
       if (!this.on) {
          return 1.0F;
-      } else {
-         double f = this.over(x, y, z, 0.3);
-         return (float)(1.0 - f * (1.0 - this.inWay));
       }
+
+      double f = this.over(x, y, z, 0.3);
+      return (float)(1.0 - f * (1.0 - this.inWay));
    }
 
    public float face(double x, double y, double z) {
       if (!this.on) {
          return 1.0F;
-      } else {
-         double f = this.over(x, y, z, -0.1);
-         return (float)(1.0 - f * (1.0 - this.inWay));
       }
+
+      double f = this.over(x, y, z, -0.1);
+      return (float)(1.0 - f * (1.0 - this.inWay));
    }
 
    public float cover(double x, double y, double z) {
@@ -116,18 +116,18 @@ public final class KeepVisible {
       double d = dx * this.fx + dy * this.fy + dz * this.fz;
       if (d <= 0.05) {
          return 0.0;
-      } else {
-         double ahead = this.centerDepth - this.halfDepth - d;
-         double front = smooth(clearance, clearance + 0.2, ahead);
-         if (front <= 0.0) {
-            return 0.0;
-         } else {
-            double sx = Math.abs((dx * this.rx + dy * this.ry + dz * this.rz) / d - this.sxC);
-            double sy = Math.abs((dx * this.ux + dy * this.uy + dz * this.uz) / d - this.syC);
-            double in = (1.0 - smooth(this.halfW, this.halfW + this.soft, sx)) * (1.0 - smooth(this.halfH, this.halfH + this.soft, sy));
-            return front * in;
-         }
       }
+
+      double ahead = this.centerDepth - this.halfDepth - d;
+      double front = smooth(clearance, clearance + 0.2, ahead);
+      if (front <= 0.0) {
+         return 0.0;
+      }
+
+      double sx = Math.abs((dx * this.rx + dy * this.ry + dz * this.rz) / d - this.sxC);
+      double sy = Math.abs((dx * this.ux + dy * this.uy + dz * this.uz) / d - this.syC);
+      double in = (1.0 - smooth(this.halfW, this.halfW + this.soft, sx)) * (1.0 - smooth(this.halfH, this.halfH + this.soft, sy));
+      return front * in;
    }
 
    private static double smooth(double e0, double e1, double v) {

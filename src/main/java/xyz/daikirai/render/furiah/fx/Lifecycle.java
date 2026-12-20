@@ -6,7 +6,7 @@ public enum Lifecycle {
 
    private final String tag;
 
-   private Lifecycle(String tag) {
+   Lifecycle(String tag) {
       this.tag = tag;
    }
 

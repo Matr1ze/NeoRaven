@@ -1,0 +1,62 @@
+plugins {
+    id 'java'
+}
+
+group = 'xyz.daikirai'
+version = 'B2.6-Fix-rebuilt'
+
+base {
+    archivesName = 'NeoRaven-B2.6-Fix-rebuilt'
+}
+
+// The reconstructed project compiles offline against the vendored Forge/Minecraft
+// mappings jar, Minecraft 1.8.9 runtime libraries, and the bundled third-party
+// classes extracted from the original NeoRaven JAR.
+repositories {
+    // Intentionally empty: all compile dependencies are vendored under libs/.
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs/compile', include: ['*.jar'])
+    implementation files(
+        'libs/forge-1.8.9-11.15.1.2318-srg.jar',
+        'libs/neo-raven-thirdparty.jar'
+    )
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-proc:none', '-nowarn', '-Xlint:none']
+}
+
+tasks.named('processResources') {
+    exclude 'META-INF/MANIFEST.MF'
+}
+
+// Produce the runnable-style Forge mod JAR directly. Third-party classes are
+// binary dependencies in this reconstruction; NeoRaven classes and all editable
+// resources are rebuilt from src/main.
+tasks.named('jar', Jar) {
+    archiveFileName = 'NeoRaven-B2.6-Fix-rebuilt.jar'
+    destinationDirectory = layout.projectDirectory.dir('dist')
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+
+    manifest {
+        attributes(
+            'TweakClass': 'org.spongepowered.asm.launch.MixinTweaker',
+            'TweakOrder': '0',
+            'MixinConfigs': 'clickgui.mixins.json',
+            'FMLCorePluginContainsFMLMod': 'true',
+            'ForceLoadAsMod': 'true'
+        )
+    }
+
+    from {
+        zipTree(layout.projectDirectory.file('libs/neo-raven-thirdparty.jar'))
+    }
+}

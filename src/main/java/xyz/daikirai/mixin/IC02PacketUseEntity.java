@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(C02PacketUseEntity.class)
 public interface IC02PacketUseEntity {
-    @Accessor("hitVec")
-    void setHitVec(Vec3 hitVec);
+   @Accessor("hitVec")
+   void setHitVec(Vec3 var1);
 }

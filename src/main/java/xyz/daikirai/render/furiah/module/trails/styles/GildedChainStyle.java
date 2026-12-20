@@ -13,11 +13,11 @@ import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
@@ -28,7 +28,6 @@ import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
 
 public final class GildedChainStyle extends TrailStyleBase {
@@ -66,7 +65,7 @@ public final class GildedChainStyle extends TrailStyleBase {
       super(module, TrailStyle.GILDED_CHAIN, spec().taper(0.0).length(1.2).anchor(TrailAnchor.WAIST, false));
       this.material = this.materialSetting(Material.GOLD, "What the chain is made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting(Finish.METALLIC, this.material);
-      this.doesNotApply(new Setting[]{this.size, this.glow});
+      this.doesNotApply(this.size, this.glow);
       this.variant = this.setting(
          new ModeSetting<>(
                "gilded_chain.variant",
@@ -268,11 +267,11 @@ public final class GildedChainStyle extends TrailStyleBase {
    private float glintAt(int j, double time) {
       if (!this.glint.get()) {
          return 0.0F;
-      } else {
-         double v = time * 6.0 - j * 0.35;
-         double run = v - 9.0 * (long)(v / 9.0);
-         return !(run < 0.0) && !(run > 1.0) ? (float)Math.sin(Math.PI * run) * 0.9F : 0.0F;
       }
+
+      double v = time * 6.0 - j * 0.35;
+      double run = v - 9.0 * (long)(v / 9.0);
+      return !(run < 0.0) && !(run > 1.0) ? (float)Math.sin(Math.PI * run) * 0.9F : 0.0F;
    }
 
    private void link(
@@ -334,7 +333,7 @@ public final class GildedChainStyle extends TrailStyleBase {
       if (step && f.dt > 0.0F) {
          this.groundFrame = f;
          r.pin(0, true, p.headX, p.headY, p.headZ);
-         r.step(Math.min(0.05, (double)f.dt), this.floor);
+         r.step(Math.min(0.05, f.dt), this.floor);
       }
 
       float op = this.opacity.getFloat() / 100.0F * p.alpha;
@@ -449,14 +448,14 @@ public final class GildedChainStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Variant implements Displayable {
+   public enum Variant implements Displayable {
       FLOATING("Floating", "Along your path at the anchor's height"),
       DRAGGING("Dragging", "Hanging from the anchor, dragging along the ground");
 
       private final String displayName;
       private final String description;
 
-      private Variant(String displayName, String description) {
+      Variant(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

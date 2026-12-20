@@ -1,12 +1,12 @@
 package xyz.daikirai.render.furiah.module.trails;
 
 import java.util.Arrays;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ResourceLocation;
 import xyz.daikirai.render.furiah.fx.trail.PathRecorder;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailPose;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.ResourceLocation;
 
 public final class PlayerTrail {
    static final int CAPACITY = 512;

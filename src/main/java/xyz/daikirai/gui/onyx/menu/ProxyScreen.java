@@ -1,224 +1,295 @@
 package xyz.daikirai.gui.onyx.menu;
 
-import xyz.daikirai.client.UiLanguage;
+import java.net.Socket;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
-import xyz.daikirai.account.*;
+import xyz.daikirai.account.AccountManager;
+import xyz.daikirai.account.ProxyConfig;
+import xyz.daikirai.account.ProxyTunnel;
 import xyz.daikirai.account.fisproxy.FisProxySession;
+import xyz.daikirai.client.UiLanguage;
 import xyz.daikirai.gui.onyx.Widgets;
-import xyz.daikirai.gui.onyx.material.*;
-import xyz.daikirai.gui.onyx.render.*;
-import javax.net.ssl.*;
-import java.net.Socket;
+import xyz.daikirai.gui.onyx.material.Scheme;
+import xyz.daikirai.gui.onyx.render.Typeface;
 
-/**
- * Proxy settings: a SOCKS5 / HTTP tunnel, or a FisProxy API session.
- *
- * <p>FisProxy is not a tunnel - the API starts a billed session and hands back an entrance address
- * ({@code {sessionId}.{host}}) that Minecraft connects to - so the third mode swaps the
- * host/username/password rows for an API token, an optional service id and an optional upstream
- * target, and replaces "Test" with the session controls. The session state itself lives in
- * {@link FisProxySession}; this page only drives it and renders its summary, which is why the
- * entrance stays usable after the page is closed.</p>
- */
 public final class ProxyScreen extends MenuScreen {
-    private MenuField address,user,password;
-    private MenuField token,service,target;
-    private boolean enabled,auth;
-    private ProxyConfig.Protocol protocol;
-    /** Session summary under the "Use proxy" row, refreshed by {@link #refreshSession()}. */
-    private String sessionLine="",balanceLine="";
+   private MenuScreen.MenuField address;
+   private MenuScreen.MenuField user;
+   private MenuScreen.MenuField password;
+   private MenuScreen.MenuField token;
+   private MenuScreen.MenuField service;
+   private MenuScreen.MenuField target;
+   private boolean enabled;
+   private boolean auth;
+   private ProxyConfig.Protocol protocol;
+   private String sessionLine = "";
+   private String balanceLine = "";
 
-    public ProxyScreen(GuiScreen parent) { super(parent,470,438); }
+   public ProxyScreen(GuiScreen parent) {
+      super(parent, 470.0F, 438.0F);
+   }
 
-    @Override void createFields() {
-        ProxyConfig c=AccountManager.instance().proxy(); enabled=c.enabled; auth=c.useForAuth; protocol=c.protocol;
-        address=new MenuField("Address (host:port)",24,180,422,false,512); address.text(c.address);
-        user=new MenuField("Username",24,240,422,false,255); user.text(c.username);
-        password=new MenuField("Password",24,300,422,true,255); password.text(c.password);
-        token=new MenuField("FisProxy API token",24,180,422,true,512); token.text(c.apiToken);
-        service=new MenuField("Service (optional, e.g. us.hypixel)",24,240,422,false,128); service.text(c.serviceId);
-        target=new MenuField("Target (optional, e.g. mc.hypixel.net)",24,300,422,false,255); target.text(c.target);
-        FisProxySession.configure(c);
-        sessionLine=FisProxySession.summary();
-        balanceLine=FisProxySession.balanceLine();
-        if(c.protocol==ProxyConfig.Protocol.FISPROXY && !c.apiToken.trim().isEmpty()) refreshSession();
-    }
+   @Override
+   void createFields() {
+      ProxyConfig c = AccountManager.instance().proxy();
+      this.enabled = c.enabled;
+      this.auth = c.useForAuth;
+      this.protocol = c.protocol;
+      this.address = new MenuScreen.MenuField("Address (host:port)", 24.0F, 180.0F, 422.0F, false, 512);
+      this.address.text(c.address);
+      this.user = new MenuScreen.MenuField("Username", 24.0F, 240.0F, 422.0F, false, 255);
+      this.user.text(c.username);
+      this.password = new MenuScreen.MenuField("Password", 24.0F, 300.0F, 422.0F, true, 255);
+      this.password.text(c.password);
+      this.token = new MenuScreen.MenuField("FisProxy API token", 24.0F, 180.0F, 422.0F, true, 512);
+      this.token.text(c.apiToken);
+      this.service = new MenuScreen.MenuField("Service (optional, e.g. us.hypixel)", 24.0F, 240.0F, 422.0F, false, 128);
+      this.service.text(c.serviceId);
+      this.target = new MenuScreen.MenuField("Target (optional, e.g. mc.hypixel.net)", 24.0F, 300.0F, 422.0F, false, 255);
+      this.target.text(c.target);
+      FisProxySession.configure(c);
+      this.sessionLine = FisProxySession.summary();
+      this.balanceLine = FisProxySession.balanceLine();
+      if (c.protocol == ProxyConfig.Protocol.FISPROXY && !c.apiToken.trim().isEmpty()) {
+         this.refreshSession();
+      }
+   }
 
-    /** Shows the field set the current mode uses and drops focus from the hidden one. */
-    private void syncMode() {
-        boolean fisproxy=protocol==ProxyConfig.Protocol.FISPROXY;
-        address.visible=user.visible=password.visible=!fisproxy;
-        token.visible=service.visible=target.visible=fisproxy;
-        for(MenuField f:fields) if(!f.visible) f.input.setFocused(false);
-    }
+   private void syncMode() {
+      boolean fisproxy = this.protocol == ProxyConfig.Protocol.FISPROXY;
+      this.address.visible = this.user.visible = this.password.visible = !fisproxy;
+      this.token.visible = this.service.visible = this.target.visible = fisproxy;
 
-    private ProxyConfig draft(boolean force) {
-        return new ProxyConfig(protocol,force||enabled,auth,address.text(),user.text(),password.text(),
-                token.text(),service.text(),target.text());
-    }
+      for (MenuScreen.MenuField f : this.fields) {
+         if (!f.visible) {
+            f.input.func_146195_b(false);
+         }
+      }
+   }
 
-    private boolean fisproxy() { return protocol==ProxyConfig.Protocol.FISPROXY; }
+   private ProxyConfig draft(boolean force) {
+      return new ProxyConfig(
+         this.protocol,
+         force || this.enabled,
+         this.auth,
+         this.address.text(),
+         this.user.text(),
+         this.password.text(),
+         this.token.text(),
+         this.service.text(),
+         this.target.text()
+      );
+   }
 
-    @Override void drawContent(Scheme s) {
-        syncMode();
-        title("Proxy");
-        Widgets.toggle(ui,s,24,57,enabled?1:0,mx>=24&&mx<62&&my>=57&&my<79,false);
-        ui.text(Typeface.BODY,UiLanguage.text(fisproxy()?"Use FisProxy for game connections":"Use proxy"),76,68,s.onSurface,UI.ALIGN_LEFT);
-        button(24,54,422,28,"",null,3,()->enabled=!enabled);
-        if(fisproxy()) {
-            // Two compact lines where the tunnel modes keep their authentication switch.
-            // The session's entrance address doubles as the Minecraft connect string, so when one is
-            // published a "Join" pill sits at the end of the line and connects straight to it.
-            String sessionAddress=FisProxySession.address();
-            boolean joinable=sessionAddress!=null && !sessionAddress.trim().isEmpty();
-            float lineWidth=joinable?422.0F-84.0F:422.0F;
-            ui.scissorPush(24,90,lineWidth,14);
-            ui.text(Typeface.LABEL,UiLanguage.text(sessionLine.isEmpty()?"No session":sessionLine),24,96,
-                    s.onSurfaceVariant,UI.ALIGN_LEFT);
-            ui.scissorPop();
-            if(joinable) {
-                button(362,86,84,24,"Join","\ue037",1,this::joinSession);
+   private boolean fisproxy() {
+      return this.protocol == ProxyConfig.Protocol.FISPROXY;
+   }
+
+   @Override
+   void drawContent(Scheme s) {
+      this.syncMode();
+      this.title("Proxy");
+      Widgets.toggle(this.ui, s, 24.0F, 57.0F, this.enabled ? 1.0F : 0.0F, this.mx >= 24.0F && this.mx < 62.0F && this.my >= 57.0F && this.my < 79.0F, false);
+      this.ui.text(Typeface.BODY, UiLanguage.text(this.fisproxy() ? "Use FisProxy for game connections" : "Use proxy"), 76.0F, 68.0F, s.onSurface, 0);
+      this.button(24.0F, 54.0F, 422.0F, 28.0F, "", null, 3, () -> this.enabled = !this.enabled);
+      if (this.fisproxy()) {
+         String sessionAddress = FisProxySession.address();
+         boolean joinable = sessionAddress != null && !sessionAddress.trim().isEmpty();
+         float lineWidth = joinable ? 338.0F : 422.0F;
+         this.ui.scissorPush(24.0F, 90.0F, lineWidth, 14.0F);
+         this.ui.text(Typeface.LABEL, UiLanguage.text(this.sessionLine.isEmpty() ? "No session" : this.sessionLine), 24.0F, 96.0F, s.onSurfaceVariant, 0);
+         this.ui.scissorPop();
+         if (joinable) {
+            this.button(362.0F, 86.0F, 84.0F, 24.0F, "Join", "\ue037", 1, this::joinSession);
+         }
+
+         if (!this.balanceLine.isEmpty()) {
+            this.ui.scissorPush(24.0F, 106.0F, 422.0F, 14.0F);
+            this.ui.text(Typeface.CAPTION, this.balanceLine, 24.0F, 112.0F, s.onSurfaceVariant, 0);
+            this.ui.scissorPop();
+         }
+      } else {
+         Widgets.toggle(this.ui, s, 24.0F, 92.0F, this.auth ? 1.0F : 0.0F, this.mx >= 24.0F && this.mx < 62.0F && this.my >= 92.0F && this.my < 114.0F, false);
+         this.ui.text(Typeface.BODY, UiLanguage.text("Use for account authentication"), 76.0F, 103.0F, s.onSurface, 0);
+         this.button(24.0F, 89.0F, 422.0F, 28.0F, "", null, 3, () -> this.auth = !this.auth);
+      }
+
+      float segment = 134.0F;
+      this.ui.rounded(24.0F, 128.0F, 422.0F, 30.0F, 15.0F, s.surfaceContainerHighest);
+      int selected = this.fisproxy() ? 0 : (this.protocol == ProxyConfig.Protocol.SOCKS5 ? 1 : 2);
+      this.ui.rounded(24.0F + selected * (segment + 8.0F), 128.0F, selected == 2 ? 138.0F : segment, 30.0F, 15.0F, s.secondaryContainer);
+      this.button(24.0F, 128.0F, segment, 30.0F, "FisProxy", null, 2, () -> this.protocol = ProxyConfig.Protocol.FISPROXY);
+      this.button(24.0F + segment + 8.0F, 128.0F, segment, 30.0F, "SOCKS5", null, 2, () -> this.protocol = ProxyConfig.Protocol.SOCKS5);
+      this.button(24.0F + (segment + 8.0F) * 2.0F, 128.0F, 138.0F, 30.0F, "HTTP/HTTPS", null, 2, () -> this.protocol = ProxyConfig.Protocol.HTTP);
+      if (this.fisproxy()) {
+         this.button(
+            24.0F,
+            358.0F,
+            140.0F,
+            38.0F,
+            FisProxySession.running() ? "Stop session" : "Start session",
+            FisProxySession.running() ? "\ue5cd" : "\ue037",
+            FisProxySession.running() ? 0 : 1,
+            this::toggleSession
+         );
+         this.button(174.0F, 358.0F, 120.0F, 38.0F, "Change IP", "\ue5d5", 2, this::changeIp);
+         this.button(304.0F, 358.0F, 142.0F, 38.0F, "Apply", "\ue161", 1, this::submit);
+      } else {
+         this.button(226.0F, 358.0F, 100.0F, 38.0F, "Test", "\ue86f", 2, this::test);
+         this.button(338.0F, 358.0F, 108.0F, 38.0F, "Apply", "\ue161", 1, this::submit);
+      }
+   }
+
+   @Override
+   void submit() {
+      try {
+         ProxyConfig c = this.draft(false);
+         AccountManager.instance().proxy(c);
+         FisProxySession.configure(c);
+         if (c.fisproxy()) {
+            if (!c.enabled) {
+               this.message("FisProxy disabled", false);
+            } else if (FisProxySession.running()) {
+               this.message(UiLanguage.format("FisProxy applied · %s", FisProxySession.summary()), false);
+            } else {
+               this.message("FisProxy saved - press Start session", false);
             }
-            if(!balanceLine.isEmpty()) {
-                ui.scissorPush(24,106,422,14);
-                ui.text(Typeface.CAPTION,balanceLine,24,112,s.onSurfaceVariant,UI.ALIGN_LEFT);
-                ui.scissorPop();
-            }
-        } else {
-            Widgets.toggle(ui,s,24,92,auth?1:0,mx>=24&&mx<62&&my>=92&&my<114,false);
-            ui.text(Typeface.BODY,UiLanguage.text("Use for account authentication"),76,103,s.onSurface,UI.ALIGN_LEFT);
-            button(24,89,422,28,"",null,3,()->auth=!auth);
-        }
+         } else {
+            this.message(c.enabled ? "Proxy settings applied" : "Proxy disabled", false);
+         }
 
-        // Mode selector: three segments instead of two.
-        float segment=134.0F;
-        ui.rounded(24,128,422,30,15,s.surfaceContainerHighest);
-        int selected=fisproxy()?0:protocol==ProxyConfig.Protocol.SOCKS5?1:2;
-        ui.rounded(24+selected*(segment+8.0F),128,selected==2?138.0F:segment,30,15,s.secondaryContainer);
-        button(24,128,segment,30,"FisProxy",null,2,()->protocol=ProxyConfig.Protocol.FISPROXY);
-        button(24+segment+8.0F,128,segment,30,"SOCKS5",null,2,()->protocol=ProxyConfig.Protocol.SOCKS5);
-        button(24+(segment+8.0F)*2,128,138,30,"HTTP/HTTPS",null,2,()->protocol=ProxyConfig.Protocol.HTTP);
+         this.sessionLine = FisProxySession.summary();
+         this.balanceLine = FisProxySession.balanceLine();
+      } catch (Exception e) {
+         this.message(failure(e), true);
+      }
+   }
 
-        if(fisproxy()) {
-            button(24,358,140,38,FisProxySession.running()?"Stop session":"Start session",
-                    FisProxySession.running()?"\ue5cd":"\ue037",FisProxySession.running()?0:1,this::toggleSession);
-            button(174,358,120,38,"Change IP","\ue5d5",2,this::changeIp);
-            button(304,358,142,38,"Apply","\ue161",1,this::submit);
-        } else {
-            button(226,358,100,38,"Test","\ue86f",2,this::test);
-            button(338,358,108,38,"Apply","\ue161",1,this::submit);
-        }
-    }
+   private void toggleSession() {
+      try {
+         if (FisProxySession.running()) {
+            this.message("Stopping FisProxy session...", false);
+            this.task(() -> {
+               FisProxySession.stop();
+               return true;
+            }, ok -> {
+               this.enabled = false;
 
-    @Override void submit() {
-        try {
-            ProxyConfig c=draft(false); AccountManager.instance().proxy(c);
-            FisProxySession.configure(c);
-            if(c.fisproxy()) {
-                if(!c.enabled) message("FisProxy disabled",false);
-                else if(FisProxySession.running()) message(UiLanguage.format("FisProxy applied · %s",FisProxySession.summary()),false);
-                else message("FisProxy saved - press Start session",false);
-            } else message(c.enabled?"Proxy settings applied":"Proxy disabled",false);
-            sessionLine=FisProxySession.summary(); balanceLine=FisProxySession.balanceLine();
-        } catch(Exception e) { message(failure(e),true); }
-    }
+               try {
+                  AccountManager.instance().proxy(this.draft(false));
+               } catch (Exception var3) {
+               }
 
-    /** Start ask the API to open a billed session; Stop settles it. Applying stays explicit. */
-    private void toggleSession() {
-        try {
-            if(FisProxySession.running()) {
-                message("Stopping FisProxy session...",false);
-                task(()->{ FisProxySession.stop(); return true; },ok->{
-                    enabled=false;
-                    try { AccountManager.instance().proxy(draft(false)); } catch(Exception e) { }
-                    sessionLine=FisProxySession.summary(); balanceLine=FisProxySession.balanceLine();
-                    message("FisProxy session stopped",false);
-                });
-                return;
-            }
-            final ProxyConfig c=draft(false);
-            if(c.apiToken.trim().isEmpty()) { message("Enter your FisProxy API token",true); return; }
-            message("Starting FisProxy session...",false);
-            task(()->{ FisProxySession.configure(c); FisProxySession.start(); return true; },ok->{
-                // A session that nobody routes through still bills, so apply it in the same step.
-                enabled=true;
-                try { AccountManager.instance().proxy(draft(false)); } catch(Exception e) { message(failure(e),true); }
-                sessionLine=FisProxySession.summary(); balanceLine=FisProxySession.balanceLine();
-                message("FisProxy running - proxy applied",false);
+               this.sessionLine = FisProxySession.summary();
+               this.balanceLine = FisProxySession.balanceLine();
+               this.message("FisProxy session stopped", false);
             });
-        } catch(Exception e) { message(failure(e),true); }
-    }
-
-    /**
-     * Connects Minecraft straight to the session's entrance address.
-     *
-     * <p>That address is the very string the FisProxy dashboard tells players to paste into the
-     * server list ({@code {sessionId}.{host}}), so this is only the one-click version of it: the
-     * session itself does the routing, which is why the proxy toggle does not have to be on and no
-     * tunnel handshake happens. A missing port falls back to 25565 inside
-     * {@code ServerAddress.fromString}, exactly like the address field on the multiplayer page.</p>
-     */
-    private void joinSession() {
-        String address = FisProxySession.address();
-        if (address == null || address.trim().isEmpty()) {
-            message("No FisProxy session to join", true);
             return;
-        }
-        // Cancel returns to this page, so the token/service stay in reach.
-        mc.displayGuiScreen(new GuiConnecting(this, mc,
-                new ServerData("FisProxy", address.trim(), false)));
-    }
+         }
 
-    private void changeIp() {
-        if(!FisProxySession.running()) { message("Start a FisProxy session first",true); return; }
-        message("Changing FisProxy exit...",false);
-        task(()->{ FisProxySession.changeIp(); return true; },ok->{
-            sessionLine=FisProxySession.summary(); balanceLine=FisProxySession.balanceLine();
-            message("FisProxy exit changed",false);
-        });
-    }
+         ProxyConfig c = this.draft(false);
+         if (c.apiToken.trim().isEmpty()) {
+            this.message("Enter your FisProxy API token", true);
+            return;
+         }
 
-    /**
-     * Pulls balances plus the live session so a session started earlier shows up here.
-     *
-     * <p>Runs on its own thread instead of the shared task worker: this fires when the page opens,
-     * and a timeout against an unreachable API must not leave every button disabled for 30 seconds.</p>
-     */
-    private void refreshSession() {
-        final ProxyConfig c=draft(false);
-        message("Loading FisProxy session...",false);
-        Thread worker=new Thread(()->{
+         this.message("Starting FisProxy session...", false);
+         this.task(() -> {
+            FisProxySession.configure(c);
+            FisProxySession.start();
+            return true;
+         }, ok -> {
+            this.enabled = true;
+
             try {
-                FisProxySession.configure(c);
-                FisProxySession.refresh();
-                final String line=FisProxySession.summary(), balance=FisProxySession.balanceLine();
-                final boolean running=FisProxySession.running();
-                mc.addScheduledTask(()->{
-                    sessionLine=line; balanceLine=balance;
-                    message(running?"FisProxy session is running":"FisProxy ready",false);
-                });
-            } catch(final Exception e) {
-                mc.addScheduledTask(()->message(failure(e),true));
+               AccountManager.instance().proxy(this.draft(false));
+            } catch (Exception e) {
+               this.message(failure(e), true);
             }
-        },"Raven fisproxy refresh");
-        worker.setDaemon(true);
-        worker.start();
-    }
 
-    private void test() {
-        try {
-            final ProxyConfig c=draft(true); message("Testing proxy...",false);
-            task(()-> {
-                String host="sessionserver.mojang.com";
-                try(Socket tunnel=ProxyTunnel.open(c,host,443);
-                    SSLSocket ssl=(SSLSocket)((SSLSocketFactory)SSLSocketFactory.getDefault()).createSocket(tunnel,host,443,true)) {
-                    ssl.setSoTimeout(15000); SSLParameters params=ssl.getSSLParameters();
-                    params.setEndpointIdentificationAlgorithm("HTTPS"); ssl.setSSLParameters(params); ssl.startHandshake();
-                }
-                return true;
-            },ok->message("Proxy connection verified",false));
-        } catch(Exception e) { message(failure(e),true); }
-    }
+            this.sessionLine = FisProxySession.summary();
+            this.balanceLine = FisProxySession.balanceLine();
+            this.message("FisProxy running - proxy applied", false);
+         });
+      } catch (Exception e) {
+         this.message(failure(e), true);
+      }
+   }
+
+   private void joinSession() {
+      String address = FisProxySession.address();
+      if (address != null && !address.trim().isEmpty()) {
+         this.field_146297_k.func_147108_a(new GuiConnecting(this, this.field_146297_k, new ServerData("FisProxy", address.trim(), false)));
+      } else {
+         this.message("No FisProxy session to join", true);
+      }
+   }
+
+   private void changeIp() {
+      if (!FisProxySession.running()) {
+         this.message("Start a FisProxy session first", true);
+      } else {
+         this.message("Changing FisProxy exit...", false);
+         this.task(() -> {
+            FisProxySession.changeIp();
+            return true;
+         }, ok -> {
+            this.sessionLine = FisProxySession.summary();
+            this.balanceLine = FisProxySession.balanceLine();
+            this.message("FisProxy exit changed", false);
+         });
+      }
+   }
+
+   private void refreshSession() {
+      ProxyConfig c = this.draft(false);
+      this.message("Loading FisProxy session...", false);
+      Thread worker = new Thread(() -> {
+         try {
+            FisProxySession.configure(c);
+            FisProxySession.refresh();
+            String line = FisProxySession.summary();
+            String balance = FisProxySession.balanceLine();
+            boolean running = FisProxySession.running();
+            this.field_146297_k.func_152344_a(() -> {
+               this.sessionLine = line;
+               this.balanceLine = balance;
+               this.message(running ? "FisProxy session is running" : "FisProxy ready", false);
+            });
+         } catch (Exception e) {
+            this.field_146297_k.func_152344_a(() -> this.message(failure(e), true));
+         }
+      }, "Raven fisproxy refresh");
+      worker.setDaemon(true);
+      worker.start();
+   }
+
+   private void test() {
+      try {
+         ProxyConfig c = this.draft(true);
+         this.message("Testing proxy...", false);
+         this.task(() -> {
+            String host = "sessionserver.mojang.com";
+
+            try (
+               Socket tunnel = ProxyTunnel.open(c, host, 443);
+               SSLSocket ssl = (SSLSocket)((SSLSocketFactory)SSLSocketFactory.getDefault()).createSocket(tunnel, host, 443, true);
+            ) {
+               ssl.setSoTimeout(15000);
+               SSLParameters params = ssl.getSSLParameters();
+               params.setEndpointIdentificationAlgorithm("HTTPS");
+               ssl.setSSLParameters(params);
+               ssl.startHandshake();
+            }
+
+            return true;
+         }, ok -> this.message("Proxy connection verified", false));
+      } catch (Exception e) {
+         this.message(failure(e), true);
+      }
+   }
 }

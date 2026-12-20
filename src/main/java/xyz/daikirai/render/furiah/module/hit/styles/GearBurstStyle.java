@@ -1,13 +1,11 @@
 package xyz.daikirai.render.furiah.module.hit.styles;
 
-import xyz.daikirai.render.furiah.fx.kit.Glitch;
-
 import java.util.ArrayDeque;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.Basis;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.kit.Clockwork;
+import xyz.daikirai.render.furiah.fx.kit.Glitch;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.physics.PhysicsClock;
 import xyz.daikirai.render.furiah.module.hit.HitFx;
@@ -22,10 +20,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class GearBurstStyle extends HitStyleBase {
    private static final float POP = 0.13333334F;
@@ -70,11 +68,7 @@ public final class GearBurstStyle extends HitStyleBase {
    private final ArrayDeque<GearBurstStyle.State> pool = new ArrayDeque<>();
 
    public GearBurstStyle() {
-      super(
-         HitStyle.GEAR_BURST,
-         0.75F,
-         new ThemeTint()
-      );
+      super(HitStyle.GEAR_BURST, 0.75F, new ThemeTint());
       this.material = this.materialSetting("gearburst", Material.BRASS, "What the dial and the gears are made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting("gearburst", Finish.METALLIC, this.material);
       this.tint = ThemeTint.detail(-3562674);
@@ -547,7 +541,11 @@ public final class GearBurstStyle extends HitStyleBase {
    }
 
    private static void axle(GearBurstStyle.State s, int i) {
-      if (s.phase[i] != 2 && (s.phase[i] != 3 || i >= s.gears || !(s.roll[i * 2] * s.roll[i * 2] + s.roll[i * 2 + 1] * s.roll[i * 2 + 1] > 0.5))) {
+      if (s.phase[i] == 2 || s.phase[i] == 3 && i < s.gears && s.roll[i * 2] * s.roll[i * 2] + s.roll[i * 2 + 1] * s.roll[i * 2 + 1] > 0.5) {
+         AX[0] = -s.roll[i * 2 + 1];
+         AX[1] = 0.0;
+         AX[2] = s.roll[i * 2];
+      } else {
          double kx = s.tumbleAxis[i * 3];
          double ky = s.tumbleAxis[i * 3 + 1];
          double kz = s.tumbleAxis[i * 3 + 2];
@@ -560,10 +558,6 @@ public final class GearBurstStyle extends HitStyleBase {
          AX[0] = x * c + (ky * z - kz * y) * sn + kx * d * (1.0 - c);
          AX[1] = y * c + (kz * x - kx * z) * sn + ky * d * (1.0 - c);
          AX[2] = z * c + (kx * y - ky * x) * sn + kz * d * (1.0 - c);
-      } else {
-         AX[0] = -s.roll[i * 2 + 1];
-         AX[1] = 0.0;
-         AX[2] = s.roll[i * 2];
       }
    }
 
@@ -621,54 +615,54 @@ public final class GearBurstStyle extends HitStyleBase {
       GearBurstStyle.State s = (GearBurstStyle.State)fx.data;
       if (s == null) {
          return null;
-      } else {
-         float p = fx.progress();
-         String head = String.format(
-            Locale.ROOT,
-            "%s, %s, %s, dial %.3f, hand %.0f deg",
-            this.material.get().displayName(),
-            this.dial.get().displayName(),
-            this.sweep.get().displayName(),
-            this.radius(fx),
-            Math.toDegrees(this.hand(fx, p))
-         );
-         if (!s.burst) {
-            return head + (p < 0.13333334F ? "; popping open" : "; ticking round");
-         } else {
-            int flying = 0;
-            int bounced = 0;
-            int rolling = 0;
-            int resting = 0;
+      }
 
-            for (int i = 0; i < s.pieces; i++) {
-               switch (s.phase[i]) {
-                  case 0:
-                     flying++;
-                     break;
-                  case 1:
-                     bounced++;
-                     break;
-                  case 2:
-                     rolling++;
-                     break;
-                  default:
-                     resting++;
-               }
-            }
+      float p = fx.progress();
+      String head = String.format(
+         Locale.ROOT,
+         "%s, %s, %s, dial %.3f, hand %.0f deg",
+         this.material.get().displayName(),
+         this.dial.get().displayName(),
+         this.sweep.get().displayName(),
+         this.radius(fx),
+         Math.toDegrees(this.hand(fx, p))
+      );
+      if (!s.burst) {
+         return head + (p < 0.13333334F ? "; popping open" : "; ticking round");
+      }
 
-            return head
-               + String.format(
-                  Locale.ROOT,
-                  "; burst: %d gears and %d springs: %d flying, %d bounced, %d rolling, %d resting",
-                  s.gears,
-                  s.pieces - s.gears,
-                  flying,
-                  bounced,
-                  rolling,
-                  resting
-               );
+      int flying = 0;
+      int bounced = 0;
+      int rolling = 0;
+      int resting = 0;
+
+      for (int i = 0; i < s.pieces; i++) {
+         switch (s.phase[i]) {
+            case 0:
+               flying++;
+               break;
+            case 1:
+               bounced++;
+               break;
+            case 2:
+               rolling++;
+               break;
+            default:
+               resting++;
          }
       }
+
+      return head
+         + String.format(
+            Locale.ROOT,
+            "; burst: %d gears and %d springs: %d flying, %d bounced, %d rolling, %d resting",
+            s.gears,
+            s.pieces - s.gears,
+            flying,
+            bounced,
+            rolling,
+            resting
+         );
    }
 
    private static double hash(int a, int b) {
@@ -679,7 +673,7 @@ public final class GearBurstStyle extends HitStyleBase {
       return (h >>> 8 & 16777215) / 1.6777216E7;
    }
 
-   public static enum Dial implements Displayable {
+   public enum Dial implements Displayable {
       TICKS("Ticks", "Tick marks round the dial"),
       ROMAN("Roman numerals", "I to XII round the dial"),
       STARS("Stars", "A star at each hour");
@@ -687,7 +681,7 @@ public final class GearBurstStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private Dial(String displayName, String description) {
+      Dial(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -737,14 +731,14 @@ public final class GearBurstStyle extends HitStyleBase {
       }
    }
 
-   public static enum Sweep implements Displayable {
+   public enum Sweep implements Displayable {
       TICKING("Ticking", "The hand jumps from hour to hour"),
       SMOOTH("Smooth", "The hand glides round");
 
       private final String displayName;
       private final String description;
 
-      private Sweep(String displayName, String description) {
+      Sweep(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

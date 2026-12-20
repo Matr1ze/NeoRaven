@@ -9,9 +9,8 @@ import xyz.daikirai.render.ChunkLoadAnimator;
 
 @Mixin(RenderChunk.class)
 public abstract class MixinRenderChunkAnimation {
-    // Forge/OptiFine variants use either BlockPos or three coordinates. No arguments are needed.
-    @Inject(method = "setPosition", at = @At("RETURN"))
-    private void clickgui$positioned(CallbackInfo ci) {
-        ChunkLoadAnimator.positioned((RenderChunk) (Object) this);
-    }
+   @Inject(method = "setPosition", at = @At("RETURN"))
+   private void clickgui$positioned(CallbackInfo ci) {
+      ChunkLoadAnimator.positioned((RenderChunk)(Object)this);
+   }
 }

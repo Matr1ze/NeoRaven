@@ -1,5 +1,6 @@
 package xyz.daikirai.render.furiah.module.ambience;
 
+import net.minecraft.util.MathHelper;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.MiniMesh;
@@ -10,7 +11,6 @@ import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.util.MathHelper;
 
 final class PetalsStyle extends AmbientStyleBase {
    private static final int[] CHERRY = new int[]{-18475, -13857, -24892, -10522, -548412};
@@ -27,8 +27,9 @@ final class PetalsStyle extends AmbientStyleBase {
    PetalsStyle(FuriahAmbienceModule module) {
       super(module, AmbientStyle.PETALS, spec());
       this.kind = this.setting(new ModeSetting<>("petals.kind", "Type", "What falls.", PetalsStyle.Kind.class, PetalsStyle.Kind.CHERRY));
-      this.tinted = this.setting(new BooleanSetting("petals.tinted", "Tinted",
-            "Use a uniform palette color. Otherwise retain the petal and leaf shading.", false));
+      this.tinted = this.setting(
+         new BooleanSetting("petals.tinted", "Tinted", "Use a uniform palette color. Otherwise retain the petal and leaf shading.", false)
+      );
       this.fallSpeed = this.setting(new SliderSetting("petals.fall", "Fall Speed", "How fast they fall.", 0.2, 3.0, 1.0, 0.05).unit("×"));
       this.flutter = this.setting(
          new SliderSetting("petals.flutter", "Flutter", "How much they tumble and swing as they fall.", 0.0, 100.0, 60.0, 5.0).unit("%")
@@ -56,28 +57,28 @@ final class PetalsStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         if (!fresh && !Double.isNaN(p.ground[i])) {
-            double top = this.bandTop(env, i);
-            double y = Math.max(p.ground[i] + this.lowest(), top - this.rng.next() * Math.min(2.0, top - p.ground[i]));
-            if (!env.solidAt(p.x[i], y, p.z[i])) {
-               p.teleport(i, p.x[i], y, p.z[i]);
-            }
-         }
-
-         p.a[i] = this.rng.next() * 6.283F;
-         p.b[i] = this.rng.signed() * 1.5F;
-         p.c[i] = this.rng.next() * 6.283F;
-         p.vx[i] = MathHelper.cos(p.c[i] * 2.3F);
-         p.vz[i] = MathHelper.sin(p.c[i] * 2.3F);
-         PetalsStyle.Kind k = this.kind.get();
-         p.d[i] = k == PetalsStyle.Kind.AUTUMN ? (this.rng.next() < 0.55F ? 2 : 1) : (k == PetalsStyle.Kind.GREEN ? 1.0F : 0.0F);
-         p.e[i] = 0.0F;
-         p.size[i] = this.rng.range(0.7F, 1.3F);
-         p.life[i] = this.rng.range(0.75F, 1.25F);
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      if (!fresh && !Double.isNaN(p.ground[i])) {
+         double top = this.bandTop(env, i);
+         double y = Math.max(p.ground[i] + this.lowest(), top - this.rng.next() * Math.min(2.0, top - p.ground[i]));
+         if (!env.solidAt(p.x[i], y, p.z[i])) {
+            p.teleport(i, p.x[i], y, p.z[i]);
+         }
+      }
+
+      p.a[i] = this.rng.next() * 6.283F;
+      p.b[i] = this.rng.signed() * 1.5F;
+      p.c[i] = this.rng.next() * 6.283F;
+      p.vx[i] = MathHelper.func_76134_b(p.c[i] * 2.3F);
+      p.vz[i] = MathHelper.func_76126_a(p.c[i] * 2.3F);
+      PetalsStyle.Kind k = this.kind.get();
+      p.d[i] = k == PetalsStyle.Kind.AUTUMN ? (this.rng.next() < 0.55F ? 2 : 1) : (k == PetalsStyle.Kind.GREEN ? 1.0F : 0.0F);
+      p.e[i] = 0.0F;
+      p.size[i] = this.rng.range(0.7F, 1.3F);
+      p.life[i] = this.rng.range(0.75F, 1.25F);
+      return true;
    }
 
    @Override
@@ -86,48 +87,50 @@ final class PetalsStyle extends AmbientStyleBase {
       if (p.e[i] > 0.0F) {
          p.e[i] = p.e[i] + dt;
          return p.e[i] < 2.2F;
-      } else {
-         float sp = this.speed.getFloat();
-         float fl = this.flutter.getFloat() / 100.0F;
-         this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
-         float phase = p.age[i] * 2.4F * sp + p.c[i];
-         float swing = MathHelper.sin(phase);
-         float fall = 0.95F * this.fallSpeed.getFloat() * p.life[i] * (1.0F - 0.45F * fl * swing * swing);
-         float sx = p.vx[i] * swing * fl * 1.1F;
-         float sz = p.vz[i] * swing * fl * 1.1F;
-         double nx = p.x[i] + (this.flow[0] + sx) * sp * dt;
-         double ny = p.y[i] + (this.flow[1] * 0.3F - fall) * sp * dt;
-         double nz = p.z[i] + (this.flow[2] + sz) * sp * dt;
-         p.a[i] = p.a[i] + p.b[i] * sp * dt;
-         double top = env.outdoorsOnly ? env.groundAt(nx, nz) : Double.NaN;
-         boolean hit = !Double.isNaN(top) && ny <= top;
-         if (!hit && !env.outdoorsOnly && env.solidAt(nx, ny, nz)) {
-            hit = true;
-            top = Math.floor(ny) + 1.0;
-         }
+      }
 
-         if (hit && this.collides.get()) {
-            if (!env.liquidAt(nx, top - 0.5, nz) && (env.outdoorsOnly || !env.solidAt(nx, top + 0.05, nz))) {
-               p.x[i] = nx;
-               p.y[i] = top + 0.02;
-               p.z[i] = nz;
-               p.e[i] = 0.001F;
-               return true;
-            } else {
-               return false;
-            }
-         } else if (!Double.isNaN(p.ground[i]) && ny < p.ground[i] - 3.0) {
+      float sp = this.speed.getFloat();
+      float fl = this.flutter.getFloat() / 100.0F;
+      this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
+      float phase = p.age[i] * 2.4F * sp + p.c[i];
+      float swing = MathHelper.func_76126_a(phase);
+      float fall = 0.95F * this.fallSpeed.getFloat() * p.life[i] * (1.0F - 0.45F * fl * swing * swing);
+      float sx = p.vx[i] * swing * fl * 1.1F;
+      float sz = p.vz[i] * swing * fl * 1.1F;
+      double nx = p.x[i] + (this.flow[0] + sx) * sp * dt;
+      double ny = p.y[i] + (this.flow[1] * 0.3F - fall) * sp * dt;
+      double nz = p.z[i] + (this.flow[2] + sz) * sp * dt;
+      p.a[i] = p.a[i] + p.b[i] * sp * dt;
+      double top = env.outdoorsOnly ? env.groundAt(nx, nz) : Double.NaN;
+      boolean hit = !Double.isNaN(top) && ny <= top;
+      if (!hit && !env.outdoorsOnly && env.solidAt(nx, ny, nz)) {
+         hit = true;
+         top = Math.floor(ny) + 1.0;
+      }
+
+      if (hit && this.collides.get()) {
+         if (env.liquidAt(nx, top - 0.5, nz) || !env.outdoorsOnly && env.solidAt(nx, top + 0.05, nz)) {
             return false;
-         } else {
-            p.x[i] = nx;
-            p.y[i] = ny;
-            p.z[i] = nz;
-            if (!Double.isNaN(top)) {
-               p.ground[i] = top;
-            }
-
-            return true;
          }
+
+         p.x[i] = nx;
+         p.y[i] = top + 0.02;
+         p.z[i] = nz;
+         p.e[i] = 0.001F;
+         return true;
+      } else {
+         if (!Double.isNaN(p.ground[i]) && ny < p.ground[i] - 3.0) {
+            return false;
+         }
+
+         p.x[i] = nx;
+         p.y[i] = ny;
+         p.z[i] = nz;
+         if (!Double.isNaN(top)) {
+            p.ground[i] = top;
+         }
+
+         return true;
       }
    }
 
@@ -149,7 +152,10 @@ final class PetalsStyle extends AmbientStyleBase {
 
    private int petalColor(int i) {
       int base = this.color.getColor(this.hash(i, 9));
-      if (this.tinted.get()) return base;
+      if (this.tinted.get()) {
+         return base;
+      }
+
       int pigment = this.ownColor(i);
       float shade = 0.75F + (ColorUtil.red(pigment) + ColorUtil.green(pigment) + ColorUtil.blue(pigment)) / 3060.0F;
       return ColorUtil.shade(base, shade);
@@ -247,7 +253,7 @@ final class PetalsStyle extends AmbientStyleBase {
       this.corner[o + 2] = MiniMesh.rz(lx, 0.0, lz);
    }
 
-   static enum Kind implements Displayable {
+   enum Kind implements Displayable {
       CHERRY("Cherry Petals", "Pink petals"),
       AUTUMN("Autumn Leaves", "Red, orange and golden leaves"),
       GREEN("Green Leaves", "Fresh green leaves");
@@ -255,7 +261,7 @@ final class PetalsStyle extends AmbientStyleBase {
       private final String displayName;
       private final String description;
 
-      private Kind(String displayName, String description) {
+      Kind(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

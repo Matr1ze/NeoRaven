@@ -2,6 +2,8 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.MathHelper;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.kit.Vines;
 import xyz.daikirai.render.furiah.fx.look.NearCamera;
@@ -9,12 +11,12 @@ import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.GroundLayout;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
@@ -22,11 +24,8 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.MathHelper;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class RosePathStyle extends TrailStyleBase {
    private static final double TWO_PI = Math.PI * 2;
@@ -80,7 +79,7 @@ public final class RosePathStyle extends TrailStyleBase {
       );
       this.roseColor = this.signatureColor("roseColor", "Roses", "The roses along the vine, and their petals.", -5041618, -10614246);
       this.thornColor = this.signatureColor("thornColor", "Thorn Tips", "The thorns' pale tips.", -1452088, -2840);
-      this.doesNotApply(new Setting[]{this.glow});
+      this.doesNotApply(this.glow);
       this.stems = this.setting(new SliderSetting("rose_path.stems", "Stems", "How many bramble stems twist round each other.", 1.0, 3.0, 2.0, 1.0));
       this.roses = this.setting(new SliderSetting("rose_path.roses", "Roses", "How many roses bloom along the vine.", 0.0, 100.0, 40.0, 1.0).unit("%"));
       this.thornDensity = this.setting(
@@ -135,7 +134,7 @@ public final class RosePathStyle extends TrailStyleBase {
 
       TrailShape s = p.shape;
       if (p.shape != null && s.runs != 0) {
-         boolean mine = p.self && !f.preview && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0;
+         boolean mine = p.self && !f.preview && Minecraft.func_71410_x().field_71474_y.field_74320_O == 0;
          double head = traveledAtHead(p);
          double step = p.reduced ? 0.3 : (p.self ? 0.125 : 0.2);
 
@@ -152,11 +151,11 @@ public final class RosePathStyle extends TrailStyleBase {
    }
 
    private static double sin(double x) {
-      return MathHelper.sin((float)(x - (Math.PI * 2) * Math.floor(x / (Math.PI * 2))));
+      return MathHelper.func_76126_a((float)(x - (Math.PI * 2) * Math.floor(x / (Math.PI * 2))));
    }
 
    private static double cos(double x) {
-      return MathHelper.cos((float)(x - (Math.PI * 2) * Math.floor(x / (Math.PI * 2))));
+      return MathHelper.func_76134_b((float)(x - (Math.PI * 2) * Math.floor(x / (Math.PI * 2))));
    }
 
    private static double tip(double along) {
@@ -460,11 +459,11 @@ public final class RosePathStyle extends TrailStyleBase {
       int add() {
          if (this.n < 160) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 160;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 160;
+         return i;
       }
 
       @Override

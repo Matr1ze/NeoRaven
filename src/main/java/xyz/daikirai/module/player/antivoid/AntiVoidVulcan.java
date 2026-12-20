@@ -1,10 +1,6 @@
 package xyz.daikirai.module.player.antivoid;
 
-import xyz.daikirai.module.Module;
-import xyz.daikirai.module.ModuleManager;
-import xyz.daikirai.module.player.AntiVoidModule;
-import xyz.daikirai.util.MoveUtils;
-import xyz.daikirai.util.PlayerUtils;
+import java.util.List;
 import net.minecraft.block.BlockAir;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -12,142 +8,123 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
+import xyz.daikirai.module.Module;
+import xyz.daikirai.module.ModuleManager;
+import xyz.daikirai.module.player.AntiVoidModule;
+import xyz.daikirai.util.MoveUtils;
+import xyz.daikirai.util.PlayerUtils;
 
-import java.util.List;
-
-/**
- * Rise {@code VulcanAntiVoid}.
- *
- * <p>Same state machine as upstream: while the player is falling with nothing below, every air
- * block underneath him gets a huge collision slab (so the client physically "lands" on the void
- * floor), the movement input is forced to +1 / -1 forward every other tick, {@code Speed} is
- * toggled off for the duration and jumping is suppressed. Any of the following ends the state:
- * non-air collision, sneaking, horizontal collision, {@code S08PacketPlayerPosLook}, a world
- * change, or an active Fly / Long Jump.
- *
- * <p>The block slabs are added from {@code MixinBlock}, which calls {@link #mixinCollision}.
- */
 public final class AntiVoidVulcan extends AntiVoidMode {
-    private static AntiVoidVulcan instance;
+   private static AntiVoidVulcan instance;
+   private boolean voidFalling;
+   private boolean toggledSpeed;
+   private WorldClient lastWorld;
 
-    private boolean voidFalling;
-    private boolean toggledSpeed;
-    private WorldClient lastWorld;
+   public AntiVoidVulcan(AntiVoidModule module) {
+      super(module, 2.6, 0.0, 10.0, 0.1);
+      instance = this;
+   }
 
-    public AntiVoidVulcan(AntiVoidModule module) {
-        super(module, 2.6, 0.0, 10.0, 0.1);
-        instance = this;
-    }
+   @Override
+   public void onPreUpdate() {
+      if (this.mc.field_71439_g != null && this.mc.field_71441_e != null) {
+         if (this.lastWorld != this.mc.field_71441_e) {
+            this.lastWorld = this.mc.field_71441_e;
+            this.reset();
+         }
 
-    // ------------------------------------------------------------------ //
-    // State machine
-    // ------------------------------------------------------------------ //
-
-    @Override
-    public void onPreUpdate() {
-        if (mc.thePlayer == null || mc.theWorld == null) {
-            reset();
-            return;
-        }
-        if (this.lastWorld != mc.theWorld) {
-            this.lastWorld = mc.theWorld;
-            reset();
-        }
-        if (ModuleManager.enabled("Fly") != null || ModuleManager.enabled("Long Jump") != null) {
+         if (ModuleManager.enabled("Fly") != null || ModuleManager.enabled("Long Jump") != null) {
             this.voidFalling = false;
-        }
-        if (mc.thePlayer.fallDistance > dist() && !groundBelow()) {
-            this.voidFalling = true;
-        }
-        Module speed = ModuleManager.get("Speed");
-        if (speed != null) {
-            if (speed.isEnabled() && this.voidFalling) {
-                this.toggledSpeed = true;
-                speed.disable();
-            }
-            if (!this.voidFalling && !speed.isEnabled() && this.toggledSpeed) {
-                speed.enable();
-                this.toggledSpeed = false;
-            }
-        }
-    }
+         }
 
-    @Override
-    public void onPostPlayerInput() {
-        if (!this.voidFalling || mc.thePlayer == null) {
-            return;
-        }
-        // Rise: MoveUtil.strafe(0.1) + StrafeEvent.setForward(...)
-        MoveUtils.strafe(0.1);
-        if (mc.thePlayer.ticksExisted % 2 != 1 && PlayerUtils.getForward() == 0.0F) {
+         if (this.mc.field_71439_g.field_70143_R > this.dist() && !this.groundBelow()) {
+            this.voidFalling = true;
+         }
+
+         Module speed = ModuleManager.get("Speed");
+         if (speed != null) {
+            if (speed.isEnabled() && this.voidFalling) {
+               this.toggledSpeed = true;
+               speed.disable();
+            }
+
+            if (!this.voidFalling && !speed.isEnabled() && this.toggledSpeed) {
+               speed.enable();
+               this.toggledSpeed = false;
+            }
+         }
+      } else {
+         this.reset();
+      }
+   }
+
+   @Override
+   public void onPostPlayerInput() {
+      if (this.voidFalling && this.mc.field_71439_g != null) {
+         MoveUtils.strafe(0.1);
+         if (this.mc.field_71439_g.field_70173_aa % 2 != 1 && PlayerUtils.getForward() == 0.0F) {
             MoveUtils.strafe(0.0);
             PlayerUtils.setForward(-1.0F);
-        } else {
+         } else {
             PlayerUtils.setForward(1.0F);
-        }
-        // Rise: JumpEvent.setJumpMotion(0)
-        mc.thePlayer.movementInput.jump = false;
-    }
+         }
 
-    @Override
-    public void onReceive(Packet<?> packet) {
-        if (packet instanceof S08PacketPlayerPosLook) {
-            this.voidFalling = false;
-        }
-    }
+         this.mc.field_71439_g.field_71158_b.field_78901_c = false;
+      }
+   }
 
-    @Override
-    public void onDisable() {
-        reset();
-    }
+   @Override
+   public void onReceive(Packet<?> packet) {
+      if (packet instanceof S08PacketPlayerPosLook) {
+         this.voidFalling = false;
+      }
+   }
 
-    private void reset() {
-        this.voidFalling = false;
-        if (this.toggledSpeed) {
-            this.toggledSpeed = false;
-            Module speed = ModuleManager.get("Speed");
-            if (speed != null && !speed.isEnabled()) {
-                speed.enable();
+   @Override
+   public void onDisable() {
+      this.reset();
+   }
+
+   private void reset() {
+      this.voidFalling = false;
+      if (this.toggledSpeed) {
+         this.toggledSpeed = false;
+         Module speed = ModuleManager.get("Speed");
+         if (speed != null && !speed.isEnabled()) {
+            speed.enable();
+         }
+      }
+   }
+
+   public static boolean mixinCollision(IBlockState state, BlockPos pos, AxisAlignedBB mask, List<AxisAlignedBB> list) {
+      AntiVoidVulcan mode = instance;
+      return mode == null ? false : mode.onBlock(state, pos, mask, list);
+   }
+
+   private boolean onBlock(IBlockState state, BlockPos pos, AxisAlignedBB mask, List<AxisAlignedBB> list) {
+      if (this.module.isEnabled() && this.module.activeIndex() == 2 && this.mc.field_71439_g != null) {
+         boolean air = state.func_177230_c() instanceof BlockAir;
+         if (air) {
+            if (this.voidFalling && !this.mc.field_71439_g.func_70093_af() && pos.func_177956_o() < this.mc.field_71439_g.field_70163_u) {
+               AxisAlignedBB box = new AxisAlignedBB(-15.0, -1.0, -15.0, 15.0, 1.0, 15.0)
+                  .func_72317_d(pos.func_177958_n(), pos.func_177956_o(), pos.func_177952_p());
+               if (mask.func_72326_a(box)) {
+                  list.add(box);
+               }
+
+               return true;
+            } else {
+               return false;
             }
-        }
-    }
-
-    // ------------------------------------------------------------------ //
-    // Block collision (MixinBlock)
-    // ------------------------------------------------------------------ //
-
-    /**
-     * Called from {@code MixinBlock} for every block whose collision list is built for the local
-     * player. Returns {@code true} when the vanilla handling must be skipped because the void-floor
-     * slab was added.
-     */
-    public static boolean mixinCollision(IBlockState state, BlockPos pos, AxisAlignedBB mask, List<AxisAlignedBB> list) {
-        AntiVoidVulcan mode = instance;
-        if (mode == null) {
-            return false;
-        }
-        return mode.onBlock(state, pos, mask, list);
-    }
-
-    private boolean onBlock(IBlockState state, BlockPos pos, AxisAlignedBB mask, List<AxisAlignedBB> list) {
-        if (!this.module.isEnabled() || this.module.activeIndex() != AntiVoidModule.VULCAN || mc.thePlayer == null) {
-            return false;
-        }
-        boolean air = state.getBlock() instanceof BlockAir;
-        if (air) {
-            if (this.voidFalling && !mc.thePlayer.isSneaking() && pos.getY() < mc.thePlayer.posY) {
-                AxisAlignedBB box = new AxisAlignedBB(-15.0, -1.0, -15.0, 15.0, 1.0, 15.0)
-                        .offset(pos.getX(), pos.getY(), pos.getZ());
-                if (mask.intersectsWith(box)) {
-                    list.add(box);
-                }
-                return true;
+         } else {
+            if (this.voidFalling && !this.mc.field_71439_g.field_70123_F) {
+               this.voidFalling = false;
             }
+
             return false;
-        }
-        if (this.voidFalling && !mc.thePlayer.isCollidedHorizontally) {
-            this.voidFalling = false;
-        }
-        return false;
-    }
+         }
+      } else {
+         return false;
+      }
+   }
 }

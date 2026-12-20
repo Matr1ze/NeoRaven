@@ -12,17 +12,18 @@ import xyz.daikirai.render.furiah.fx.style.StyleMaterials;
 import xyz.daikirai.render.furiah.fx.trail.PathRecorder;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
+import xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SettingStyle;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public abstract class TrailStyleBase implements SettingStyle {
    public static final float WALK = 4.3F;
@@ -30,7 +31,7 @@ public abstract class TrailStyleBase implements SettingStyle {
    protected final FuriahTrails module;
    protected final TrailStyle type;
    public final ThemeTint color;
-   protected final ColorAlong colorAlong;
+   protected final TrailStyleBase.ColorAlong colorAlong;
    public final SliderSetting size;
    public final SliderSetting length;
    public final SliderSetting opacity;
@@ -75,7 +76,7 @@ public abstract class TrailStyleBase implements SettingStyle {
       String name = type.displayName();
       boolean path = type.isPath();
       this.color = new ThemeTint();
-      this.colorAlong = spec.along != null ? spec.along : path ? ColorAlong.HEAD_TO_TAIL : ColorAlong.BY_AGE;
+      this.colorAlong = spec.along != null ? spec.along : (path ? TrailStyleBase.ColorAlong.HEAD_TO_TAIL : TrailStyleBase.ColorAlong.BY_AGE);
       double[] sz = spec.size;
       this.size = this.own(
          new SliderSetting(id + ".size", "Size", path ? "How thick the trail is." : "How big its pieces are.", sz[0], sz[1], sz[2], sz[3]).unit(spec.sizeUnit),
@@ -201,8 +202,7 @@ public abstract class TrailStyleBase implements SettingStyle {
    }
 
    protected final ModeSetting<Material> materialSetting(Material made, String description) {
-      ModeSetting<Material> m = this.own(StyleMaterials.material(this.type.name().toLowerCase(Locale.ROOT), made, description), "Colors");
-      return m;
+      return this.own(StyleMaterials.material(this.type.name().toLowerCase(Locale.ROOT), made, description), "Colors");
    }
 
    protected final ModeSetting<Finish> finishSetting(Finish finish, ModeSetting<Material> material) {
@@ -361,26 +361,26 @@ public abstract class TrailStyleBase implements SettingStyle {
          double rate = perBlock * (this.density != null ? this.density.getFloat() / 100.0 : 1.0) * (p.reduced ? 0.5 : 1.0);
          if (rate <= 0.0) {
             return 0;
-         } else {
-            PlayerTrail.StyleState st = p.style;
-            double traveled = p.path.traveled() + p.path.sinceLast(p.headX, p.headY, p.headZ);
-            double step = 1.0 / rate;
-            int side = p.side;
-            if (st.next[side] < traveled - 2.0 || st.next[side] > traveled + step * 2.0) {
-               st.next[side] = traveled + step * 0.5;
-            }
-
-            int n;
-            for (n = 0; st.next[side] <= traveled && n < max; n++) {
-               st.next[side] = st.next[side] + step;
-            }
-
-            if (st.next[side] <= traveled) {
-               st.next[side] = traveled + step * 0.5;
-            }
-
-            return n;
          }
+
+         PlayerTrail.StyleState st = p.style;
+         double traveled = p.path.traveled() + p.path.sinceLast(p.headX, p.headY, p.headZ);
+         double step = 1.0 / rate;
+         int side = p.side;
+         if (st.next[side] < traveled - 2.0 || st.next[side] > traveled + step * 2.0) {
+            st.next[side] = traveled + step * 0.5;
+         }
+
+         int n;
+         for (n = 0; st.next[side] <= traveled && n < max; n++) {
+            st.next[side] = st.next[side] + step;
+         }
+
+         if (st.next[side] <= traveled) {
+            st.next[side] = traveled + step * 0.5;
+         }
+
+         return n;
       } else {
          return 0;
       }
@@ -398,7 +398,7 @@ public abstract class TrailStyleBase implements SettingStyle {
          WIND[2] = 0.3F * k;
          return WIND;
       } else {
-         xyz.daikirai.render.furiah.module.ambience.FuriahAmbienceModule.sampleWind(x, y, z, k, WIND);
+         FuriahAmbienceModule.sampleWind(x, y, z, k, WIND);
          return WIND;
       }
    }
@@ -416,7 +416,9 @@ public abstract class TrailStyleBase implements SettingStyle {
       PathRecorder r = p.path;
       if (r == null || r.count() == 0) {
          return 0.0;
-      } else if (p.ghost && p.style != null) {
+      }
+
+      if (p.ghost && p.style != null) {
          int i = r.count() - 1;
 
          while (i > 0 && r.time(i) > p.style.ghostUntil) {
@@ -480,7 +482,7 @@ public abstract class TrailStyleBase implements SettingStyle {
 
    protected final FxParticles colorPiece(FxParticles pool, float spot, float ageFrom, float speed) {
       if (this.tint == 0 && !(this.light < 0.999F)) {
-         switch ((TrailStyleBase.ColorAlong)this.colorAlong) {
+         switch (this.colorAlong) {
             case BY_AGE:
                return pool.color(this.color, ageFrom).colorAge(1.0F);
             case BY_SPEED:
@@ -558,7 +560,7 @@ public abstract class TrailStyleBase implements SettingStyle {
       return ColorUtil.mulAlpha(ColorUtil.core(color), alpha);
    }
 
-   public static enum ColorAlong implements Displayable {
+   public enum ColorAlong implements Displayable {
       HEAD_TO_TAIL("Head to tail", "The gradient from the head to the tail (pieces: along each line, up each ghost, or one spot each)"),
       BY_AGE("By age", "New parts take the start of the gradient, old ones its end"),
       BY_SPEED("By speed", "From walking speed to twice sprinting speed: speeding up shifts the color");
@@ -566,7 +568,7 @@ public abstract class TrailStyleBase implements SettingStyle {
       private final String name;
       private final String description;
 
-      private ColorAlong(String name, String description) {
+      ColorAlong(String name, String description) {
          this.name = name;
          this.description = description;
       }
@@ -582,7 +584,7 @@ public abstract class TrailStyleBase implements SettingStyle {
       }
    }
 
-   public static enum FadeCurve implements Displayable {
+   public enum FadeCurve implements Displayable {
       LINEAR("Linear", "Fades evenly"),
       EASE_OUT("Ease out", "Fades quickly at first, then slowly"),
       LATE("Late fade", "Stays bright, then fades quickly");
@@ -590,7 +592,7 @@ public abstract class TrailStyleBase implements SettingStyle {
       private final String name;
       private final String description;
 
-      private FadeCurve(String name, String description) {
+      FadeCurve(String name, String description) {
          this.name = name;
          this.description = description;
       }
@@ -673,7 +675,7 @@ public abstract class TrailStyleBase implements SettingStyle {
       void clear();
    }
 
-   public static enum WhenStop implements Displayable {
+   public enum WhenStop implements Displayable {
       FADE("Fade out", "The whole trail fades out"),
       RETRACT("Retract", "The tail pulls in towards you"),
       FREEZE("Freeze", "The trail stays where it is and fades over its Length");
@@ -681,7 +683,7 @@ public abstract class TrailStyleBase implements SettingStyle {
       private final String name;
       private final String description;
 
-      private WhenStop(String name, String description) {
+      WhenStop(String name, String description) {
          this.name = name;
          this.description = description;
       }

@@ -13,111 +13,163 @@ import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.render.WorldRenderState;
 
 public final class ChinaHatModule extends VisualModule {
-    private final SliderSetting radius = slider("Radius", .65, .2, 3, .05, "");
-    private final SliderSetting height = slider("Height", .35, .05, 1.5, .05, "");
-    private final SliderSetting offset = slider("Offset", -.02, -.5, 1.5, .02, "");
-    private final SliderSetting tilt = slider("Tilt", 100, 0, 100, 5, "%");
-    private final SliderSetting colors = mode("Colors", 0, "Static", "Gradient", "Rainbow");
-    private final ColorSetting color = color("Color", -10178561);
-    private final ColorSetting second = color("Second color", -4949761, 36);
-    private final SliderSetting colorSpeed = slider("Color speed", 40, 0, 360, 5, " deg/s");
-    private final SliderSetting opacity = slider("Opacity", 90, 5, 100, 5, "%");
-    private final SliderSetting spinSpeed = slider("Spin speed", 65, 0, 360, 5, " deg/s");
-    private final ButtonSetting glow = toggle("Glow", true);
-    private final ButtonSetting trail = toggle("Trail", true);
-    private final SliderSetting trailLength = slider("Trail length", 350, 20, 360, 10, " deg");
-    private final ButtonSetting throughWalls = toggle("Through walls", false);
-    private long last;
-    private double spinPhase, colorPhase;
+   private final SliderSetting radius = this.slider("Radius", 0.65, 0.2, 3.0, 0.05, "");
+   private final SliderSetting height = this.slider("Height", 0.35, 0.05, 1.5, 0.05, "");
+   private final SliderSetting offset = this.slider("Offset", -0.02, -0.5, 1.5, 0.02, "");
+   private final SliderSetting tilt = this.slider("Tilt", 100.0, 0.0, 100.0, 5.0, "%");
+   private final SliderSetting colors = this.mode("Colors", 0, "Static", "Gradient", "Rainbow");
+   private final ColorSetting color = this.color("Color", -10178561);
+   private final ColorSetting second = this.color("Second color", -4949761, 36.0F);
+   private final SliderSetting colorSpeed = this.slider("Color speed", 40.0, 0.0, 360.0, 5.0, " deg/s");
+   private final SliderSetting opacity = this.slider("Opacity", 90.0, 5.0, 100.0, 5.0, "%");
+   private final SliderSetting spinSpeed = this.slider("Spin speed", 65.0, 0.0, 360.0, 5.0, " deg/s");
+   private final ButtonSetting glow = this.toggle("Glow", true);
+   private final ButtonSetting trail = this.toggle("Trail", true);
+   private final SliderSetting trailLength = this.slider("Trail length", 350.0, 20.0, 360.0, 10.0, " deg");
+   private final ButtonSetting throughWalls = this.toggle("Through walls", false);
+   private long last;
+   private double spinPhase;
+   private double colorPhase;
 
-    public ChinaHatModule(int key) { super("ChinaHat", key); }
-    @Override public void onEnable() { last = 0; spinPhase = colorPhase = 0; }
-    @Override public void onDisable() { last = 0; spinPhase = colorPhase = 0; }
+   public ChinaHatModule(int key) {
+      super("ChinaHat", key);
+   }
 
-    @SubscribeEvent public void render(RenderWorldLastEvent event) {
-        EntityPlayer player = mc.thePlayer;
-        if (mc.theWorld == null || player == null || mc.getRenderViewEntity() == null) { last = 0; return; }
-        long now = System.nanoTime();
-        double dt = last == 0 ? 0 : Math.min(.25, (now - last) / 1E9);
-        last = now;
-        spinPhase = (spinPhase + Math.toRadians(spinSpeed.getInput()) * dt) % (Math.PI * 2);
-        colorPhase = (colorPhase + Math.toRadians(colorSpeed.getInput()) * dt) % (Math.PI * 2);
-        if (mc.gameSettings.thirdPersonView == 0 || !player.isEntityAlive()) return;
-        Vec3 p = WorldRenderState.position(player, event.partialTicks).subtract(WorldRenderState.camera(event.partialTicks));
-        float yaw = player.prevRotationYawHead + MathHelper.wrapAngleTo180_float(player.rotationYawHead - player.prevRotationYawHead) * event.partialTicks;
-        float pitch = player.prevRotationPitch + MathHelper.wrapAngleTo180_float(player.rotationPitch - player.prevRotationPitch) * event.partialTicks;
-        try (WorldRenderState state = new WorldRenderState(throughWalls.isToggled())) {
-            GL11.glTranslated(p.xCoord, p.yCoord + 1.5 - (player.isSneaking() ? .22 : 0), p.zCoord);
-            GL11.glRotatef(-yaw, 0, 1, 0);
-            GL11.glRotated(pitch * tilt.getInput() / 100, 1, 0, 0);
-            GL11.glTranslated(0, player.height + offset.getInput() - 1.5, 0);
-            surface(false);
-            if (trail.isToggled()) surface(true);
-            if (glow.isToggled()) halo();
-            GL11.glLineWidth(2);
-            GL11.glBegin(GL11.GL_LINE_STRIP);
-            for (int i = 0; i <= 48; i++) vertex(i * Math.PI / 24, 0, 1, 0, 1, false);
-            GL11.glEnd();
-            if (trail.isToggled()) {
-                GL11.glBegin(GL11.GL_LINE_STRIP);
-                for (int band = 0; band <= 8; band++) vertex(spinPhase, band / 8.0, 1.01, .012, 1, false);
-                GL11.glEnd();
+   @Override
+   public void onEnable() {
+      this.last = 0L;
+      this.spinPhase = this.colorPhase = 0.0;
+   }
+
+   @Override
+   public void onDisable() {
+      this.last = 0L;
+      this.spinPhase = this.colorPhase = 0.0;
+   }
+
+   @SubscribeEvent
+   public void render(RenderWorldLastEvent event) {
+      EntityPlayer player = mc.field_71439_g;
+      if (mc.field_71441_e != null && player != null && mc.func_175606_aa() != null) {
+         long now = System.nanoTime();
+         double dt = this.last == 0L ? 0.0 : Math.min(0.25, (now - this.last) / 1.0E9);
+         this.last = now;
+         this.spinPhase = (this.spinPhase + Math.toRadians(this.spinSpeed.getInput()) * dt) % (Math.PI * 2);
+         this.colorPhase = (this.colorPhase + Math.toRadians(this.colorSpeed.getInput()) * dt) % (Math.PI * 2);
+         if (mc.field_71474_y.field_74320_O != 0 && player.func_70089_S()) {
+            Vec3 p = WorldRenderState.position(player, event.partialTicks).func_178788_d(WorldRenderState.camera(event.partialTicks));
+            float yaw = player.field_70758_at + MathHelper.func_76142_g(player.field_70759_as - player.field_70758_at) * event.partialTicks;
+            float pitch = player.field_70127_C + MathHelper.func_76142_g(player.field_70125_A - player.field_70127_C) * event.partialTicks;
+
+            try (WorldRenderState state = new WorldRenderState(this.throughWalls.isToggled())) {
+               GL11.glTranslated(p.field_72450_a, p.field_72448_b + 1.5 - (player.func_70093_af() ? 0.22 : 0.0), p.field_72449_c);
+               GL11.glRotatef(-yaw, 0.0F, 1.0F, 0.0F);
+               GL11.glRotated(pitch * this.tilt.getInput() / 100.0, 1.0, 0.0, 0.0);
+               GL11.glTranslated(0.0, player.field_70131_O + this.offset.getInput() - 1.5, 0.0);
+               this.surface(false);
+               if (this.trail.isToggled()) {
+                  this.surface(true);
+               }
+
+               if (this.glow.isToggled()) {
+                  this.halo();
+               }
+
+               GL11.glLineWidth(2.0F);
+               GL11.glBegin(3);
+
+               for (int i = 0; i <= 48; i++) {
+                  this.vertex(i * Math.PI / 24.0, 0.0, 1.0, 0.0, 1.0, false);
+               }
+
+               GL11.glEnd();
+               if (this.trail.isToggled()) {
+                  GL11.glBegin(3);
+
+                  for (int band = 0; band <= 8; band++) {
+                     this.vertex(this.spinPhase, band / 8.0, 1.01, 0.012, 1.0, false);
+                  }
+
+                  GL11.glEnd();
+               }
             }
-        }
-    }
+         }
+      } else {
+         this.last = 0L;
+      }
+   }
 
-    private void surface(boolean wake) {
-        double span = Math.toRadians(trailLength.getInput());
-        GL11.glBegin(GL11.GL_QUADS);
-        for (int i = 0; i < 48; i++) {
-            double a = wake ? spinPhase - span * i / 48 : i * Math.PI / 24;
-            double b = wake ? spinPhase - span * (i + 1) / 48 : (i + 1) * Math.PI / 24;
-            double alphaA = wake ? smooth(1 - i / 48.0) * .8 : .7;
-            double alphaB = wake ? smooth(1 - (i + 1) / 48.0) * .8 : .7;
-            for (int band = 0; band < 8; band++) {
-                double t = band / 8.0, next = (band + 1) / 8.0;
-                double scale = wake ? 1.01 : 1, lift = wake ? .012 : 0;
-                vertex(a, t, scale, lift, alphaA, wake);
-                vertex(a, next, scale, lift, alphaA, wake);
-                vertex(b, next, scale, lift, alphaB, wake);
-                vertex(b, t, scale, lift, alphaB, wake);
-            }
-        }
-        GL11.glEnd();
-    }
+   private void surface(boolean wake) {
+      double span = Math.toRadians(this.trailLength.getInput());
+      GL11.glBegin(7);
 
-    private void halo() {
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-        GL11.glBegin(GL11.GL_QUADS);
-        for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI / 24, b = (i + 1) * Math.PI / 24;
-            vertex(a, 0, 1, 0, .22, false); vertex(b, 0, 1, 0, .22, false);
-            vertex(b, 0, 1.07, 0, 0, false); vertex(a, 0, 1.07, 0, 0, false);
-            vertex(a, 0, 1, 0, .22, false); vertex(b, 0, 1, 0, .22, false);
-            vertex(b, .14, 1, 0, 0, false); vertex(a, .14, 1, 0, 0, false);
-        }
-        GL11.glEnd();
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    }
+      for (int i = 0; i < 48; i++) {
+         double a = wake ? this.spinPhase - span * i / 48.0 : i * Math.PI / 24.0;
+         double b = wake ? this.spinPhase - span * (i + 1) / 48.0 : (i + 1) * Math.PI / 24.0;
+         double alphaA = wake ? smooth(1.0 - i / 48.0) * 0.8 : 0.7;
+         double alphaB = wake ? smooth(1.0 - (i + 1) / 48.0) * 0.8 : 0.7;
 
-    private static double smooth(double t) { return t * t * (3 - 2 * t); }
+         for (int band = 0; band < 8; band++) {
+            double t = band / 8.0;
+            double next = (band + 1) / 8.0;
+            double scale = wake ? 1.01 : 1.0;
+            double lift = wake ? 0.012 : 0.0;
+            this.vertex(a, t, scale, lift, alphaA, wake);
+            this.vertex(a, next, scale, lift, alphaA, wake);
+            this.vertex(b, next, scale, lift, alphaB, wake);
+            this.vertex(b, t, scale, lift, alphaB, wake);
+         }
+      }
 
-    private int angularColor(double angle) {
-        if (colors.getInput() == 1) return WorldRenderState.mix(color.color(), second.color(), .5 - .5 * Math.cos(angle + colorPhase));
-        if (colors.getInput() == 2) {
-            int c = color.color();
-            float[] hsv = Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null);
-            return Color.HSBtoRGB(hsv[0] + (float)((angle + colorPhase) / (Math.PI * 2)), hsv[1], hsv[2]);
-        }
-        return color.color();
-    }
+      GL11.glEnd();
+   }
 
-    private void vertex(double angle, double t, double scale, double lift, double alpha, boolean wake) {
-        int c = angularColor(angle);
-        if (wake) c = WorldRenderState.mix(c, -1, .35 * alpha / .8);
-        WorldRenderState.color(c, opacity.getInput() / 100 * alpha);
-        double r = radius.getInput() * (1 - t) * scale;
-        double y = height.getInput() * (Math.pow(t, 1.35) + .12 * Math.pow(1 - t, 5) + lift);
-        GL11.glVertex3d(r * Math.cos(angle), y, r * Math.sin(angle));
-    }
+   private void halo() {
+      GL11.glBlendFunc(770, 1);
+      GL11.glBegin(7);
+
+      for (int i = 0; i < 48; i++) {
+         double a = i * Math.PI / 24.0;
+         double b = (i + 1) * Math.PI / 24.0;
+         this.vertex(a, 0.0, 1.0, 0.0, 0.22, false);
+         this.vertex(b, 0.0, 1.0, 0.0, 0.22, false);
+         this.vertex(b, 0.0, 1.07, 0.0, 0.0, false);
+         this.vertex(a, 0.0, 1.07, 0.0, 0.0, false);
+         this.vertex(a, 0.0, 1.0, 0.0, 0.22, false);
+         this.vertex(b, 0.0, 1.0, 0.0, 0.22, false);
+         this.vertex(b, 0.14, 1.0, 0.0, 0.0, false);
+         this.vertex(a, 0.14, 1.0, 0.0, 0.0, false);
+      }
+
+      GL11.glEnd();
+      GL11.glBlendFunc(770, 771);
+   }
+
+   private static double smooth(double t) {
+      return t * t * (3.0 - 2.0 * t);
+   }
+
+   private int angularColor(double angle) {
+      if (this.colors.getInput() == 1.0) {
+         return WorldRenderState.mix(this.color.color(), this.second.color(), 0.5 - 0.5 * Math.cos(angle + this.colorPhase));
+      } else if (this.colors.getInput() == 2.0) {
+         int c = this.color.color();
+         float[] hsv = Color.RGBtoHSB(c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF, null);
+         return Color.HSBtoRGB(hsv[0] + (float)((angle + this.colorPhase) / (Math.PI * 2)), hsv[1], hsv[2]);
+      } else {
+         return this.color.color();
+      }
+   }
+
+   private void vertex(double angle, double t, double scale, double lift, double alpha, boolean wake) {
+      int c = this.angularColor(angle);
+      if (wake) {
+         c = WorldRenderState.mix(c, -1, 0.35 * alpha / 0.8);
+      }
+
+      WorldRenderState.color(c, this.opacity.getInput() / 100.0 * alpha);
+      double r = this.radius.getInput() * (1.0 - t) * scale;
+      double y = this.height.getInput() * (Math.pow(t, 1.35) + 0.12 * Math.pow(1.0 - t, 5.0) + lift);
+      GL11.glVertex3d(r * Math.cos(angle), y, r * Math.sin(angle));
+   }
 }

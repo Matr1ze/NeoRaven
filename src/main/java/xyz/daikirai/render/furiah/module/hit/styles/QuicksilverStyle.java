@@ -1,12 +1,10 @@
 package xyz.daikirai.render.furiah.module.hit.styles;
 
-import xyz.daikirai.render.furiah.fx.kit.Glitch;
-
 import java.util.ArrayDeque;
 import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.Basis;
 import xyz.daikirai.render.furiah.fx.FxFrame;
+import xyz.daikirai.render.furiah.fx.kit.Glitch;
 import xyz.daikirai.render.furiah.fx.kit.Liquid;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.module.hit.HitFx;
@@ -19,10 +17,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class QuicksilverStyle extends HitStyleBase {
    private static final float ARRIVE = 0.06666666F;
@@ -91,11 +89,7 @@ public final class QuicksilverStyle extends HitStyleBase {
    private final double[] at;
 
    public QuicksilverStyle() {
-      super(
-         HitStyle.QUICKSILVER,
-         0.6F,
-         new ThemeTint()
-      );
+      super(HitStyle.QUICKSILVER, 0.6F, new ThemeTint());
 
       for (int i = 0; i <= 12; i++) {
          this.ringRho[i] = 1.0 - Math.pow(1.0 - i / 12.0, 1.6);
@@ -223,14 +217,18 @@ public final class QuicksilverStyle extends HitStyleBase {
       double r = 0.3 * this.sc;
       if (p < 0.06666666F) {
          return 0.0;
-      } else if (p < 0.19999999F) {
-         return r * Easing.outBack(Easing.clamp01((p - 0.06666666F) / 0.13333333F), 1.4F);
-      } else if (p < 0.45F) {
-         return r;
-      } else {
-         float g = crit ? 0.52F : 0.55F;
-         return r * (1.0 - Easing.inCubic(Easing.clamp01((p - 0.45F) / (g - 0.45F))));
       }
+
+      if (p < 0.19999999F) {
+         return r * Easing.outBack(Easing.clamp01((p - 0.06666666F) / 0.13333333F), 1.4F);
+      }
+
+      if (p < 0.45F) {
+         return r;
+      }
+
+      float g = crit ? 0.52F : 0.55F;
+      return r * (1.0 - Easing.inCubic(Easing.clamp01((p - 0.45F) / (g - 0.45F))));
    }
 
    private void disc(HitFx fx, QuicksilverStyle.State s, float p, double radius, float alpha, int tint) {
@@ -387,8 +385,8 @@ public final class QuicksilverStyle extends HitStyleBase {
          double d = 0.5 * this.sc * (1.0 - p / 0.06666666F);
          fl.ball(this.cx + ox * d, this.cy + oy * d, this.cz + oz * d, 0.1 * this.sc, 1.0, ox, oy, oz, 0.6);
       } else {
-         float q;
          double r;
+         float q;
          if (withDisc && p < 0.19999999F && (r = 0.1 * this.sc * (1.0 - Easing.outQuad(q = (p - 0.06666666F) / 0.13333333F))) > 0.015 * this.sc) {
             fl.ball(this.cx, this.cy, this.cz, r, 1.0, ox, oy, oz, 1.0 + 2.5 * q);
          }
@@ -455,48 +453,48 @@ public final class QuicksilverStyle extends HitStyleBase {
       float from = crit ? 0.66F : 0.55F;
       if (p < from) {
          return 0.0;
-      } else {
-         double r = 0.066 * this.sc * s.size[i] * (1.0 - Easing.smoothstep(0.82F, 0.98F, p));
-         double tf = Math.max(0.0, (double)((p - release) * 0.6F));
-         double way = s.way[i] + s.swing[i] * 0.3 * Math.sin(Math.PI * tf / 0.12);
-         double dr = Math.cos(way);
-         double du = Math.sin(way);
-         double ux = this.b.rx * dr + this.b.ux * du;
-         double uy = this.b.ry * dr + this.b.uy * du;
-         double uz = this.b.rz * dr + this.b.uz * du;
-         double sx = this.cx;
-         double sy = this.cy;
-         double sz = this.cz;
-         double out;
-         if (crit) {
-            double along = 0.2 * this.sc + 0.18 * this.sc / 0.3 * 0.9 * s.along[i];
-            sx += this.b.fx * along;
-            sy += this.b.fy * along;
-            sz += this.b.fz * along;
-            out = 0.03 * this.sc;
-            r *= Easing.smoothstep(0.66F, 0.70000005F, p);
-         } else if (p < 0.6166667F) {
-            float q = (p - 0.55F) / 0.06666666F;
-            out = 0.12 * this.sc * Easing.outCubic(q);
-            r *= Easing.smoothstep(0.0F, 0.5F, q);
-         } else {
-            out = 0.12 * this.sc;
-         }
-
-         double travel = (1.0 - Math.exp(-1.6 * tf)) / 1.6 * s.speed[i] * this.sc * (crit ? 1.25 : 1.0);
-         double cone = s.cone[i];
-         double lateral = out + (2.6 * Math.sin(cone) + 3.0) * travel;
-         double depth = 2.6 * Math.cos(cone) * travel;
-         double er = (dr * lateral - this.bodyR) / this.halfW;
-         double eu = (du * lateral - this.bodyU) / this.halfH;
-         float clear = Easing.smoothstep(1.0F, 1.35F, (float)Math.sqrt(er * er + eu * eu));
-         depth = Math.min(depth, 0.05) + Math.max(0.0, depth - 0.05) * clear;
-         double fall = (s.lift[i] * tf - 3.5 * tf * tf) * this.sc;
-         this.at[0] = sx + ux * lateral + this.b.fx * depth;
-         this.at[1] = sy + uy * lateral + this.b.fy * depth + fall;
-         this.at[2] = sz + uz * lateral + this.b.fz * depth;
-         return r;
       }
+
+      double r = 0.066 * this.sc * s.size[i] * (1.0 - Easing.smoothstep(0.82F, 0.98F, p));
+      double tf = Math.max(0.0, (p - release) * 0.6F);
+      double way = s.way[i] + s.swing[i] * 0.3 * Math.sin(Math.PI * tf / 0.12);
+      double dr = Math.cos(way);
+      double du = Math.sin(way);
+      double ux = this.b.rx * dr + this.b.ux * du;
+      double uy = this.b.ry * dr + this.b.uy * du;
+      double uz = this.b.rz * dr + this.b.uz * du;
+      double sx = this.cx;
+      double sy = this.cy;
+      double sz = this.cz;
+      double out;
+      if (crit) {
+         double along = 0.2 * this.sc + 0.18 * this.sc / 0.3 * 0.9 * s.along[i];
+         sx += this.b.fx * along;
+         sy += this.b.fy * along;
+         sz += this.b.fz * along;
+         out = 0.03 * this.sc;
+         r *= Easing.smoothstep(0.66F, 0.70000005F, p);
+      } else if (p < 0.6166667F) {
+         float q = (p - 0.55F) / 0.06666666F;
+         out = 0.12 * this.sc * Easing.outCubic(q);
+         r *= Easing.smoothstep(0.0F, 0.5F, q);
+      } else {
+         out = 0.12 * this.sc;
+      }
+
+      double travel = (1.0 - Math.exp(-1.6 * tf)) / 1.6 * s.speed[i] * this.sc * (crit ? 1.25 : 1.0);
+      double cone = s.cone[i];
+      double lateral = out + (2.6 * Math.sin(cone) + 3.0) * travel;
+      double depth = 2.6 * Math.cos(cone) * travel;
+      double er = (dr * lateral - this.bodyR) / this.halfW;
+      double eu = (du * lateral - this.bodyU) / this.halfH;
+      float clear = Easing.smoothstep(1.0F, 1.35F, (float)Math.sqrt(er * er + eu * eu));
+      depth = Math.min(depth, 0.05) + Math.max(0.0, depth - 0.05) * clear;
+      double fall = (s.lift[i] * tf - 3.5 * tf * tf) * this.sc;
+      this.at[0] = sx + ux * lateral + this.b.fx * depth;
+      this.at[1] = sy + uy * lateral + this.b.fy * depth + fall;
+      this.at[2] = sz + uz * lateral + this.b.fz * depth;
+      return r;
    }
 
    private void glints(HitFx fx, QuicksilverStyle.State s, float p, float alpha) {
@@ -543,26 +541,26 @@ public final class QuicksilverStyle extends HitStyleBase {
       QuicksilverStyle.State s = (QuicksilverStyle.State)fx.data;
       if (s == null) {
          return null;
-      } else {
-         float p = fx.progress();
-         this.sc = scale(fx) * this.size.getFloat() / 100.0;
-         Liquid.Field fl = s.field;
-         String how = fl.lastMode == 0 ? "meshed" : (fl.lastMode == 1 ? "its last mesh" : (fl.lastMode == 2 ? "spheres" : "nothing"));
-         return String.format(
-            Locale.ROOT,
-            "%s, %s, %s; disc %.3f, %d droplets, %d balls, grid %d points, drawn: %s (%d vertices, %d triangles)",
-            this.material.get().displayName(),
-            this.quality.get().displayName(),
-            phase(p, fx.crit),
-            this.disc.get() ? this.discRadius(p, fx.crit) : 0.0,
-            s.droplets,
-            fl.balls(),
-            fl.lastPoints,
-            how,
-            fl.lastVertices,
-            fl.lastTriangles
-         );
       }
+
+      float p = fx.progress();
+      this.sc = scale(fx) * this.size.getFloat() / 100.0;
+      Liquid.Field fl = s.field;
+      String how = fl.lastMode == 0 ? "meshed" : (fl.lastMode == 1 ? "its last mesh" : (fl.lastMode == 2 ? "spheres" : "nothing"));
+      return String.format(
+         Locale.ROOT,
+         "%s, %s, %s; disc %.3f, %d droplets, %d balls, grid %d points, drawn: %s (%d vertices, %d triangles)",
+         this.material.get().displayName(),
+         this.quality.get().displayName(),
+         phase(p, fx.crit),
+         this.disc.get() ? this.discRadius(p, fx.crit) : 0.0,
+         s.droplets,
+         fl.balls(),
+         fl.lastPoints,
+         how,
+         fl.lastVertices,
+         fl.lastTriangles
+      );
    }
 
    private static double hash(int a, int b) {
@@ -573,7 +571,7 @@ public final class QuicksilverStyle extends HitStyleBase {
       return (h >>> 8 & 16777215) / 1.6777216E7;
    }
 
-   public static enum Quality implements Displayable {
+   public enum Quality implements Displayable {
       LOW("Low", "12 cells across the splash", 12),
       MEDIUM("Medium", "16 cells across the splash", 16),
       HIGH("High", "24 cells across the splash", 24);
@@ -582,7 +580,7 @@ public final class QuicksilverStyle extends HitStyleBase {
       private final String description;
       final int cells;
 
-      private Quality(String displayName, String description, int cells) {
+      Quality(String displayName, String description, int cells) {
          this.displayName = displayName;
          this.description = description;
          this.cells = cells;

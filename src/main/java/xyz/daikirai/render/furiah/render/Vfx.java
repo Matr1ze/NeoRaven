@@ -4,6 +4,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class Vfx {
    public static final int MAX_POINTS = 1024;
@@ -47,7 +48,7 @@ public final class Vfx {
       }
 
       if (texture != boundTexture) {
-         GlStateManager.bindTexture(texture);
+         GlStateManager.func_179144_i(texture);
          boundTexture = texture;
       }
 
@@ -63,9 +64,9 @@ public final class Vfx {
 
    private static void submit() {
       if (vertexCount != 0) {
-         Tessellator tessellator = Tessellator.getInstance();
-         WorldRenderer wr = tessellator.getWorldRenderer();
-         wr.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+         Tessellator tessellator = Tessellator.func_178181_a();
+         WorldRenderer wr = tessellator.func_178180_c();
+         wr.func_181668_a(7, DefaultVertexFormats.field_181709_i);
          int offset = 0;
          int remaining = vertexCount;
 
@@ -79,19 +80,19 @@ public final class Vfx {
                }
 
                System.arraycopy(DATA, offset * 6, chunk, 0, n * 6);
-               wr.addVertexData(chunk);
+               wr.func_178981_a(chunk);
                offset += n;
                remaining -= n;
             }
          }
 
-         tessellator.draw();
+         tessellator.func_78381_a();
          vertexCount = 0;
       }
    }
 
    private static void v(double x, double y, double z, double u, double v, int c) {
-      c = xyz.daikirai.render.furiah.setting.ThemeTint.recolor(c);
+      c = ThemeTint.recolor(c);
       if (vertexCount == 4096) {
          submit();
       }

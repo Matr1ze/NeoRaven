@@ -11,8 +11,8 @@ import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class WarpBubbleStyle extends HitStyleBase {
    private static final float POP = 0.8F;

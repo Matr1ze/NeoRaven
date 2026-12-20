@@ -1,5 +1,6 @@
 package xyz.daikirai.render.furiah.fx.kit;
 
+import net.minecraft.client.renderer.GlStateManager;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.OptiFineCompat;
@@ -8,7 +9,6 @@ import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.Displayable;
-import net.minecraft.client.renderer.GlStateManager;
 
 public final class Cards {
    private static final int CORNER_STEPS = 4;
@@ -371,32 +371,32 @@ public final class Cards {
    public static void burnHoles(Cards.Card c, float progress, int variant, Camera cam) {
       if (!(progress <= 0.0F) && !(c.half <= 1.0E-4) && burnWorks()) {
          Vfx.flush();
-         GlStateManager.enableAlpha();
-         GlStateManager.alphaFunc(513, Math.min(1.001F, progress));
-         GlStateManager.colorMask(false, false, false, false);
-         GlStateManager.depthMask(true);
+         GlStateManager.func_179141_d();
+         GlStateManager.func_179092_a(513, Math.min(1.001F, progress));
+         GlStateManager.func_179135_a(false, false, false, false);
+         GlStateManager.func_179132_a(true);
          maskSquare(c, variant, cam, 2.0, -1);
          Vfx.flush();
-         GlStateManager.colorMask(true, true, true, true);
-         GlStateManager.alphaFunc(516, 0.1F);
-         GlStateManager.disableAlpha();
+         GlStateManager.func_179135_a(true, true, true, true);
+         GlStateManager.func_179092_a(516, 0.1F);
+         GlStateManager.func_179118_c();
       }
    }
 
    public static void burnEdge(Cards.Card c, float progress, float width, int variant, int color, float alpha, Camera cam) {
       if (!(progress <= 0.0F) && !(progress >= 1.0F) && !(c.half <= 1.0E-4) && burnWorks()) {
          Vfx.flush();
-         GlStateManager.enableAlpha();
-         GlStateManager.depthMask(false);
-         GlStateManager.blendFunc(1, 1);
-         GlStateManager.alphaFunc(513, progress + width);
+         GlStateManager.func_179141_d();
+         GlStateManager.func_179132_a(false);
+         GlStateManager.func_179112_b(1, 1);
+         GlStateManager.func_179092_a(513, progress + width);
          maskSquare(c, variant, cam, 1.0, scaled(color, 0.55F * alpha));
          Vfx.flush();
-         GlStateManager.alphaFunc(513, progress + width * 0.35F);
+         GlStateManager.func_179092_a(513, progress + width * 0.35F);
          maskSquare(c, variant, cam, 1.0, scaled(-2858, 0.8F * alpha));
          Vfx.flush();
-         GlStateManager.alphaFunc(516, 0.1F);
-         GlStateManager.disableAlpha();
+         GlStateManager.func_179092_a(516, 0.1F);
+         GlStateManager.func_179118_c();
          RenderState.additive();
       }
    }
@@ -593,7 +593,7 @@ public final class Cards {
       }
    }
 
-   public static enum Design implements Displayable {
+   public enum Design implements Displayable {
       CELESTIAL("Celestial", "Stars and moons"),
       FLORAL("Floral", "Leaves and rosettes"),
       MINIMAL("Minimal", "Fine lines");
@@ -601,7 +601,7 @@ public final class Cards {
       private final String displayName;
       private final String description;
 
-      private Design(String displayName, String description) {
+      Design(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -617,7 +617,7 @@ public final class Cards {
       }
    }
 
-   public static enum Foil implements Displayable {
+   public enum Foil implements Displayable {
       GOLD("Gold", Material.GOLD),
       SILVER("Silver", Material.SILVER),
       ROSE_GOLD("Rose gold", Material.ROSE_GOLD),
@@ -626,7 +626,7 @@ public final class Cards {
       private final String displayName;
       public final Material material;
 
-      private Foil(String displayName, Material material) {
+      Foil(String displayName, Material material) {
          this.displayName = displayName;
          this.material = material;
       }
@@ -642,7 +642,7 @@ public final class Cards {
       }
    }
 
-   public static enum Symbols implements Displayable {
+   public enum Symbols implements Displayable {
       SKY("Sky", "Sun, moon, star", 0, 1, 2),
       FATE("Fate", "Eye, tower, wheel", 3, 4, 5),
       MIXED("Mixed", "All six", 0, 3, 1, 4, 2, 5);
@@ -651,7 +651,7 @@ public final class Cards {
       private final String description;
       public final int[] set;
 
-      private Symbols(String displayName, String description, int... set) {
+      Symbols(String displayName, String description, int... set) {
          this.displayName = displayName;
          this.description = description;
          this.set = set;

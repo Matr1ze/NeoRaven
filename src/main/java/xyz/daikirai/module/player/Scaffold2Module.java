@@ -1,27 +1,14 @@
 package xyz.daikirai.module.player;
 
-import xyz.daikirai.client.Chat;
-import xyz.daikirai.client.Overlay;
-import xyz.daikirai.gui.onyx.hud.ScaffoldBlockHud;
-import xyz.daikirai.gui.onyx.render.HudTransition;
-import xyz.daikirai.module.Category;
-import xyz.daikirai.module.Module;
-import xyz.daikirai.module.setting.ButtonSetting;
-import xyz.daikirai.module.setting.ColorSetting;
-import xyz.daikirai.module.setting.Setting;
-import xyz.daikirai.module.setting.SliderSetting;
-import xyz.daikirai.module.render.WatermarkModule;
-import xyz.daikirai.util.BlockUtils;
-import xyz.daikirai.util.ItemUtils;
-import xyz.daikirai.util.MathUtils;
-import xyz.daikirai.util.PacketUtils;
-import xyz.daikirai.util.PlayerUtils;
-import xyz.daikirai.util.Render3D;
-import xyz.daikirai.util.RenderUtils;
-import xyz.daikirai.util.RotationManager;
-import xyz.daikirai.util.RotationUtils;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.client.Minecraft;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
@@ -31,1150 +18,1077 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import xyz.daikirai.client.Chat;
+import xyz.daikirai.client.Overlay;
+import xyz.daikirai.gui.onyx.hud.ScaffoldBlockHud;
+import xyz.daikirai.gui.onyx.render.HudTransition;
+import xyz.daikirai.module.Category;
+import xyz.daikirai.module.Module;
+import xyz.daikirai.module.render.WatermarkModule;
+import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.ColorSetting;
+import xyz.daikirai.module.setting.Setting;
+import xyz.daikirai.module.setting.SliderSetting;
+import xyz.daikirai.util.BlockUtils;
+import xyz.daikirai.util.ItemUtils;
+import xyz.daikirai.util.MathUtils;
+import xyz.daikirai.util.PacketUtils;
+import xyz.daikirai.util.PlayerUtils;
+import xyz.daikirai.util.Render3D;
+import xyz.daikirai.util.RenderUtils;
+import xyz.daikirai.util.RotationManager;
+import xyz.daikirai.util.RotationUtils;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-/**
- * Port of OpenSSNG's {@code Scaffold} (ScaffoldAndClutch) to NeoRaven.
- *
- * <p>Kept as a second scaffold so the Raven B4 {@code Scaffold} stays untouched: this one owns the
- * "Telly" placement rhythm (jump, hold the silent down-rotation for a few ticks, place on the way
- * down), the Snap/Normal drop modes and the fall prediction that turns a knock-back into a placed
- * block under the player's predicted path (the "clutch" part of the upstream module).</p>
- *
- * <p>1.8.9 differences: no offhand slot, so blocks come from the hotbar; the "Spoof item" and
- * "Block fly" switches of the upstream module relied on packet-order tricks that this client does
- * not have, and the held-item/FOV hooks live in the upstream event bus, so those settings are not
- * ported.</p>
- */
 public final class Scaffold2Module extends Module {
-    private static final Minecraft mc = Minecraft.getMinecraft();
-
-    private static final int MODE_TELLY = 0;
-    private static final int MODE_SNAP = 1;
-    private static final int MODE_NORMAL = 2;
-
-    private static final int JUMP_PARKOUR = 0;
-    private static final int JUMP_NORMAL = 1;
-    private static final int JUMP_NONE = 2;
-
-    private static final int SLOT_FARTHEST = 0;
-    private static final int SLOT_MOST = 1;
-
-    private static final int STYLE_RETRO = 0;
-    private static final int STYLE_OLD = 1;
-    private static final int HUD_CLASSIC = 1;
-    private static final int HUD_SOFT_BURST = 2;
-
-    public static Scaffold2Module instance;
-
-    /** Settings of the SSNG implementation; the visible list depends on the Client setting. */
-    private final java.util.List<Setting> ssngSettings = new java.util.ArrayList<Setting>();
-
-    private final SliderSetting modeSetting = mode("Mode", MODE_TELLY, "Telly", "Snap", "Normal");
-    private final ButtonSetting alwaysUpdateRot = flag("Always update rotation", false);
-    private final SliderSetting placeTick = slider("Place tick", 1, 1, 5, 1, "");
-    private final SliderSetting rotTick = slider("Rotation tick", 1, 1, 5, 1, "");
-    private final ButtonSetting noSwing = flag("No swing", false);
-    private final ButtonSetting eagle = flag("Eagle", false);
-    private final ButtonSetting snap = flag("Snap", false);
-    private final ButtonSetting noUptelly = flag("No uptelly", true);
-    private final ButtonSetting smoothed = flag("Heypixel uptelly", true);
-    private final ButtonSetting safeMode = flag("Safe mode", false);
-    private final ButtonSetting testOnGround = flag("Test on ground", false);
-    private final ButtonSetting fixRotation = flag("Fix rotation", true);
-    private final ButtonSetting slowUpTelly = flag("Slow uptelly", false);
-    private final SliderSetting jumpMode = mode("Jump mode", JUMP_NORMAL, "Parkour", "Normal", "None");
-    private final SliderSetting blockSlotMode = mode("Block slot mode", SLOT_FARTHEST, "Farthest", "Most blocks");
-    private final SliderSetting safeDistance = slider("Clutch safe distance", 4.5, 1, 5, 0.25, "");
-    private final ButtonSetting debug = flag("Debug", false);
-    private final ButtonSetting mark = flag("Mark", true);
-    private final ColorSetting markSide = color("Mark side color", 0xFF7C4DFF, 0.0f);
-    private final ColorSetting markLine = color("Mark line color", 0xFF7C4DFF, 0.0f);
-    private final ButtonSetting blockCount = flag("Block count", true);
-    private final SliderSetting blockCountStyle = mode("Block count style", STYLE_RETRO, "Retro", "Old");
-    private final SliderSetting blockCountOffset = slider("Block count Y offset", 0, 0, 200, 1, "");
-
-    private final ButtonSetting showBlockCount = new ButtonSetting("Show block count", true);
-    private final SliderSetting blockHudStyle = new SliderSetting("Block HUD style", "", "", 0, 0, 2, 1,
-            new String[]{"Client default", "Classic", "SoftBurst"}, null);
-    private final SliderSetting blockHudScale = new SliderSetting("Block HUD scale", "", "x", 1, 0.5, 2, 0.05, null, null);
-    private final ColorSetting blockHudColor = new ColorSetting("Block HUD color", 0xFFFFFFFF);
-    private final SliderSetting blockHudX = new SliderSetting("Position X", "", "%", 50, 0, 100, 0.1, null, null);
-    private final SliderSetting blockHudY = new SliderSetting("Position Y", "", "%", -1, -1, 100, 0.1, null,
-            new java.util.HashMap<>(Collections.singletonMap(-1.0D, "Auto")));
-    private final List<Setting> blockHudSettings = Arrays.asList(showBlockCount, blockHudStyle, blockHudScale,
-            blockHudColor, blockHudX, blockHudY);
-    private final ScaffoldBlockHud blockHud = new ScaffoldBlockHud();
-
-    private int blockSlot = -1;
-    private int oldSlot = -1;
-    private boolean active;
-    private int onGroundTicks;
-    private int offGroundTicks;
-    private int posY;
-    private BlockData blockData;
-    private BlockData lastBlockData;
-    private float[] lastRotation;
-    private float[] pendingRot;
-    private int rotateCount;
-    private int placedCount;
-    private int ups;
-    private float lastPlaceYaw = Float.NaN;
-    private float lastPlacePitch = Float.NaN;
-    private BlockPos lastPlacedPos;
-    private int count;
-    private int startHotbarCount = 1;
-    private String countText;
-    private BlockPos cachedPos;
-    private EnumFacing cachedFacing;
-    private float[] cachedFaceRot;
-    private boolean sneakForced;
-    private boolean pendingForceRotation;
-    private boolean canPlace;
-
-    /** Settings of the SSNG implementation; the visible list depends on the Client setting. */
-    private final SliderSetting clientSetting = new SliderSetting("Client", "", "", 0, 0, 2, 1,
-            new String[]{"Rise", "SSNG", "Moonlight"}, null);
-    private Scaffold2Moonlight moon;
-    private Scaffold2Rise rise;
-    private int activeClient = -1;
-
-    private static final int CLIENT_RISE = 0;
-    private static final int CLIENT_SSNG = 1;
-    private static final int CLIENT_MOONLIGHT = 2;
-
-    public Scaffold2Module(int key) {
-        super("Scaffold2", Category.player, key);
-        instance = this;
-        moon = new Scaffold2Moonlight(this);
-        rise = new Scaffold2Rise(this);
-        blockHudStyle.nestInOnyx(showBlockCount, "Style");
-        blockHudScale.nestInOnyx(showBlockCount, "HUD scale");
-        blockHudColor.nestInOnyx(showBlockCount, "Color");
-        blockHudX.nestInOnyx(showBlockCount, "Position X");
-        blockHudY.nestInOnyx(showBlockCount, "Position Y");
-        rebuildSettings();
-        activeClient = CLIENT_RISE;
-    }
-
-    // ------------------------------------------------------------------ //
-    // Client switching
-    // ------------------------------------------------------------------ //
-
-    @Override
-    public ArrayList<Setting> getSettings() {
-        syncClient();
-        return super.getSettings();
-    }
-
-    private void rebuildSettings() {
-        settings.clear();
-        settings.add(clientSetting);
-        settings.addAll(blockHudSettings);
-        if (clientIndex() == CLIENT_RISE) {
-            settings.addAll(rise.settings());
-        } else if (clientIndex() == CLIENT_MOONLIGHT) {
-            settings.addAll(moon.settings());
-        } else {
-            settings.addAll(ssngSettings);
-        }
-    }
-
-    /** Called on every settings read (GUI) and every tick, so both paths see the same list. */
-    private void syncClient() {
-        int wanted = clientIndex();
-        if (wanted == activeClient) {
-            return;
-        }
-        stopClient(activeClient);
-        activeClient = wanted;
-        rebuildSettings();
-        if (isEnabled()) {
-            startClient(wanted);
-        }
-    }
-
-    private void stopClient(int client) {
-        if (client == CLIENT_MOONLIGHT) {
-            moon.onDisableState();
-        } else if (client == CLIENT_RISE) {
-            rise.onDisable();
-        } else {
-            stop();
-            resetSneak();
-        }
-    }
-
-    private void startClient(int client) {
-        if (client == CLIENT_MOONLIGHT) {
-            moon.onEnable();
-        } else if (client == CLIENT_RISE) {
-            rise.onEnable();
-        }
-    }
-
-    private int clientIndex() {
-        return (int) clientSetting.getInput();
-    }
-
-    // ------------------------------------------------------------------ //
-    // Settings helpers (code-defined, same style as ArrayList)
-    // ------------------------------------------------------------------ //
-
-    private SliderSetting slider(String name, double value, double min, double max, double step, String suffix) {
-        SliderSetting setting = new SliderSetting(name, "", suffix, value, min, max, step, null, null);
-        ssngSettings.add(setting);
-        return setting;
-    }
-
-    private SliderSetting mode(String name, int value, String... options) {
-        SliderSetting setting = new SliderSetting(name, "", "", value, 0, options.length - 1, 1, options, null);
-        ssngSettings.add(setting);
-        return setting;
-    }
-
-    private ButtonSetting flag(String name, boolean value) {
-        ButtonSetting setting = new ButtonSetting(name, value);
-        ssngSettings.add(setting);
-        return setting;
-    }
-
-    private ColorSetting color(String name, int value, float hueShift) {
-        ColorSetting setting = new ColorSetting(name, value, hueShift);
-        ssngSettings.add(setting);
-        return setting;
-    }
-
-    private int modeIndex() {
-        return (int) modeSetting.getInput();
-    }
-
-    private int jumpIndex() {
-        return (int) jumpMode.getInput();
-    }
-
-    private int slotIndex() {
-        return (int) blockSlotMode.getInput();
-    }
-
-    private int styleIndex() {
-        return (int) blockCountStyle.getInput();
-    }
-
-    // ------------------------------------------------------------------ //
-    // Lifecycle
-    // ------------------------------------------------------------------ //
-
-    @Override
-    public void onEnable() {
-        syncClient();
-        blockHud.start(mc.thePlayer, countHotbarBlocks());
-        if (clientIndex() == CLIENT_MOONLIGHT) {
-            moon.onEnable();
-            return;
-        }
-        if (clientIndex() == CLIENT_RISE) {
-            rise.onEnable();
-            return;
-        }
-        active = false;
-        blockSlot = -1;
-        oldSlot = mc.thePlayer == null ? -1 : mc.thePlayer.inventory.currentItem;
-        blockData = null;
-        lastBlockData = null;
-        lastRotation = null;
-        pendingRot = null;
-        cachedPos = null;
-        cachedFacing = null;
-        cachedFaceRot = null;
-        rotateCount = 0;
-        placedCount = 0;
-        ups = 0;
-        lastPlaceYaw = Float.NaN;
-        lastPlacePitch = Float.NaN;
-        onGroundTicks = mc.thePlayer != null && mc.thePlayer.onGround ? 1 : 0;
-        offGroundTicks = 0;
-        posY = mc.thePlayer == null ? 0 : MathHelper.floor_double(mc.thePlayer.posY - 1.0);
-        startHotbarCount = 1;
-        count = 0;
-        countText = null;
-    }
-
-    @Override
-    public void onDisable() {
-        moon.onDisableState();
-        rise.onDisable();
-        stop();
-        resetSneak();
-        if (mc.thePlayer != null && mc.thePlayer.onGround) {
-            mc.thePlayer.motionX *= 0.75;
-            mc.thePlayer.motionZ *= 0.75;
-        }
-        RotationManager.scaffold2NoMovementFix = false;
-    }
-
-    @Override
-    public boolean isScaffolding() {
-        if (clientIndex() == CLIENT_MOONLIGHT) {
-            return moon.isActive();
-        }
-        if (clientIndex() == CLIENT_RISE) {
-            return rise.isActive();
-        }
-        return active;
-    }
-
-    @Override
-    public String getInfo() {
-        if (clientIndex() == CLIENT_MOONLIGHT) {
-            int m = (int) moon.clientMode().getInput();
-            return "ML " + (m == 0 ? "Normal" : (m == 1 ? "Telly" : "Snap"));
-        }
-        if (clientIndex() == CLIENT_RISE) {
-            int m = (int) rise.modeIndex();
-            String[] names = {"Normal", "Godbridge", "Breesily", "Snap", "Telly", "Eagle"};
-            return "Rise " + names[Math.max(0, Math.min(names.length - 1, m))];
-        }
-        if (modeIndex() == MODE_SNAP) {
-            return "SSNG Snap";
-        }
-        if (modeIndex() == MODE_NORMAL) {
-            return "SSNG Normal";
-        }
-        return "SSNG Telly";
-    }
-
-    // ------------------------------------------------------------------ //
-    // Tick
-    // ------------------------------------------------------------------ //
-
-    @Override
-    public void onPreUpdate() {
-        syncClient();
-        if (clientIndex() == CLIENT_MOONLIGHT) {
-            RotationManager.scaffold2NoMovementFix = moon.isActive() && moon.movementFixDisabled();
-            moon.tick();
-            return;
-        }
-        if (clientIndex() == CLIENT_RISE) {
-            RotationManager.scaffold2NoMovementFix = rise.movementFixDisabled();
-            rise.tick();
-            return;
-        }
-        RotationManager.scaffold2NoMovementFix = false;
-        if (mc.thePlayer == null || mc.theWorld == null) {
-            reset();
-            return;
-        }
-        if (PacketUtils.sentCloseWindow || Overlay.screenOpen() || PlayerUtils.isAdventure()) {
-            stop();
-            return;
-        }
-
-        if (mc.thePlayer.onGround) {
-            ++onGroundTicks;
-            offGroundTicks = 0;
-        } else {
-            ++offGroundTicks;
-            onGroundTicks = 0;
-        }
-
-        int slot = findBlockSlot();
-        if (slot == -1) {
-            if (active) {
-                stop();
-            }
-            return;
-        }
-        blockSlot = slot;
-        if (!active) {
-            // Capture the user's slot before switching to the block hotbar slot.
-            begin();
-        }
-        if (mc.thePlayer.inventory.currentItem != blockSlot) {
-            PlayerUtils.setSlot(blockSlot, true);
-        }
-
-        updateCount();
-        if (modeIndex() == MODE_TELLY) {
-            jumpTick();
-        }
-        gather();
-        pendingRot = computeRotation(pendingForceRotation);
-        if (!PacketUtils.noUseOrDig()) {
-            return;
-        }
-        place();
-    }
-
-    @Override
-    public void onPostPlayerInput() {
-        if (clientIndex() == CLIENT_MOONLIGHT) {
-            moon.postInput();
-            return;
-        }
-        if (clientIndex() == CLIENT_RISE) {
-            rise.postInput();
-            return;
-        }
-        if (!active || !eagle.isToggled() || modeIndex() != MODE_TELLY) {
-            if (sneakForced) {
-                mc.thePlayer.movementInput.sneak = false;
-                sneakForced = false;
-            }
-            return;
-        }
-        // Upstream sneaks on every fourth placement; the count only moves when a block is placed,
-        // so the sneak is held for the whole of that block and released for the next three.
-        boolean want = mc.gameSettings.keyBindSneak.isKeyDown() || placedCount % 4 == 0;
-        if (want) {
-            mc.thePlayer.movementInput.sneak = true;
-            sneakForced = true;
-        } else if (sneakForced) {
-            mc.thePlayer.movementInput.sneak = false;
-            sneakForced = false;
-        }
-    }
-
-    private void begin() {
-        active = true;
-        oldSlot = mc.thePlayer.inventory.currentItem;
-        posY = MathHelper.floor_double(mc.thePlayer.posY - 1.0);
-        startHotbarCount = Math.max(1, countHotbarBlocks());
-        sneakForced = false;
-    }
-
-    private void stop() {
-        if (active) {
-            active = false;
-            resetSneak();
-            if (mc.thePlayer != null && oldSlot != -1 && mc.thePlayer.inventory.currentItem != oldSlot) {
-                PlayerUtils.setSlot(oldSlot, true);
-            }
-        }
-        blockSlot = -1;
-        blockData = null;
-        lastBlockData = null;
-        pendingRot = null;
-        lastRotation = null;
-        rotateCount = 0;
-        posY = mc.thePlayer == null ? 0 : MathHelper.floor_double(mc.thePlayer.posY - 1.0);
-    }
-
-    private void reset() {
-        active = false;
-        blockSlot = -1;
-        blockData = null;
-        lastBlockData = null;
-        pendingRot = null;
-        lastRotation = null;
-        resetSneak();
-    }
-
-    private void resetSneak() {
-        if (sneakForced && mc.thePlayer != null) {
-            mc.thePlayer.movementInput.sneak = false;
-        }
-        sneakForced = false;
-    }
-
-    // ------------------------------------------------------------------ //
-    // Jump / eagle
-    // ------------------------------------------------------------------ //
-
-    private void jumpTick() {
-        if (!mc.thePlayer.onGround || mc.gameSettings.keyBindJump.isKeyDown() || !PlayerUtils.isMoving()) {
-            return;
-        }
-        int need = smoothed.isToggled() && safeMode.isToggled() && !testOnGround.isToggled() ? 2 : 1;
-        if (onGroundTicks < need) {
-            return;
-        }
-        if (jumpIndex() == JUMP_NONE) {
-            return;
-        }
-        if (jumpIndex() == JUMP_PARKOUR) {
-            double yaw = Math.toRadians(mc.thePlayer.rotationYaw);
-            double fx = -Math.sin(yaw);
-            double fz = Math.cos(yaw);
-            BlockPos first = new BlockPos(
-                    MathHelper.floor_double(mc.thePlayer.posX + fx),
-                    MathHelper.floor_double(mc.thePlayer.posY - 0.1),
-                    MathHelper.floor_double(mc.thePlayer.posZ + fz));
-            BlockPos second = new BlockPos(
-                    MathHelper.floor_double(mc.thePlayer.posX + fx * 2.0),
-                    MathHelper.floor_double(mc.thePlayer.posY - 0.1),
-                    MathHelper.floor_double(mc.thePlayer.posZ + fz * 2.0));
-            if (isIgnored(first) || isIgnored(second)) {
-                PlayerUtils.jump();
-            }
-            return;
-        }
-        PlayerUtils.jump();
-    }
-
-    // ------------------------------------------------------------------ //
-    // Target search
-    // ------------------------------------------------------------------ //
-
-    private void gather() {
-        int px = MathHelper.floor_double(mc.thePlayer.posX);
-        int py = MathHelper.floor_double(mc.thePlayer.posY);
-        int pz = MathHelper.floor_double(mc.thePlayer.posZ);
-        if (mc.thePlayer.onGround) {
-            posY = py - 1;
-        }
-        if (PlayerUtils.jumpKeyDown()) {
-            posY = py - 1;
-        }
-
-        BlockPos feet = new BlockPos(px, py, pz);
-        BlockData possible = isIgnored(feet) ? getBlockData(new BlockPos(px, posY, pz)) : null;
-        if (possible != null) {
-            blockData = possible;
-        }
-        lastBlockData = possible;
-
-        if (modeIndex() == MODE_NORMAL) {
-            canPlace = true;
-        } else if (modeIndex() == MODE_SNAP) {
-            canPlace = isIgnored(new BlockPos(px, py - 1, pz));
-        } else {
-            canPlace = offGroundTicks >= (int) placeTick.getInput();
-            if (safeMode.isToggled() && testOnGround.isToggled() && !canPlace && PlayerUtils.jumpKeyDown()) {
-                canPlace = onGroundTicks == 1;
-            }
-        }
-
-        pendingForceRotation = safeMode.isToggled() && testOnGround.isToggled() && onGroundTicks == 1 && PlayerUtils.jumpKeyDown();
-
-        // ---- clutch: predict the next two ticks of falling and place under the path ----
-        Fall fall = new Fall();
-        fall.advance();
-        Vec3 nextEye = fall.eye();
-        fall.advance();
-        BlockData rescue = getBlockData(new BlockPos(px, py - 1, pz));
-        boolean reachable = true;
-        if (rescue != null) {
-            Vec3 center = new Vec3(rescue.pos.getX() + 0.5, rescue.pos.getY() + 0.5, rescue.pos.getZ() + 0.5);
-            double distance = nextEye.distanceTo(center);
-            if (distance >= safeDistance.getInput() || rescue.pos.getY() > fall.y) {
-                canPlace = true;
-                reachable = false;
-                blockData = lastBlockData = rescue;
-            }
-        }
-        if (blockData != null) {
-            AxisAlignedBB box = new AxisAlignedBB(
-                    blockData.pos.getX(), blockData.pos.getY() - 1, blockData.pos.getZ(),
-                    blockData.pos.getX() + 1, blockData.pos.getY() + 1, blockData.pos.getZ() + 1);
-            Vec3 playerPos = new Vec3(mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ);
-            if (blockData.pos.getY() > fall.y && !box.isVecInside(playerPos)) {
-                canPlace = true;
-                reachable = false;
-                posY = py - 1;
-                blockData = lastBlockData = getBlockData(new BlockPos(px, posY, pz));
-            }
-        }
-        if (!reachable && rotateCount < 8) {
-            ++rotateCount;
-            mc.thePlayer.motionX = 0.0;
-            mc.thePlayer.motionZ = 0.0;
-            if (debug.isToggled() && rotateCount == 1) {
-                Chat.print("§7[Scaffold2] §fclutch");
-            }
-        } else if (reachable) {
-            rotateCount = 0;
-        }
-    }
-
-    private BlockData getBlockData(BlockPos target) {
-        if (target == null) {
-            return null;
-        }
-        BlockData direct = getPos(target);
-        if (direct != null) {
-            return isIgnored(target) ? direct : null;
-        }
-        BlockPos solid = nearestSolidBelow();
-        if (solid == null) {
-            return null;
-        }
-        EnumFacing facing = getPlaceSide(solid);
-        if (facing == null) {
-            return null;
-        }
-        BlockPos placedPos = solid.offset(facing);
-        if (!isIgnored(placedPos) || placedPos.equals(playerFeet())) {
-            return null;
-        }
-        return new BlockData(solid, facing);
-    }
-
-    private BlockData getPos(BlockPos pos) {
-        if (isSolid(pos.west())) {
-            return new BlockData(pos.west(), EnumFacing.EAST);
-        }
-        if (isSolid(pos.east())) {
-            return new BlockData(pos.east(), EnumFacing.WEST);
-        }
-        if (isSolid(pos.south())) {
-            return new BlockData(pos.south(), EnumFacing.NORTH);
-        }
-        if (isSolid(pos.north())) {
-            return new BlockData(pos.north(), EnumFacing.SOUTH);
-        }
-        if (isSolid(pos.down())) {
-            return new BlockData(pos.down(), EnumFacing.UP);
-        }
-        return null;
-    }
-
-    private BlockPos nearestSolidBelow() {
-        int px = MathHelper.floor_double(mc.thePlayer.posX);
-        int py = MathHelper.floor_double(mc.thePlayer.posY);
-        int pz = MathHelper.floor_double(mc.thePlayer.posZ);
-        BlockPos best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (int dx = -5; dx < 5; ++dx) {
-            for (int dy = -5; dy < 5; ++dy) {
-                for (int dz = -5; dz < 5; ++dz) {
-                    BlockPos pos = new BlockPos(px + dx, py + dy, pz + dz);
-                    if (pos.getY() >= py || !isSolid(pos)) {
-                        continue;
-                    }
-                    double distance = mc.thePlayer.getDistanceSq(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-                    if (distance < bestDistance) {
-                        bestDistance = distance;
-                        best = pos;
-                    }
-                }
-            }
-        }
-        return best;
-    }
-
-    private EnumFacing getPlaceSide(BlockPos solid) {
-        EnumFacing[] sides = {EnumFacing.EAST, EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.WEST};
-        BlockPos feet = playerFeet();
-        EnumFacing best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (EnumFacing side : sides) {
-            BlockPos candidate = solid.offset(side);
-            if (!isIgnored(candidate) || candidate.equals(feet)) {
-                continue;
-            }
-            double distance = mc.thePlayer.getDistanceSq(candidate.getX() + 0.5, candidate.getY() + 0.5, candidate.getZ() + 0.5);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = side;
-            }
-        }
-        return best;
-    }
-
-    private BlockPos playerFeet() {
-        return new BlockPos(
-                MathHelper.floor_double(mc.thePlayer.posX),
-                MathHelper.floor_double(mc.thePlayer.posY),
-                MathHelper.floor_double(mc.thePlayer.posZ));
-    }
-
-    private static boolean isIgnored(BlockPos pos) {
-        if (mc.theWorld == null) {
-            return true;
-        }
-        Block block = mc.theWorld.getBlockState(pos).getBlock();
-        return block == net.minecraft.init.Blocks.air
-                || block == net.minecraft.init.Blocks.fire
-                || block.getMaterial().isReplaceable()
-                || block instanceof net.minecraft.block.BlockLiquid;
-    }
-
-    private static boolean isSolid(BlockPos pos) {
-        if (mc.theWorld == null) {
-            return false;
-        }
-        Block block = mc.theWorld.getBlockState(pos).getBlock();
-        return block.getMaterial().isSolid() && !isIgnored(pos) && !BlockUtils.isInteractable(block);
-    }
-
-    // ------------------------------------------------------------------ //
-    // Rotation
-    // ------------------------------------------------------------------ //
-
-    private float[] computeRotation(boolean forceRotation) {
-        if (blockData == null) {
-            return null;
-        }
-        float serverYaw = lastServerYaw();
-        float serverPitch = lastServerPitch();
-        float[] face = faceRotation(serverYaw);
-        if (face == null) {
-            return null;
-        }
-        float yaw = face[0];
-        float pitch = face[1];
-        boolean jumping = PlayerUtils.jumpKeyDown();
-
-        if (modeIndex() == MODE_TELLY) {
-            if (jumping && noUptelly.isToggled()) {
-                return finishRotation(yaw, pitch);
-            }
-            if (jumping && slowUpTelly.isToggled() && ++ups % 2 == 0) {
-                return finishRotation(yaw, pitch);
-            }
-            double diff = MathHelper.wrapAngleTo180_float(yaw - serverYaw);
-            if (smoothed.isToggled() && (offGroundTicks < (int) rotTick.getInput() || safeMode.isToggled())) {
-                if (onGroundTicks > 0) {
-                    if (safeMode.isToggled() && (!testOnGround.isToggled() || jumping)) {
-                        if (onGroundTicks == 1) {
-                            if (!forceRotation) {
-                                yaw = serverYaw + smooth((float) diff, (float) (diff / 2.0));
-                                pitch = 75.5f;
-                            } else {
-                                pitch = serverPitch;
-                            }
-                        } else if (onGroundTicks == 2) {
-                            yaw = mc.thePlayer.rotationYaw;
-                            pitch = 75.5f;
-                        }
-                    } else {
-                        yaw = mc.thePlayer.rotationYaw;
-                        pitch = 75.5f;
-                    }
-                } else {
-                    float limit = offGroundTicks == 1 ? 80.0f : 50.0f;
-                    limit -= (float) MathUtils.randomBetween(0.001, 0.005);
-                    yaw = serverYaw + smooth((float) diff, limit);
-                }
-            } else if (offGroundTicks < (int) rotTick.getInput()) {
-                yaw = mc.thePlayer.rotationYaw;
-                pitch = 85.0f + (float) Math.random();
-            } else if (snap.isToggled() && jumping && (lastBlockData == null || offGroundTicks < (int) rotTick.getInput())) {
-                yaw = mc.thePlayer.rotationYaw;
-                pitch = 85.0f + (float) Math.random();
-            }
-        }
-
-        if (lastRotation != null && lastBlockData != null && hits(lastRotation[0], lastRotation[1])) {
-            return lastRotation;
-        }
-        if (!alwaysUpdateRot.isToggled() && offGroundTicks >= (int) rotTick.getInput() && !hits(yaw, pitch) && lastRotation != null) {
-            lastRotation[0] += (float) Math.random();
-            return lastRotation;
-        }
-        lastRotation = new float[]{yaw, pitch};
-        return finishRotation(yaw, pitch);
-    }
-
-    private float[] finishRotation(float yaw, float pitch) {
-        // Upstream's "DuplicateRotPlace": nudge every placement off the previous exact angle.
-        pitch -= (float) MathUtils.randomBetween(0.001, 0.003);
-        yaw -= (float) MathUtils.randomBetween(0.0001, 0.0003);
-        pitch = MathHelper.clamp_float(pitch, -90.0f, 90.0f);
-        if (fixRotation.isToggled()) {
-            return RotationUtils.fixSensitivity(yaw, pitch, lastServerYaw(), lastServerPitch());
-        }
-        return new float[]{yaw, pitch};
-    }
-
-    private float[] faceRotation(float serverYaw) {
-        if (blockData == null) {
-            return null;
-        }
-        if (!blockData.pos.equals(cachedPos) || blockData.facing != cachedFacing) {
-            cachedPos = blockData.pos;
-            cachedFacing = blockData.facing;
-            cachedFaceRot = null;
-        }
-        if (cachedFaceRot == null) {
-            float[] base = RotationUtils.toBlock(blockData.pos, blockData.facing);
-            if (base == null) {
-                return null;
-            }
-            if (!hits(base[0], base[1])) {
-                float[] searched = RotationUtils.searchBlockRotation(blockData.pos, blockData.facing, -170.0f,
-                        RotationUtils.Precision.High, serverYaw, false);
-                if (searched != null) {
-                    base = searched;
-                }
-            }
-            cachedFaceRot = base;
-        }
-        return new float[]{cachedFaceRot[0], cachedFaceRot[1]};
-    }
-
-    private static float lastServerYaw() {
-        float yaw = RotationManager.lastYaw;
-        if (yaw == 0.0f && RotationManager.lastPitch == 0.0f) {
-            return mc.thePlayer.rotationYaw;
-        }
-        return yaw;
-    }
-
-    private static float lastServerPitch() {
-        float pitch = RotationManager.lastPitch;
-        if (pitch == 0.0f && RotationManager.lastYaw == 0.0f) {
-            return mc.thePlayer.rotationPitch;
-        }
-        return pitch;
-    }
-
-    private static float smooth(float diff, float limit) {
-        return MathHelper.clamp_float(diff, -limit, limit);
-    }
-
-    private boolean hits(float yaw, float pitch) {
-        return blockData != null && PlayerUtils.rayTraceBlock(blockData.pos, blockData.facing, reach(), yaw, pitch) != null;
-    }
-
-    private static double reach() {
-        return mc.playerController.getBlockReachDistance();
-    }
-
-    @Override
-    public float[] getRotations(float yaw, float pitch) {
-        if (!isEnabled()) {
-            return null;
-        }
-        if (clientIndex() == CLIENT_MOONLIGHT) {
-            return moon.serverRotation();
-        }
-        if (clientIndex() == CLIENT_RISE) {
-            return rise.serverRotation();
-        }
-        if (!active || pendingRot == null) {
-            return null;
-        }
-        return new float[]{pendingRot[0], pendingRot[1]};
-    }
-
-    // ------------------------------------------------------------------ //
-    // Placement
-    // ------------------------------------------------------------------ //
-
-    private void place() {
-        if (blockData == null || pendingRot == null || !canPlace || mc.playerController == null) {
-            return;
-        }
-        if (hits(pendingRot[0], pendingRot[1]) == false) {
-            return;
-        }
-        if (!Float.isNaN(lastPlacePitch)
-                && Math.abs(pendingRot[1] - lastPlacePitch) < 1.0E-4
-                && Math.abs(pendingRot[0] - lastPlaceYaw) < 1.0E-4) {
-            return;
-        }
-        MovingObjectPosition hit = PlayerUtils.rayTraceBlock(blockData.pos, blockData.facing, reach(), pendingRot[0], pendingRot[1]);
-        if (hit == null) {
-            return;
-        }
-        BlockPos target = BlockUtils.placedPos(hit);
-        if (!BlockUtils.isReplaceable(target)) {
-            return;
-        }
-        ItemStack stack = mc.thePlayer.getHeldItem();
-        if (stack == null || !ItemUtils.isScaffoldBlock(stack)) {
-            return;
-        }
-        if (mc.thePlayer.inventory.currentItem != blockSlot) {
-            PlayerUtils.setSlot(blockSlot, true);
-        }
-        PlayerUtils.place(hit, stack);
-        PlayerUtils.swing(noSwing.isToggled(), true);
-
-        lastPlaceYaw = pendingRot[0];
-        lastPlacePitch = pendingRot[1];
-        lastPlacedPos = target;
-        ++placedCount;
-        rotateCount = 0;
-        // The target was just filled: re-resolve next tick instead of patching the same face twice.
-        blockData = null;
-        lastBlockData = null;
-        cachedPos = null;
-        cachedFacing = null;
-        cachedFaceRot = null;
-    }
-
-    // ------------------------------------------------------------------ //
-    // Block slot / counts
-    // ------------------------------------------------------------------ //
-
-    private int findBlockSlot() {
-        if (mc.thePlayer == null) {
-            return -1;
-        }
-        ItemStack held = mc.thePlayer.inventory.getStackInSlot(mc.thePlayer.inventory.currentItem);
-        if (slotIndex() == SLOT_FARTHEST && ItemUtils.isScaffoldBlock(held)) {
-            return mc.thePlayer.inventory.currentItem;
-        }
-        int found = -1;
-        int bestCount = -1;
-        for (int slot = 0; slot <= 8; ++slot) {
-            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
-            if (!ItemUtils.isScaffoldBlock(stack)) {
-                continue;
-            }
-            if (slotIndex() == SLOT_MOST) {
-                if (stack.stackSize > bestCount) {
-                    bestCount = stack.stackSize;
-                    found = slot;
-                }
+   private static final Minecraft mc = Minecraft.func_71410_x();
+   private static final int MODE_TELLY = 0;
+   private static final int MODE_SNAP = 1;
+   private static final int MODE_NORMAL = 2;
+   private static final int JUMP_PARKOUR = 0;
+   private static final int JUMP_NORMAL = 1;
+   private static final int JUMP_NONE = 2;
+   private static final int SLOT_FARTHEST = 0;
+   private static final int SLOT_MOST = 1;
+   private static final int STYLE_RETRO = 0;
+   private static final int STYLE_OLD = 1;
+   private static final int HUD_CLASSIC = 1;
+   private static final int HUD_SOFT_BURST = 2;
+   public static Scaffold2Module instance;
+   private final List<Setting> ssngSettings = new ArrayList<>();
+   private final SliderSetting modeSetting = this.mode("Mode", 0, "Telly", "Snap", "Normal");
+   private final ButtonSetting alwaysUpdateRot = this.flag("Always update rotation", false);
+   private final SliderSetting placeTick = this.slider("Place tick", 1.0, 1.0, 5.0, 1.0, "");
+   private final SliderSetting rotTick = this.slider("Rotation tick", 1.0, 1.0, 5.0, 1.0, "");
+   private final ButtonSetting noSwing = this.flag("No swing", false);
+   private final ButtonSetting eagle = this.flag("Eagle", false);
+   private final ButtonSetting snap = this.flag("Snap", false);
+   private final ButtonSetting noUptelly = this.flag("No uptelly", true);
+   private final ButtonSetting smoothed = this.flag("Heypixel uptelly", true);
+   private final ButtonSetting safeMode = this.flag("Safe mode", false);
+   private final ButtonSetting testOnGround = this.flag("Test on ground", false);
+   private final ButtonSetting fixRotation = this.flag("Fix rotation", true);
+   private final ButtonSetting slowUpTelly = this.flag("Slow uptelly", false);
+   private final SliderSetting jumpMode = this.mode("Jump mode", 1, "Parkour", "Normal", "None");
+   private final SliderSetting blockSlotMode = this.mode("Block slot mode", 0, "Farthest", "Most blocks");
+   private final SliderSetting safeDistance = this.slider("Clutch safe distance", 4.5, 1.0, 5.0, 0.25, "");
+   private final ButtonSetting debug = this.flag("Debug", false);
+   private final ButtonSetting mark = this.flag("Mark", true);
+   private final ColorSetting markSide = this.color("Mark side color", -8630785, 0.0F);
+   private final ColorSetting markLine = this.color("Mark line color", -8630785, 0.0F);
+   private final ButtonSetting blockCount = this.flag("Block count", true);
+   private final SliderSetting blockCountStyle = this.mode("Block count style", 0, "Retro", "Old");
+   private final SliderSetting blockCountOffset = this.slider("Block count Y offset", 0.0, 0.0, 200.0, 1.0, "");
+   private final ButtonSetting showBlockCount = new ButtonSetting("Show block count", true);
+   private final SliderSetting blockHudStyle = new SliderSetting(
+      "Block HUD style", "", "", 0.0, 0.0, 2.0, 1.0, new String[]{"Client default", "Classic", "SoftBurst"}, null
+   );
+   private final SliderSetting blockHudScale = new SliderSetting("Block HUD scale", "", "x", 1.0, 0.5, 2.0, 0.05, null, null);
+   private final ColorSetting blockHudColor = new ColorSetting("Block HUD color", -1);
+   private final SliderSetting blockHudX = new SliderSetting("Position X", "", "%", 50.0, 0.0, 100.0, 0.1, null, null);
+   private final SliderSetting blockHudY = new SliderSetting(
+      "Position Y", "", "%", -1.0, -1.0, 100.0, 0.1, null, new HashMap<>(Collections.singletonMap(-1.0, "Auto"))
+   );
+   private final List<Setting> blockHudSettings = Arrays.asList(
+      this.showBlockCount, this.blockHudStyle, this.blockHudScale, this.blockHudColor, this.blockHudX, this.blockHudY
+   );
+   private final ScaffoldBlockHud blockHud = new ScaffoldBlockHud();
+   private int blockSlot = -1;
+   private int oldSlot = -1;
+   private boolean active;
+   private int onGroundTicks;
+   private int offGroundTicks;
+   private int posY;
+   private Scaffold2Module.BlockData blockData;
+   private Scaffold2Module.BlockData lastBlockData;
+   private float[] lastRotation;
+   private float[] pendingRot;
+   private int rotateCount;
+   private int placedCount;
+   private int ups;
+   private float lastPlaceYaw = Float.NaN;
+   private float lastPlacePitch = Float.NaN;
+   private BlockPos lastPlacedPos;
+   private int count;
+   private int startHotbarCount = 1;
+   private String countText;
+   private BlockPos cachedPos;
+   private EnumFacing cachedFacing;
+   private float[] cachedFaceRot;
+   private boolean sneakForced;
+   private boolean pendingForceRotation;
+   private boolean canPlace;
+   private final SliderSetting clientSetting = new SliderSetting("Client", "", "", 0.0, 0.0, 2.0, 1.0, new String[]{"Rise", "SSNG", "Moonlight"}, null);
+   private Scaffold2Moonlight moon;
+   private Scaffold2Rise rise;
+   private int activeClient = -1;
+   private static final int CLIENT_RISE = 0;
+   private static final int CLIENT_SSNG = 1;
+   private static final int CLIENT_MOONLIGHT = 2;
+   private final HudTransition countTransition = new HudTransition();
+
+   public Scaffold2Module(int key) {
+      super("Scaffold2", Category.player, key);
+      instance = this;
+      this.moon = new Scaffold2Moonlight(this);
+      this.rise = new Scaffold2Rise(this);
+      this.blockHudStyle.nestInOnyx(this.showBlockCount, "Style");
+      this.blockHudScale.nestInOnyx(this.showBlockCount, "HUD scale");
+      this.blockHudColor.nestInOnyx(this.showBlockCount, "Color");
+      this.blockHudX.nestInOnyx(this.showBlockCount, "Position X");
+      this.blockHudY.nestInOnyx(this.showBlockCount, "Position Y");
+      this.rebuildSettings();
+      this.activeClient = 0;
+   }
+
+   @Override
+   public ArrayList<Setting> getSettings() {
+      this.syncClient();
+      return super.getSettings();
+   }
+
+   private void rebuildSettings() {
+      this.settings.clear();
+      this.settings.add(this.clientSetting);
+      this.settings.addAll(this.blockHudSettings);
+      if (this.clientIndex() == 0) {
+         this.settings.addAll(this.rise.settings());
+      } else if (this.clientIndex() == 2) {
+         this.settings.addAll(this.moon.settings());
+      } else {
+         this.settings.addAll(this.ssngSettings);
+      }
+   }
+
+   private void syncClient() {
+      int wanted = this.clientIndex();
+      if (wanted != this.activeClient) {
+         this.stopClient(this.activeClient);
+         this.activeClient = wanted;
+         this.rebuildSettings();
+         if (this.isEnabled()) {
+            this.startClient(wanted);
+         }
+      }
+   }
+
+   private void stopClient(int client) {
+      if (client == 2) {
+         this.moon.onDisableState();
+      } else if (client == 0) {
+         this.rise.onDisable();
+      } else {
+         this.stop();
+         this.resetSneak();
+      }
+   }
+
+   private void startClient(int client) {
+      if (client == 2) {
+         this.moon.onEnable();
+      } else if (client == 0) {
+         this.rise.onEnable();
+      }
+   }
+
+   private int clientIndex() {
+      return (int)this.clientSetting.getInput();
+   }
+
+   private SliderSetting slider(String name, double value, double min, double max, double step, String suffix) {
+      SliderSetting setting = new SliderSetting(name, "", suffix, value, min, max, step, null, null);
+      this.ssngSettings.add(setting);
+      return setting;
+   }
+
+   private SliderSetting mode(String name, int value, String... options) {
+      SliderSetting setting = new SliderSetting(name, "", "", value, 0.0, options.length - 1, 1.0, options, null);
+      this.ssngSettings.add(setting);
+      return setting;
+   }
+
+   private ButtonSetting flag(String name, boolean value) {
+      ButtonSetting setting = new ButtonSetting(name, value);
+      this.ssngSettings.add(setting);
+      return setting;
+   }
+
+   private ColorSetting color(String name, int value, float hueShift) {
+      ColorSetting setting = new ColorSetting(name, value, hueShift);
+      this.ssngSettings.add(setting);
+      return setting;
+   }
+
+   private int modeIndex() {
+      return (int)this.modeSetting.getInput();
+   }
+
+   private int jumpIndex() {
+      return (int)this.jumpMode.getInput();
+   }
+
+   private int slotIndex() {
+      return (int)this.blockSlotMode.getInput();
+   }
+
+   private int styleIndex() {
+      return (int)this.blockCountStyle.getInput();
+   }
+
+   @Override
+   public void onEnable() {
+      this.syncClient();
+      this.blockHud.start(mc.field_71439_g, this.countHotbarBlocks());
+      if (this.clientIndex() == 2) {
+         this.moon.onEnable();
+      } else if (this.clientIndex() == 0) {
+         this.rise.onEnable();
+      } else {
+         this.active = false;
+         this.blockSlot = -1;
+         this.oldSlot = mc.field_71439_g == null ? -1 : mc.field_71439_g.field_71071_by.field_70461_c;
+         this.blockData = null;
+         this.lastBlockData = null;
+         this.lastRotation = null;
+         this.pendingRot = null;
+         this.cachedPos = null;
+         this.cachedFacing = null;
+         this.cachedFaceRot = null;
+         this.rotateCount = 0;
+         this.placedCount = 0;
+         this.ups = 0;
+         this.lastPlaceYaw = Float.NaN;
+         this.lastPlacePitch = Float.NaN;
+         this.onGroundTicks = mc.field_71439_g != null && mc.field_71439_g.field_70122_E ? 1 : 0;
+         this.offGroundTicks = 0;
+         this.posY = mc.field_71439_g == null ? 0 : MathHelper.func_76128_c(mc.field_71439_g.field_70163_u - 1.0);
+         this.startHotbarCount = 1;
+         this.count = 0;
+         this.countText = null;
+      }
+   }
+
+   @Override
+   public void onDisable() {
+      this.moon.onDisableState();
+      this.rise.onDisable();
+      this.stop();
+      this.resetSneak();
+      if (mc.field_71439_g != null && mc.field_71439_g.field_70122_E) {
+         mc.field_71439_g.field_70159_w *= 0.75;
+         mc.field_71439_g.field_70179_y *= 0.75;
+      }
+
+      RotationManager.scaffold2NoMovementFix = false;
+   }
+
+   @Override
+   public boolean isScaffolding() {
+      if (this.clientIndex() == 2) {
+         return this.moon.isActive();
+      } else {
+         return this.clientIndex() == 0 ? this.rise.isActive() : this.active;
+      }
+   }
+
+   @Override
+   public String getInfo() {
+      if (this.clientIndex() == 2) {
+         int m = (int)this.moon.clientMode().getInput();
+         return "ML " + (m == 0 ? "Normal" : (m == 1 ? "Telly" : "Snap"));
+      } else if (this.clientIndex() == 0) {
+         int m = this.rise.modeIndex();
+         String[] names = new String[]{"Normal", "Godbridge", "Breesily", "Snap", "Telly", "Eagle"};
+         return "Rise " + names[Math.max(0, Math.min(names.length - 1, m))];
+      } else if (this.modeIndex() == 1) {
+         return "SSNG Snap";
+      } else {
+         return this.modeIndex() == 2 ? "SSNG Normal" : "SSNG Telly";
+      }
+   }
+
+   @Override
+   public void onPreUpdate() {
+      this.syncClient();
+      if (this.clientIndex() != 2) {
+         if (this.clientIndex() == 0) {
+            RotationManager.scaffold2NoMovementFix = this.rise.movementFixDisabled();
+            this.rise.tick();
+         } else {
+            RotationManager.scaffold2NoMovementFix = false;
+            if (mc.field_71439_g == null || mc.field_71441_e == null) {
+               this.reset();
+            } else if (!PacketUtils.sentCloseWindow && !Overlay.screenOpen() && !PlayerUtils.isAdventure()) {
+               if (mc.field_71439_g.field_70122_E) {
+                  this.onGroundTicks++;
+                  this.offGroundTicks = 0;
+               } else {
+                  this.offGroundTicks++;
+                  this.onGroundTicks = 0;
+               }
+
+               int slot = this.findBlockSlot();
+               if (slot == -1) {
+                  if (this.active) {
+                     this.stop();
+                  }
+               } else {
+                  this.blockSlot = slot;
+                  if (!this.active) {
+                     this.begin();
+                  }
+
+                  if (mc.field_71439_g.field_71071_by.field_70461_c != this.blockSlot) {
+                     PlayerUtils.setSlot(this.blockSlot, true);
+                  }
+
+                  this.updateCount();
+                  if (this.modeIndex() == 0) {
+                     this.jumpTick();
+                  }
+
+                  this.gather();
+                  this.pendingRot = this.computeRotation(this.pendingForceRotation);
+                  if (PacketUtils.noUseOrDig()) {
+                     this.place();
+                  }
+               }
             } else {
-                found = slot;
+               this.stop();
             }
-        }
-        return found;
-    }
+         }
+      } else {
+         RotationManager.scaffold2NoMovementFix = this.moon.isActive() && this.moon.movementFixDisabled();
+         this.moon.tick();
+      }
+   }
 
-    private int countHotbarBlocks() {
-        if (mc.thePlayer == null) {
-            return 0;
-        }
-        int total = 0;
-        for (int slot = 0; slot <= 8; ++slot) {
-            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
-            if (ItemUtils.isScaffoldBlock(stack)) {
-                total += stack.stackSize;
+   @Override
+   public void onPostPlayerInput() {
+      if (this.clientIndex() == 2) {
+         this.moon.postInput();
+      } else if (this.clientIndex() == 0) {
+         this.rise.postInput();
+      } else if (this.active && this.eagle.isToggled() && this.modeIndex() == 0) {
+         boolean want = mc.field_71474_y.field_74311_E.func_151470_d() || this.placedCount % 4 == 0;
+         if (want) {
+            mc.field_71439_g.field_71158_b.field_78899_d = true;
+            this.sneakForced = true;
+         } else if (this.sneakForced) {
+            mc.field_71439_g.field_71158_b.field_78899_d = false;
+            this.sneakForced = false;
+         }
+      } else {
+         if (this.sneakForced) {
+            mc.field_71439_g.field_71158_b.field_78899_d = false;
+            this.sneakForced = false;
+         }
+      }
+   }
+
+   private void begin() {
+      this.active = true;
+      this.oldSlot = mc.field_71439_g.field_71071_by.field_70461_c;
+      this.posY = MathHelper.func_76128_c(mc.field_71439_g.field_70163_u - 1.0);
+      this.startHotbarCount = Math.max(1, this.countHotbarBlocks());
+      this.sneakForced = false;
+   }
+
+   private void stop() {
+      if (this.active) {
+         this.active = false;
+         this.resetSneak();
+         if (mc.field_71439_g != null && this.oldSlot != -1 && mc.field_71439_g.field_71071_by.field_70461_c != this.oldSlot) {
+            PlayerUtils.setSlot(this.oldSlot, true);
+         }
+      }
+
+      this.blockSlot = -1;
+      this.blockData = null;
+      this.lastBlockData = null;
+      this.pendingRot = null;
+      this.lastRotation = null;
+      this.rotateCount = 0;
+      this.posY = mc.field_71439_g == null ? 0 : MathHelper.func_76128_c(mc.field_71439_g.field_70163_u - 1.0);
+   }
+
+   private void reset() {
+      this.active = false;
+      this.blockSlot = -1;
+      this.blockData = null;
+      this.lastBlockData = null;
+      this.pendingRot = null;
+      this.lastRotation = null;
+      this.resetSneak();
+   }
+
+   private void resetSneak() {
+      if (this.sneakForced && mc.field_71439_g != null) {
+         mc.field_71439_g.field_71158_b.field_78899_d = false;
+      }
+
+      this.sneakForced = false;
+   }
+
+   private void jumpTick() {
+      if (mc.field_71439_g.field_70122_E && !mc.field_71474_y.field_74314_A.func_151470_d() && PlayerUtils.isMoving()) {
+         int need = this.smoothed.isToggled() && this.safeMode.isToggled() && !this.testOnGround.isToggled() ? 2 : 1;
+         if (this.onGroundTicks >= need) {
+            if (this.jumpIndex() != 2) {
+               if (this.jumpIndex() != 0) {
+                  PlayerUtils.jump();
+               } else {
+                  double yaw = Math.toRadians(mc.field_71439_g.field_70177_z);
+                  double fx = -Math.sin(yaw);
+                  double fz = Math.cos(yaw);
+                  BlockPos first = new BlockPos(
+                     MathHelper.func_76128_c(mc.field_71439_g.field_70165_t + fx),
+                     MathHelper.func_76128_c(mc.field_71439_g.field_70163_u - 0.1),
+                     MathHelper.func_76128_c(mc.field_71439_g.field_70161_v + fz)
+                  );
+                  BlockPos second = new BlockPos(
+                     MathHelper.func_76128_c(mc.field_71439_g.field_70165_t + fx * 2.0),
+                     MathHelper.func_76128_c(mc.field_71439_g.field_70163_u - 0.1),
+                     MathHelper.func_76128_c(mc.field_71439_g.field_70161_v + fz * 2.0)
+                  );
+                  if (isIgnored(first) || isIgnored(second)) {
+                     PlayerUtils.jump();
+                  }
+               }
             }
-        }
-        return total;
-    }
+         }
+      }
+   }
 
-    private ItemStack displayStack() {
-        ItemStack held = mc.thePlayer == null ? null : mc.thePlayer.getHeldItem();
-        if (ItemUtils.isScaffoldBlock(held)) {
-            return held;
-        }
-        return null;
-    }
+   private void gather() {
+      int px = MathHelper.func_76128_c(mc.field_71439_g.field_70165_t);
+      int py = MathHelper.func_76128_c(mc.field_71439_g.field_70163_u);
+      int pz = MathHelper.func_76128_c(mc.field_71439_g.field_70161_v);
+      if (mc.field_71439_g.field_70122_E) {
+         this.posY = py - 1;
+      }
 
-    private void updateCount() {
-        int blocks = countHotbarBlocks();
-        if (blocks > startHotbarCount) {
-            startHotbarCount = blocks;
-        }
-        count = blocks;
-        if (blockCount.isToggled()) {
-            String color = null;
-            if (blocks < 16) {
-                color = "§c";
-            } else if (blocks < 32) {
-                color = "§e";
+      if (PlayerUtils.jumpKeyDown()) {
+         this.posY = py - 1;
+      }
+
+      BlockPos feet = new BlockPos(px, py, pz);
+      Scaffold2Module.BlockData possible = isIgnored(feet) ? this.getBlockData(new BlockPos(px, this.posY, pz)) : null;
+      if (possible != null) {
+         this.blockData = possible;
+      }
+
+      this.lastBlockData = possible;
+      if (this.modeIndex() == 2) {
+         this.canPlace = true;
+      } else if (this.modeIndex() == 1) {
+         this.canPlace = isIgnored(new BlockPos(px, py - 1, pz));
+      } else {
+         this.canPlace = this.offGroundTicks >= (int)this.placeTick.getInput();
+         if (this.safeMode.isToggled() && this.testOnGround.isToggled() && !this.canPlace && PlayerUtils.jumpKeyDown()) {
+            this.canPlace = this.onGroundTicks == 1;
+         }
+      }
+
+      this.pendingForceRotation = this.safeMode.isToggled() && this.testOnGround.isToggled() && this.onGroundTicks == 1 && PlayerUtils.jumpKeyDown();
+      Scaffold2Module.Fall fall = new Scaffold2Module.Fall();
+      fall.advance();
+      Vec3 nextEye = fall.eye();
+      fall.advance();
+      Scaffold2Module.BlockData rescue = this.getBlockData(new BlockPos(px, py - 1, pz));
+      boolean reachable = true;
+      if (rescue != null) {
+         Vec3 center = new Vec3(rescue.pos.func_177958_n() + 0.5, rescue.pos.func_177956_o() + 0.5, rescue.pos.func_177952_p() + 0.5);
+         double distance = nextEye.func_72438_d(center);
+         if (distance >= this.safeDistance.getInput() || rescue.pos.func_177956_o() > fall.y) {
+            this.canPlace = true;
+            reachable = false;
+            this.blockData = this.lastBlockData = rescue;
+         }
+      }
+
+      if (this.blockData != null) {
+         AxisAlignedBB box = new AxisAlignedBB(
+            this.blockData.pos.func_177958_n(),
+            this.blockData.pos.func_177956_o() - 1,
+            this.blockData.pos.func_177952_p(),
+            this.blockData.pos.func_177958_n() + 1,
+            this.blockData.pos.func_177956_o() + 1,
+            this.blockData.pos.func_177952_p() + 1
+         );
+         Vec3 playerPos = new Vec3(mc.field_71439_g.field_70165_t, mc.field_71439_g.field_70163_u, mc.field_71439_g.field_70161_v);
+         if (this.blockData.pos.func_177956_o() > fall.y && !box.func_72318_a(playerPos)) {
+            this.canPlace = true;
+            reachable = false;
+            this.posY = py - 1;
+            this.blockData = this.lastBlockData = this.getBlockData(new BlockPos(px, this.posY, pz));
+         }
+      }
+
+      if (!reachable && this.rotateCount < 8) {
+         this.rotateCount++;
+         mc.field_71439_g.field_70159_w = 0.0;
+         mc.field_71439_g.field_70179_y = 0.0;
+         if (this.debug.isToggled() && this.rotateCount == 1) {
+            Chat.print("§7[Scaffold2] §fclutch");
+         }
+      } else if (reachable) {
+         this.rotateCount = 0;
+      }
+   }
+
+   private Scaffold2Module.BlockData getBlockData(BlockPos target) {
+      if (target == null) {
+         return null;
+      }
+
+      Scaffold2Module.BlockData direct = this.getPos(target);
+      if (direct != null) {
+         return isIgnored(target) ? direct : null;
+      }
+
+      BlockPos solid = this.nearestSolidBelow();
+      if (solid == null) {
+         return null;
+      }
+
+      EnumFacing facing = this.getPlaceSide(solid);
+      if (facing == null) {
+         return null;
+      }
+
+      BlockPos placedPos = solid.func_177972_a(facing);
+      return isIgnored(placedPos) && !placedPos.equals(this.playerFeet()) ? new Scaffold2Module.BlockData(solid, facing) : null;
+   }
+
+   private Scaffold2Module.BlockData getPos(BlockPos pos) {
+      if (isSolid(pos.func_177976_e())) {
+         return new Scaffold2Module.BlockData(pos.func_177976_e(), EnumFacing.EAST);
+      } else if (isSolid(pos.func_177974_f())) {
+         return new Scaffold2Module.BlockData(pos.func_177974_f(), EnumFacing.WEST);
+      } else if (isSolid(pos.func_177968_d())) {
+         return new Scaffold2Module.BlockData(pos.func_177968_d(), EnumFacing.NORTH);
+      } else if (isSolid(pos.func_177978_c())) {
+         return new Scaffold2Module.BlockData(pos.func_177978_c(), EnumFacing.SOUTH);
+      } else {
+         return isSolid(pos.func_177977_b()) ? new Scaffold2Module.BlockData(pos.func_177977_b(), EnumFacing.UP) : null;
+      }
+   }
+
+   private BlockPos nearestSolidBelow() {
+      int px = MathHelper.func_76128_c(mc.field_71439_g.field_70165_t);
+      int py = MathHelper.func_76128_c(mc.field_71439_g.field_70163_u);
+      int pz = MathHelper.func_76128_c(mc.field_71439_g.field_70161_v);
+      BlockPos best = null;
+      double bestDistance = Double.MAX_VALUE;
+
+      for (int dx = -5; dx < 5; dx++) {
+         for (int dy = -5; dy < 5; dy++) {
+            for (int dz = -5; dz < 5; dz++) {
+               BlockPos pos = new BlockPos(px + dx, py + dy, pz + dz);
+               if (pos.func_177956_o() < py && isSolid(pos)) {
+                  double distance = mc.field_71439_g.func_70092_e(pos.func_177958_n() + 0.5, pos.func_177956_o() + 0.5, pos.func_177952_p() + 0.5);
+                  if (distance < bestDistance) {
+                     bestDistance = distance;
+                     best = pos;
+                  }
+               }
             }
-            countText = color == null ? blocks + " Blocks" : color + blocks + "§f Blocks";
-        } else {
-            countText = null;
-        }
-    }
+         }
+      }
 
-    // ------------------------------------------------------------------ //
-    // Rendering (called from RenderDispatcher)
-    // ------------------------------------------------------------------ //
+      return best;
+   }
 
-    @SubscribeEvent
-    public void onRenderWorld(RenderWorldLastEvent event) {
-        if (clientIndex() == CLIENT_MOONLIGHT) {
-            moon.render3d();
-            return;
-        }
-        if (clientIndex() == CLIENT_RISE) {
-            rise.render3d();
-            return;
-        }
-        if (!isActiveWithMark() || lastPlacedPos == null) {
-            return;
-        }
-        Render3D.block(lastPlacedPos, RenderUtils.withAlpha(markSide.color(), 70), false, true);
-        Render3D.block(lastPlacedPos, RenderUtils.withAlpha(markLine.color(), 150), true, false);
-    }
+   private EnumFacing getPlaceSide(BlockPos solid) {
+      EnumFacing[] sides = new EnumFacing[]{EnumFacing.EAST, EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.WEST};
+      BlockPos feet = this.playerFeet();
+      EnumFacing best = null;
+      double bestDistance = Double.MAX_VALUE;
 
-    private boolean isActiveWithMark() {
-        return mark.isToggled() && Chat.inWorld();
-    }
-
-    /** Hotbar scaffold blocks; the island gauge reads this for every Scaffold2 client. */
-    public static int blockCount() {
-        Scaffold2Module m = instance;
-        return m == null ? 0 : m.countHotbarBlocks();
-    }
-
-    /**
-     * The island owns the counter while its "Scaffold blocks" gauge is enabled, so the module stops
-     * drawing its own centre-screen counter and the two never show up at once.
-     */
-    public static boolean islandOwnsCount() {
-        WatermarkModule watermark = WatermarkModule.instance;
-        return watermark != null && watermark.isEnabled() && watermark.scaffoldGauge();
-    }
-
-    public boolean usesStandaloneCount() {
-        return showBlockCount.isToggled() && blockHudStyle.getInput() > 0;
-    }
-
-    public void resetBlockHudSettings() {
-        showBlockCount.set(true);
-        blockHudStyle.setValue(blockHudStyle.defaultValue);
-        blockHudScale.setValue(blockHudScale.defaultValue);
-        blockHudX.setValue(blockHudX.defaultValue);
-        blockHudY.setValue(blockHudY.defaultValue);
-        blockHudColor.setAppearance(0xFFFFFFFF, true);
-    }
-
-    private final HudTransition countTransition = new HudTransition();
-
-    public static void renderCount() {
-        Scaffold2Module m = instance;
-        if (m == null || mc.thePlayer == null) return;
-        int style = (int) m.blockHudStyle.getInput();
-        boolean supported = m.clientIndex() == CLIENT_MOONLIGHT ? m.moon.countVisible()
-                : m.clientIndex() != CLIENT_RISE && m.blockCount.isToggled() && m.countText != null;
-        boolean show = m.isEnabled() && m.showBlockCount.isToggled()
-                && (style != 0 || supported && !islandOwnsCount());
-        m.countTransition.render(show, () -> m.drawCount(style, show));
-    }
-
-    private void drawCount(int style, boolean visible) {
-        if (style == HUD_SOFT_BURST) {
-            blockHud.render(mc, countHotbarBlocks(), (float) blockHudScale.getInput(), countTransition.reveal(),
-                    blockHudColor, blockHudX, blockHudY, visible);
-        } else if (style == HUD_CLASSIC) {
-            ScaffoldBlockHud.drawClassic(mc, ScaffoldBlockHud.classicLabel(countHotbarBlocks()), 240);
-        } else {
-            drawClientCount(this);
-        }
-    }
-
-    private static void drawClientCount(Scaffold2Module m) {
-        if (m.clientIndex() == CLIENT_MOONLIGHT) {
-            m.moon.renderCount(true);
-            return;
-        }
-        if (m.clientIndex() == CLIENT_RISE) {
-            return;
-        }
-        if (m.countText == null) {
-            return;
-        }
-        float centerX = RenderUtils.scaledWidth / 2.0f;
-        float centerY = RenderUtils.scaledHeight / 2.0f;
-        float y = centerY + 15.0f + (float) m.blockCountOffset.getInput();
-        int color = m.count < 16 ? 0xFFFF5050 : (m.count < 32 ? 0xFFFFDC50 : 0xFFFFFFFF);
-        if (m.styleIndex() == STYLE_OLD) {
-            String text = m.count + " Blocks";
-            float x = centerX - (float) mc.fontRendererObj.getStringWidth(text) / 2.0f;
-            mc.fontRendererObj.drawString(text, x, y, color, true);
-            return;
-        }
-        ItemStack stack = m.displayStack();
-        String label = "Blocks";
-        String value = String.valueOf(m.count);
-        float labelWidth = mc.fontRendererObj.getStringWidth(label);
-        float valueWidth = mc.fontRendererObj.getStringWidth(value);
-        float pad = 5.0f;
-        float itemSize = 18.0f;
-        float itemOffset = 4.0f;
-        float gap = 3.0f;
-        float width = itemOffset + itemSize + pad + labelWidth + gap + valueWidth + pad;
-        float height = 26.0f;
-        float x = centerX - width / 2.0f;
-        float rate = m.startHotbarCount <= 0 ? 0.0f : Math.min(1.0f, (float) m.count / (float) m.startHotbarCount);
-
-        RenderUtils.roundedRect(x, y, x + width, y + height, 6.0f, 0x96000000);
-        if (rate > 0.0f) {
-            RenderUtils.roundedRect(x, y, x + width * rate, y + height, 6.0f, 0x5AFFFFFF);
-        }
-        if (stack != null) {
-            RenderUtils.drawItem(stack, x + itemOffset, y + (height - 16.0f) / 2.0f);
-        }
-        float textY = y + height / 2.0f - 3.0f;
-        float textX = x + itemOffset + itemSize + pad;
-        mc.fontRendererObj.drawString(label, textX, textY, 0xFFDCDCDC, true);
-        mc.fontRendererObj.drawString(value, textX + labelWidth + gap, textY, color, true);
-    }
-
-    // ------------------------------------------------------------------ //
-    // Helpers
-    // ------------------------------------------------------------------ //
-
-    /** One-line state for the debug readout. */
-    public String debugState() {
-        if (mc.thePlayer == null) {
-            return "no-player";
-        }
-        return "active=" + active + " slot=" + blockSlot + " cur=" + mc.thePlayer.inventory.currentItem
-                + " posY=" + posY + " data=" + (blockData == null ? "null" : blockData.pos + "/" + blockData.facing)
-                + " canPlace=" + canPlace
-                + " rot=" + (pendingRot == null ? "null" : ((int) pendingRot[0]) + "," + ((int) pendingRot[1]))
-                + " placed=" + placedCount + " last=" + lastPlacedPos
-                + " held=" + mc.thePlayer.getHeldItem() + " sneaking=" + sneakForced;
-    }
-
-    private static final class BlockData {
-        final BlockPos pos;
-        final EnumFacing facing;
-
-        BlockData(BlockPos pos, EnumFacing facing) {
-            this.pos = pos;
-            this.facing = facing;
-        }
-    }
-
-    /** Two-tick copy of the upstream FallingPlayer (client motion, gravity, drag only). */
-    private static final class Fall {
-        double x;
-        double y;
-        double z;
-        double motionX;
-        double motionY;
-        double motionZ;
-        final float yaw;
-        final float strafe;
-        final float forward;
-        final float factor;
-        final float eyeHeight;
-
-        Fall() {
-            this.x = mc.thePlayer.posX;
-            this.y = mc.thePlayer.posY;
-            this.z = mc.thePlayer.posZ;
-            this.motionX = mc.thePlayer.motionX;
-            this.motionY = mc.thePlayer.motionY;
-            this.motionZ = mc.thePlayer.motionZ;
-            this.yaw = lastServerYaw();
-            this.strafe = mc.thePlayer.movementInput.moveStrafe;
-            this.forward = mc.thePlayer.movementInput.moveForward;
-            this.factor = mc.thePlayer.isSprinting() ? 0.026f : 0.02f;
-            this.eyeHeight = mc.thePlayer.getEyeHeight();
-        }
-
-        void advance() {
-            double lengthSq = (double) strafe * strafe + (double) forward * forward;
-            if (lengthSq >= 1.0E-7) {
-                double scale = lengthSq > 1.0 ? 1.0 / Math.sqrt(lengthSq) : 1.0;
-                double sx = (double) strafe * scale * factor;
-                double sz = (double) forward * scale * factor;
-                float sin = MathHelper.sin(yaw * (float) Math.PI / 180.0f);
-                float cos = MathHelper.cos(yaw * (float) Math.PI / 180.0f);
-                motionX += sx * (double) cos - sz * (double) sin;
-                motionZ += sz * (double) cos + sx * (double) sin;
+      for (EnumFacing side : sides) {
+         BlockPos candidate = solid.func_177972_a(side);
+         if (isIgnored(candidate) && !candidate.equals(feet)) {
+            double distance = mc.field_71439_g.func_70092_e(candidate.func_177958_n() + 0.5, candidate.func_177956_o() + 0.5, candidate.func_177952_p() + 0.5);
+            if (distance < bestDistance) {
+               bestDistance = distance;
+               best = side;
             }
-            x += motionX;
-            y += motionY;
-            z += motionZ;
-            motionY -= 0.08;
-            motionX *= 0.91;
-            motionY *= 0.98;
-            motionZ *= 0.91;
-        }
+         }
+      }
 
-        Vec3 eye() {
-            return new Vec3(x, y + (double) eyeHeight, z);
-        }
-    }
+      return best;
+   }
+
+   private BlockPos playerFeet() {
+      return new BlockPos(
+         MathHelper.func_76128_c(mc.field_71439_g.field_70165_t),
+         MathHelper.func_76128_c(mc.field_71439_g.field_70163_u),
+         MathHelper.func_76128_c(mc.field_71439_g.field_70161_v)
+      );
+   }
+
+   private static boolean isIgnored(BlockPos pos) {
+      if (mc.field_71441_e == null) {
+         return true;
+      }
+
+      Block block = mc.field_71441_e.func_180495_p(pos).func_177230_c();
+      return block == Blocks.field_150350_a || block == Blocks.field_150480_ab || block.func_149688_o().func_76222_j() || block instanceof BlockLiquid;
+   }
+
+   private static boolean isSolid(BlockPos pos) {
+      if (mc.field_71441_e == null) {
+         return false;
+      }
+
+      Block block = mc.field_71441_e.func_180495_p(pos).func_177230_c();
+      return block.func_149688_o().func_76220_a() && !isIgnored(pos) && !BlockUtils.isInteractable(block);
+   }
+
+   private float[] computeRotation(boolean forceRotation) {
+      if (this.blockData == null) {
+         return null;
+      }
+
+      float serverYaw = lastServerYaw();
+      float serverPitch = lastServerPitch();
+      float[] face = this.faceRotation(serverYaw);
+      if (face == null) {
+         return null;
+      }
+
+      float yaw = face[0];
+      float pitch = face[1];
+      boolean jumping = PlayerUtils.jumpKeyDown();
+      if (this.modeIndex() == 0) {
+         if (jumping && this.noUptelly.isToggled()) {
+            return this.finishRotation(yaw, pitch);
+         }
+
+         if (jumping && this.slowUpTelly.isToggled() && ++this.ups % 2 == 0) {
+            return this.finishRotation(yaw, pitch);
+         }
+
+         double diff = MathHelper.func_76142_g(yaw - serverYaw);
+         if (this.smoothed.isToggled() && (this.offGroundTicks < (int)this.rotTick.getInput() || this.safeMode.isToggled())) {
+            if (this.onGroundTicks > 0) {
+               if (this.safeMode.isToggled() && (!this.testOnGround.isToggled() || jumping)) {
+                  if (this.onGroundTicks == 1) {
+                     if (!forceRotation) {
+                        yaw = serverYaw + smooth((float)diff, (float)(diff / 2.0));
+                        pitch = 75.5F;
+                     } else {
+                        pitch = serverPitch;
+                     }
+                  } else if (this.onGroundTicks == 2) {
+                     yaw = mc.field_71439_g.field_70177_z;
+                     pitch = 75.5F;
+                  }
+               } else {
+                  yaw = mc.field_71439_g.field_70177_z;
+                  pitch = 75.5F;
+               }
+            } else {
+               float limit = this.offGroundTicks == 1 ? 80.0F : 50.0F;
+               limit -= (float)MathUtils.randomBetween(0.001, 0.005);
+               yaw = serverYaw + smooth((float)diff, limit);
+            }
+         } else if (this.offGroundTicks < (int)this.rotTick.getInput()) {
+            yaw = mc.field_71439_g.field_70177_z;
+            pitch = 85.0F + (float)Math.random();
+         } else if (this.snap.isToggled() && jumping && (this.lastBlockData == null || this.offGroundTicks < (int)this.rotTick.getInput())) {
+            yaw = mc.field_71439_g.field_70177_z;
+            pitch = 85.0F + (float)Math.random();
+         }
+      }
+
+      if (this.lastRotation != null && this.lastBlockData != null && this.hits(this.lastRotation[0], this.lastRotation[1])) {
+         return this.lastRotation;
+      } else if (!this.alwaysUpdateRot.isToggled()
+         && this.offGroundTicks >= (int)this.rotTick.getInput()
+         && !this.hits(yaw, pitch)
+         && this.lastRotation != null) {
+         this.lastRotation[0] = this.lastRotation[0] + (float)Math.random();
+         return this.lastRotation;
+      } else {
+         this.lastRotation = new float[]{yaw, pitch};
+         return this.finishRotation(yaw, pitch);
+      }
+   }
+
+   private float[] finishRotation(float yaw, float pitch) {
+      pitch -= (float)MathUtils.randomBetween(0.001, 0.003);
+      yaw -= (float)MathUtils.randomBetween(1.0E-4, 3.0E-4);
+      pitch = MathHelper.func_76131_a(pitch, -90.0F, 90.0F);
+      return this.fixRotation.isToggled() ? RotationUtils.fixSensitivity(yaw, pitch, lastServerYaw(), lastServerPitch()) : new float[]{yaw, pitch};
+   }
+
+   private float[] faceRotation(float serverYaw) {
+      if (this.blockData == null) {
+         return null;
+      }
+
+      if (!this.blockData.pos.equals(this.cachedPos) || this.blockData.facing != this.cachedFacing) {
+         this.cachedPos = this.blockData.pos;
+         this.cachedFacing = this.blockData.facing;
+         this.cachedFaceRot = null;
+      }
+
+      if (this.cachedFaceRot == null) {
+         float[] base = RotationUtils.toBlock(this.blockData.pos, this.blockData.facing);
+         if (base == null) {
+            return null;
+         }
+
+         if (!this.hits(base[0], base[1])) {
+            float[] searched = RotationUtils.searchBlockRotation(
+               this.blockData.pos, this.blockData.facing, -170.0F, RotationUtils.Precision.High, serverYaw, false
+            );
+            if (searched != null) {
+               base = searched;
+            }
+         }
+
+         this.cachedFaceRot = base;
+      }
+
+      return new float[]{this.cachedFaceRot[0], this.cachedFaceRot[1]};
+   }
+
+   private static float lastServerYaw() {
+      float yaw = RotationManager.lastYaw;
+      return yaw == 0.0F && RotationManager.lastPitch == 0.0F ? mc.field_71439_g.field_70177_z : yaw;
+   }
+
+   private static float lastServerPitch() {
+      float pitch = RotationManager.lastPitch;
+      return pitch == 0.0F && RotationManager.lastYaw == 0.0F ? mc.field_71439_g.field_70125_A : pitch;
+   }
+
+   private static float smooth(float diff, float limit) {
+      return MathHelper.func_76131_a(diff, -limit, limit);
+   }
+
+   private boolean hits(float yaw, float pitch) {
+      return this.blockData != null && PlayerUtils.rayTraceBlock(this.blockData.pos, this.blockData.facing, reach(), yaw, pitch) != null;
+   }
+
+   private static double reach() {
+      return mc.field_71442_b.func_78757_d();
+   }
+
+   @Override
+   public float[] getRotations(float yaw, float pitch) {
+      if (!this.isEnabled()) {
+         return null;
+      } else if (this.clientIndex() == 2) {
+         return this.moon.serverRotation();
+      } else if (this.clientIndex() == 0) {
+         return this.rise.serverRotation();
+      } else {
+         return this.active && this.pendingRot != null ? new float[]{this.pendingRot[0], this.pendingRot[1]} : null;
+      }
+   }
+
+   private void place() {
+      if (this.blockData != null && this.pendingRot != null && this.canPlace && mc.field_71442_b != null) {
+         if (this.hits(this.pendingRot[0], this.pendingRot[1])) {
+            if (Float.isNaN(this.lastPlacePitch)
+               || !(Math.abs(this.pendingRot[1] - this.lastPlacePitch) < 1.0E-4)
+               || !(Math.abs(this.pendingRot[0] - this.lastPlaceYaw) < 1.0E-4)) {
+               MovingObjectPosition hit = PlayerUtils.rayTraceBlock(this.blockData.pos, this.blockData.facing, reach(), this.pendingRot[0], this.pendingRot[1]);
+               if (hit != null) {
+                  BlockPos target = BlockUtils.placedPos(hit);
+                  if (BlockUtils.isReplaceable(target)) {
+                     ItemStack stack = mc.field_71439_g.func_70694_bm();
+                     if (stack != null && ItemUtils.isScaffoldBlock(stack)) {
+                        if (mc.field_71439_g.field_71071_by.field_70461_c != this.blockSlot) {
+                           PlayerUtils.setSlot(this.blockSlot, true);
+                        }
+
+                        PlayerUtils.place(hit, stack);
+                        PlayerUtils.swing(this.noSwing.isToggled(), true);
+                        this.lastPlaceYaw = this.pendingRot[0];
+                        this.lastPlacePitch = this.pendingRot[1];
+                        this.lastPlacedPos = target;
+                        this.placedCount++;
+                        this.rotateCount = 0;
+                        this.blockData = null;
+                        this.lastBlockData = null;
+                        this.cachedPos = null;
+                        this.cachedFacing = null;
+                        this.cachedFaceRot = null;
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   private int findBlockSlot() {
+      if (mc.field_71439_g == null) {
+         return -1;
+      }
+
+      ItemStack held = mc.field_71439_g.field_71071_by.func_70301_a(mc.field_71439_g.field_71071_by.field_70461_c);
+      if (this.slotIndex() == 0 && ItemUtils.isScaffoldBlock(held)) {
+         return mc.field_71439_g.field_71071_by.field_70461_c;
+      }
+
+      int found = -1;
+      int bestCount = -1;
+
+      for (int slot = 0; slot <= 8; slot++) {
+         ItemStack stack = mc.field_71439_g.field_71071_by.func_70301_a(slot);
+         if (ItemUtils.isScaffoldBlock(stack)) {
+            if (this.slotIndex() == 1) {
+               if (stack.field_77994_a > bestCount) {
+                  bestCount = stack.field_77994_a;
+                  found = slot;
+               }
+            } else {
+               found = slot;
+            }
+         }
+      }
+
+      return found;
+   }
+
+   private int countHotbarBlocks() {
+      if (mc.field_71439_g == null) {
+         return 0;
+      }
+
+      int total = 0;
+
+      for (int slot = 0; slot <= 8; slot++) {
+         ItemStack stack = mc.field_71439_g.field_71071_by.func_70301_a(slot);
+         if (ItemUtils.isScaffoldBlock(stack)) {
+            total += stack.field_77994_a;
+         }
+      }
+
+      return total;
+   }
+
+   private ItemStack displayStack() {
+      ItemStack held = mc.field_71439_g == null ? null : mc.field_71439_g.func_70694_bm();
+      return ItemUtils.isScaffoldBlock(held) ? held : null;
+   }
+
+   private void updateCount() {
+      int blocks = this.countHotbarBlocks();
+      if (blocks > this.startHotbarCount) {
+         this.startHotbarCount = blocks;
+      }
+
+      this.count = blocks;
+      if (this.blockCount.isToggled()) {
+         String color = null;
+         if (blocks < 16) {
+            color = "§c";
+         } else if (blocks < 32) {
+            color = "§e";
+         }
+
+         this.countText = color == null ? blocks + " Blocks" : color + blocks + "§f Blocks";
+      } else {
+         this.countText = null;
+      }
+   }
+
+   @SubscribeEvent
+   public void onRenderWorld(RenderWorldLastEvent event) {
+      if (this.clientIndex() == 2) {
+         this.moon.render3d();
+      } else if (this.clientIndex() == 0) {
+         this.rise.render3d();
+      } else if (this.isActiveWithMark() && this.lastPlacedPos != null) {
+         Render3D.block(this.lastPlacedPos, RenderUtils.withAlpha(this.markSide.color(), 70), false, true);
+         Render3D.block(this.lastPlacedPos, RenderUtils.withAlpha(this.markLine.color(), 150), true, false);
+      }
+   }
+
+   private boolean isActiveWithMark() {
+      return this.mark.isToggled() && Chat.inWorld();
+   }
+
+   public static int blockCount() {
+      Scaffold2Module m = instance;
+      return m == null ? 0 : m.countHotbarBlocks();
+   }
+
+   public static boolean islandOwnsCount() {
+      WatermarkModule watermark = WatermarkModule.instance;
+      return watermark != null && watermark.isEnabled() && watermark.scaffoldGauge();
+   }
+
+   public boolean usesStandaloneCount() {
+      return this.showBlockCount.isToggled() && this.blockHudStyle.getInput() > 0.0;
+   }
+
+   public void resetBlockHudSettings() {
+      this.showBlockCount.set(true);
+      this.blockHudStyle.setValue(this.blockHudStyle.defaultValue);
+      this.blockHudScale.setValue(this.blockHudScale.defaultValue);
+      this.blockHudX.setValue(this.blockHudX.defaultValue);
+      this.blockHudY.setValue(this.blockHudY.defaultValue);
+      this.blockHudColor.setAppearance(-1, true);
+   }
+
+   public static void renderCount() {
+      Scaffold2Module m = instance;
+      if (m != null && mc.field_71439_g != null) {
+         int style = (int)m.blockHudStyle.getInput();
+         boolean supported = m.clientIndex() == 2 ? m.moon.countVisible() : m.clientIndex() != 0 && m.blockCount.isToggled() && m.countText != null;
+         boolean show = m.isEnabled() && m.showBlockCount.isToggled() && (style != 0 || supported && !islandOwnsCount());
+         m.countTransition.render(show, () -> m.drawCount(style, show));
+      }
+   }
+
+   private void drawCount(int style, boolean visible) {
+      if (style == 2) {
+         this.blockHud
+            .render(
+               mc,
+               this.countHotbarBlocks(),
+               (float)this.blockHudScale.getInput(),
+               this.countTransition.reveal(),
+               this.blockHudColor,
+               this.blockHudX,
+               this.blockHudY,
+               visible
+            );
+      } else if (style == 1) {
+         ScaffoldBlockHud.drawClassic(mc, ScaffoldBlockHud.classicLabel(this.countHotbarBlocks()), 240);
+      } else {
+         drawClientCount(this);
+      }
+   }
+
+   private static void drawClientCount(Scaffold2Module m) {
+      if (m.clientIndex() == 2) {
+         m.moon.renderCount(true);
+      } else if (m.clientIndex() != 0) {
+         if (m.countText != null) {
+            float centerX = RenderUtils.scaledWidth / 2.0F;
+            float centerY = RenderUtils.scaledHeight / 2.0F;
+            float y = centerY + 15.0F + (float)m.blockCountOffset.getInput();
+            int color = m.count < 16 ? -44976 : (m.count < 32 ? -9136 : -1);
+            if (m.styleIndex() == 1) {
+               String text = m.count + " Blocks";
+               float x = centerX - mc.field_71466_p.func_78256_a(text) / 2.0F;
+               mc.field_71466_p.func_175065_a(text, x, y, color, true);
+            } else {
+               ItemStack stack = m.displayStack();
+               String label = "Blocks";
+               String value = String.valueOf(m.count);
+               float labelWidth = mc.field_71466_p.func_78256_a(label);
+               float valueWidth = mc.field_71466_p.func_78256_a(value);
+               float pad = 5.0F;
+               float itemSize = 18.0F;
+               float itemOffset = 4.0F;
+               float gap = 3.0F;
+               float width = itemOffset + itemSize + pad + labelWidth + gap + valueWidth + pad;
+               float height = 26.0F;
+               float x = centerX - width / 2.0F;
+               float rate = m.startHotbarCount <= 0 ? 0.0F : Math.min(1.0F, (float)m.count / m.startHotbarCount);
+               RenderUtils.roundedRect(x, y, x + width, y + height, 6.0F, -1778384896);
+               if (rate > 0.0F) {
+                  RenderUtils.roundedRect(x, y, x + width * rate, y + height, 6.0F, 1526726655);
+               }
+
+               if (stack != null) {
+                  RenderUtils.drawItem(stack, x + itemOffset, y + (height - 16.0F) / 2.0F);
+               }
+
+               float textY = y + height / 2.0F - 3.0F;
+               float textX = x + itemOffset + itemSize + pad;
+               mc.field_71466_p.func_175065_a(label, textX, textY, -2302756, true);
+               mc.field_71466_p.func_175065_a(value, textX + labelWidth + gap, textY, color, true);
+            }
+         }
+      }
+   }
+
+   public String debugState() {
+      return mc.field_71439_g == null
+         ? "no-player"
+         : "active="
+            + this.active
+            + " slot="
+            + this.blockSlot
+            + " cur="
+            + mc.field_71439_g.field_71071_by.field_70461_c
+            + " posY="
+            + this.posY
+            + " data="
+            + (this.blockData == null ? "null" : this.blockData.pos + "/" + this.blockData.facing)
+            + " canPlace="
+            + this.canPlace
+            + " rot="
+            + (this.pendingRot == null ? "null" : (int)this.pendingRot[0] + "," + (int)this.pendingRot[1])
+            + " placed="
+            + this.placedCount
+            + " last="
+            + this.lastPlacedPos
+            + " held="
+            + mc.field_71439_g.func_70694_bm()
+            + " sneaking="
+            + this.sneakForced;
+   }
+
+   private static final class BlockData {
+      final BlockPos pos;
+      final EnumFacing facing;
+
+      BlockData(BlockPos pos, EnumFacing facing) {
+         this.pos = pos;
+         this.facing = facing;
+      }
+   }
+
+   private static final class Fall {
+      double x = Scaffold2Module.mc.field_71439_g.field_70165_t;
+      double y = Scaffold2Module.mc.field_71439_g.field_70163_u;
+      double z = Scaffold2Module.mc.field_71439_g.field_70161_v;
+      double motionX = Scaffold2Module.mc.field_71439_g.field_70159_w;
+      double motionY = Scaffold2Module.mc.field_71439_g.field_70181_x;
+      double motionZ = Scaffold2Module.mc.field_71439_g.field_70179_y;
+      final float yaw = Scaffold2Module.lastServerYaw();
+      final float strafe = Scaffold2Module.mc.field_71439_g.field_71158_b.field_78902_a;
+      final float forward = Scaffold2Module.mc.field_71439_g.field_71158_b.field_78900_b;
+      final float factor = Scaffold2Module.mc.field_71439_g.func_70051_ag() ? 0.026F : 0.02F;
+      final float eyeHeight = Scaffold2Module.mc.field_71439_g.func_70047_e();
+
+      Fall() {
+      }
+
+      void advance() {
+         double lengthSq = (double)this.strafe * this.strafe + (double)this.forward * this.forward;
+         if (lengthSq >= 1.0E-7) {
+            double scale = lengthSq > 1.0 ? 1.0 / Math.sqrt(lengthSq) : 1.0;
+            double sx = this.strafe * scale * this.factor;
+            double sz = this.forward * scale * this.factor;
+            float sin = MathHelper.func_76126_a(this.yaw * (float) Math.PI / 180.0F);
+            float cos = MathHelper.func_76134_b(this.yaw * (float) Math.PI / 180.0F);
+            this.motionX += sx * cos - sz * sin;
+            this.motionZ += sz * cos + sx * sin;
+         }
+
+         this.x = this.x + this.motionX;
+         this.y = this.y + this.motionY;
+         this.z = this.z + this.motionZ;
+         this.motionY -= 0.08;
+         this.motionX *= 0.91;
+         this.motionY *= 0.98;
+         this.motionZ *= 0.91;
+      }
+
+      Vec3 eye() {
+         return new Vec3(this.x, this.y + this.eyeHeight, this.z);
+      }
+   }
 }

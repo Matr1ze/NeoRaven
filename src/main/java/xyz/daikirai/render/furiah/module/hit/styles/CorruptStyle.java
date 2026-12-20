@@ -15,11 +15,11 @@ import xyz.daikirai.render.furiah.render.PoseSnapshot;
 import xyz.daikirai.render.furiah.render.Silhouette;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
 import xyz.daikirai.render.furiah.setting.TextSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class CorruptStyle extends HitStyleBase {
    private static final String[] ERRORS = new String[]{"ERR", "NULL", "404", "FAULT", "NaN", "0xDEAD"};
@@ -50,11 +50,7 @@ public final class CorruptStyle extends HitStyleBase {
    private final double[] dir = new double[2];
 
    public CorruptStyle() {
-      super(
-         HitStyle.CORRUPT,
-         0.35F,
-         new ThemeTint()
-      );
+      super(HitStyle.CORRUPT, 0.35F, new ThemeTint());
       this.channelB = ThemeTint.detail(-16718337);
       this.glyphColor = ThemeTint.detail(-657931);
       this.intensity = this.look(
@@ -126,14 +122,14 @@ public final class CorruptStyle extends HitStyleBase {
    private float envelope(HitFx fx, double t) {
       if (fx.data != Boolean.TRUE) {
          return 0.0F;
-      } else {
-         float e = burstShape(t);
-         if (fx.crit && !Glitch.reduceFlashing()) {
-            e = Math.max(e, 1.35F * burstShape(t - 0.08));
-         }
-
-         return e * this.intensity.getFloat() / 100.0F;
       }
+
+      float e = burstShape(t);
+      if (fx.crit && !Glitch.reduceFlashing()) {
+         e = Math.max(e, 1.35F * burstShape(t - 0.08));
+      }
+
+      return e * this.intensity.getFloat() / 100.0F;
    }
 
    private static float burstShape(double t) {
@@ -316,7 +312,7 @@ public final class CorruptStyle extends HitStyleBase {
       return String.format(Locale.ROOT, "t %.3f s: glitch %.2f%s, %s, pose %s, slices %d, reduce flashing %s", objectArray);
    }
 
-   public static enum GlyphSet implements Displayable {
+   public enum GlyphSet implements Displayable {
       ERRORS("Errors", "ERR, NULL, 404..."),
       HEX("Hex", "0x and a byte"),
       BLOCKS("Blocks", "Shade blocks"),
@@ -325,7 +321,7 @@ public final class CorruptStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private GlyphSet(String displayName, String description) {
+      GlyphSet(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

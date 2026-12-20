@@ -19,13 +19,15 @@ import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import net.minecraft.client.Minecraft;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import net.minecraft.client.Minecraft;
 
 public final class Comic {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    public static final int SPIKY = 0;
    public static final int CLOUD = 1;
    public static final int ROUND = 2;
@@ -123,7 +125,7 @@ public final class Comic {
    ) {
       if (Halftone.usable()) {
          Vfx.flush();
-         float period = Math.max(3.0F, Minecraft.getMinecraft().displayHeight / 180.0F);
+         float period = Math.max(3.0F, Minecraft.func_71410_x().field_71440_d / 180.0F);
          Halftone.begin(period, halftone ? dots : 0, 1.0F);
 
          try {
@@ -375,8 +377,6 @@ public final class Comic {
    }
 
    public static void warmUp() {
-
-
       for (String w : BUILT_IN) {
          word(w);
       }
@@ -386,9 +386,8 @@ public final class Comic {
       String key = text == null ? "" : text.trim();
       Comic.Word w = WORDS.get(key);
       if (w == null) {
-
          final Comic.Word made = new Comic.Word(key);
-         final Font font = new Font("SansSerif", Font.BOLD, 220);
+         final Font font = new Font("SansSerif", 1, 220);
          WORDS.put(key, made);
          painter().execute(new Runnable() {
             @Override
@@ -397,23 +396,23 @@ public final class Comic {
                   Comic.paint(made, font);
                } catch (RuntimeException | LinkageError var2) {
                   made.failed = true;
-                  LOG.warn("A comic word could not be drawn ({})", new Object[]{made.text, var2});
+                  Comic.LOG.warn("A comic word could not be drawn ({})", new Object[]{made.text, var2});
                }
             }
          });
          return made;
-      } else {
-         long frame;
-         if (w.fillTexture == 0 && w.fillChain != null && (frame = FxFrame.currentFrame()) != uploadFrame) {
-            uploadFrame = frame;
-            w.fillTexture = Textures.uploadLAChain(w.fillChain, w.width, w.height, false);
-            w.lineTexture = Textures.uploadLAChain(w.lineChain, w.width, w.height, false);
-            w.fillChain = (byte[][])null;
-            w.lineChain = (byte[][])null;
-         }
-
-         return w;
       }
+
+      long frame;
+      if (w.fillTexture == 0 && w.fillChain != null && (frame = FxFrame.currentFrame()) != uploadFrame) {
+         uploadFrame = frame;
+         w.fillTexture = Textures.uploadLAChain(w.fillChain, w.width, w.height, false);
+         w.lineTexture = Textures.uploadLAChain(w.lineChain, w.width, w.height, false);
+         w.fillChain = (byte[][])null;
+         w.lineChain = (byte[][])null;
+      }
+
+      return w;
    }
 
    public static void lettering(

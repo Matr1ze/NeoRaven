@@ -77,7 +77,7 @@ public enum EffectType implements Displayable {
    private final Supplier<AuraEffect> factory;
    private final String[] keywords;
 
-   private EffectType(String displayName, String description, boolean isNew, Supplier<AuraEffect> factory, String... keywords) {
+   EffectType(String displayName, String description, boolean isNew, Supplier<AuraEffect> factory, String... keywords) {
       this.displayName = displayName;
       this.description = description;
       this.isNew = isNew;

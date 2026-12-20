@@ -2,8 +2,6 @@ package xyz.daikirai.render.furiah.render;
 
 import java.nio.Buffer;
 import java.nio.IntBuffer;
-import xyz.daikirai.render.furiah.asset.AssetSource;
-import xyz.daikirai.render.furiah.asset.ShaderFiles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -12,12 +10,16 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.shader.Framebuffer;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+import xyz.daikirai.render.furiah.asset.AssetSource;
+import xyz.daikirai.render.furiah.asset.ShaderFiles;
 
 public final class Distortion {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final String VERT = "fx/distortion.vsh";
    private static final String FRAG = "fx/distortion.fsh";
    private static final int MAX_VERTICES = 4096;
@@ -52,7 +54,7 @@ public final class Distortion {
    }
 
    public static boolean refracts() {
-      return !broken && (!missing || filesGeneration != AssetSource.generation()) && OpenGlHelper.shadersSupported && !OptiFineCompat.shadersActive();
+      return !broken && (!missing || filesGeneration != AssetSource.generation()) && OpenGlHelper.field_148824_g && !OptiFineCompat.shadersActive();
    }
 
    public static void begin(long frameId, float strength, int tint, float rimStrength, float opacity, boolean allowRefract) {
@@ -121,7 +123,7 @@ public final class Distortion {
       int viewW = VIEWPORT.get(2);
       int viewH = VIEWPORT.get(3);
       RenderState.translucent(false);
-      GlStateManager.bindTexture(texture);
+      GlStateManager.func_179144_i(texture);
       GL20.glUseProgram(program);
       GL20.glUniform2f(uScreen, texW, texH);
       GL20.glUniform2f(uView, viewW, viewH);
@@ -131,25 +133,25 @@ public final class Distortion {
          int g = ColorUtil.green(tint);
          int b = ColorUtil.blue(tint);
          float shell = Math.max(0.0F, Math.min(1.0F, alpha));
-         Tessellator tess = Tessellator.getInstance();
-         WorldRenderer wr = tess.getWorldRenderer();
-         wr.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+         Tessellator tess = Tessellator.func_178181_a();
+         WorldRenderer wr = tess.func_178180_c();
+         wr.func_181668_a(7, DefaultVertexFormats.field_181712_l);
 
          for (int q = 0; q < quads; q++) {
             if (facesCamera(q, cam)) {
                for (int k = 0; k < 4; k++) {
                   int i = q * 4 + k;
                   int a = Math.round(shell * Math.max(0.0F, Math.min(1.0F, A[i])) * 255.0F);
-                  wr.pos(PX[i], PY[i], PZ[i])
-                     .tex(strength * A[i], rimStrength)
-                     .color(r, g, b, a)
-                     .normal(NX[i], NY[i], NZ[i])
-                     .endVertex();
+                  wr.func_181662_b(PX[i], PY[i], PZ[i])
+                     .func_181673_a(strength * A[i], rimStrength)
+                     .func_181669_b(r, g, b, a)
+                     .func_181663_c(NX[i], NY[i], NZ[i])
+                     .func_181675_d();
                }
             }
          }
 
-         tess.draw();
+         tess.func_78381_a();
       } finally {
          GL20.glUseProgram(previous);
          Vfx.resetTextureBinding();
@@ -205,42 +207,44 @@ public final class Distortion {
 
       if (broken || missing) {
          return false;
-      } else if (copiedFrame == frameId) {
+      }
+
+      if (copiedFrame == frameId) {
          return true;
-      } else {
-         try {
-            copyScreen();
-            copiedFrame = frameId;
-            return !broken;
-         } catch (RuntimeException | LinkageError var3) {
-            fail("screen copy failed", var3);
-            return false;
-         }
+      }
+
+      try {
+         copyScreen();
+         copiedFrame = frameId;
+         return !broken;
+      } catch (RuntimeException | LinkageError var3) {
+         fail("screen copy failed", var3);
+         return false;
       }
    }
 
    private static void copyScreen() {
-      Minecraft mc = Minecraft.getMinecraft();
-      Framebuffer fb = mc.getFramebuffer();
+      Minecraft mc = Minecraft.func_71410_x();
+      Framebuffer fb = mc.func_147110_a();
       int h;
       int w;
-      if (OpenGlHelper.isFramebufferEnabled() && fb != null) {
-         w = fb.framebufferWidth;
-         h = fb.framebufferHeight;
+      if (OpenGlHelper.func_148822_b() && fb != null) {
+         w = fb.field_147621_c;
+         h = fb.field_147618_d;
       } else {
-         w = mc.displayWidth;
-         h = mc.displayHeight;
+         w = mc.field_71443_c;
+         h = mc.field_71440_d;
       }
 
       if (w > 0 && h > 0) {
          Vfx.flush();
          if (texture < 0) {
-            texture = TextureUtil.glGenTextures();
+            texture = TextureUtil.func_110996_a();
          }
 
          if (w != texW || h != texH) {
-            TextureUtil.allocateTexture(texture, w, h);
-            GlStateManager.bindTexture(texture);
+            TextureUtil.func_110991_a(texture, w, h);
+            GlStateManager.func_179144_i(texture);
             GL11.glTexParameteri(3553, 10241, 9729);
             GL11.glTexParameteri(3553, 10240, 9729);
             GL11.glTexParameteri(3553, 10242, 33071);
@@ -258,7 +262,7 @@ public final class Distortion {
             }
          }
 
-         GlStateManager.bindTexture(texture);
+         GlStateManager.func_179144_i(texture);
          GL11.glCopyTexSubImage2D(3553, 0, 0, 0, 0, 0, w, h);
          Vfx.resetTextureBinding();
          if (!firstCopyChecked) {
@@ -298,17 +302,17 @@ public final class Distortion {
             GL20.glAttachShader(p, vs);
             GL20.glAttachShader(p, fs);
             GL20.glLinkProgram(p);
-            if (GL20.glGetProgrami(p, 35714) != 0) {
-               program = p;
-               uScreen = GL20.glGetUniformLocation(p, "uScreen");
-               uView = GL20.glGetUniformLocation(p, "uView");
-               GL20.glUseProgram(p);
-               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uScene"), 0);
+            if (GL20.glGetProgrami(p, 35714) == 0) {
+               LOG.warn("Distortion shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
+               fail("the shader did not link", null);
                return;
             }
 
-            LOG.warn("Distortion shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
-            fail("the shader did not link", null);
+            program = p;
+            uScreen = GL20.glGetUniformLocation(p, "uScreen");
+            uView = GL20.glGetUniformLocation(p, "uView");
+            GL20.glUseProgram(p);
+            GL20.glUniform1i(GL20.glGetUniformLocation(p, "uScene"), 0);
          } catch (RuntimeException | LinkageError var10) {
             fail("shader setup failed", var10);
             return;

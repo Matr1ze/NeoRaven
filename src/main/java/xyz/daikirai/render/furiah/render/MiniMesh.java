@@ -202,14 +202,14 @@ public final class MiniMesh {
       double vl = Math.sqrt(vx * vx + vy * vy + vz * vz);
       if (vl < 1.0E-9) {
          return 0.0F;
-      } else {
-         double hx = 0.36 + vx / vl;
-         double hy = 0.86 + vy / vl;
-         double hz = 0.36 + vz / vl;
-         double hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
-         double d = Math.abs((tnx * hx + tny * hy + tnz * hz) / hl);
-         return (float)Math.pow(d, 24.0);
       }
+
+      double hx = 0.36 + vx / vl;
+      double hy = 0.86 + vy / vl;
+      double hz = 0.36 + vz / vl;
+      double hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+      double d = Math.abs((tnx * hx + tny * hy + tnz * hz) / hl);
+      return (float)Math.pow(d, 24.0);
    }
 
    public static void shardFace(int color, float alpha) {

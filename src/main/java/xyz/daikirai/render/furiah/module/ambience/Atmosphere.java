@@ -1,8 +1,8 @@
 package xyz.daikirai.render.furiah.module.ambience;
 
+import net.minecraft.util.Vec3;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
-import net.minecraft.util.Vec3;
 
 final class Atmosphere {
    static final int FOG = 0;
@@ -81,7 +81,7 @@ final class Atmosphere {
 
    Vec3 tint(int slot, Vec3 v, float amount) {
       if (v != null && this.active()) {
-         this.tint(slot, (float)v.xCoord, (float)v.yCoord, (float)v.zCoord, this.tmp, amount);
+         this.tint(slot, (float)v.field_72450_a, (float)v.field_72448_b, (float)v.field_72449_c, this.tmp, amount);
          return new Vec3(this.tmp[0], this.tmp[1], this.tmp[2]);
       } else {
          return v;

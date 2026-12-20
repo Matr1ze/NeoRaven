@@ -1,6 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
 import xyz.daikirai.render.furiah.fx.kit.Paper;
@@ -15,10 +14,10 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class PopUpStyle extends LandingStyleBase {
    private static final float RIPPLE = 0.2F;
@@ -44,12 +43,7 @@ public final class PopUpStyle extends LandingStyleBase {
    private final float[] hsb = new float[3];
 
    public PopUpStyle() {
-      super(
-         LandingStyle.POP_UP,
-         1.6F,
-         4.9F,
-         new ThemeTint()
-      );
+      super(LandingStyle.POP_UP, 1.6F, 4.9F, new ThemeTint());
       this.paperColors = this.setting(
          new ModeSetting<>(
                "popup.paperColors",
@@ -135,16 +129,18 @@ public final class PopUpStyle extends LandingStyleBase {
       float t = fx.styleTime() - s.delay[i];
       if (t <= 0.0F) {
          return 0.0;
-      } else if (s.jump) {
-         return Math.sin(Math.PI * Easing.clamp01(t / 0.45000002F)) * 1.05;
-      } else {
-         double up = Easing.outBack(Easing.clamp01(t / 0.15F), 2.2F);
-         double w = this.wobble.getFloat() / 100.0;
-         double since = t - 0.15F;
-         double sway = since > 0.0 ? w * 0.22 * Math.sin(since * 19.0 + s.phase[i]) * Math.exp(-since * 3.2) : 0.0;
-         double down = Easing.inOutCubic(Easing.clamp01((t - (0.85F - s.delay[i] * 0.0F)) / 0.3F));
-         return (up + sway) * (1.0 - down);
       }
+
+      if (s.jump) {
+         return Math.sin(Math.PI * Easing.clamp01(t / 0.45000002F)) * 1.05;
+      }
+
+      double up = Easing.outBack(Easing.clamp01(t / 0.15F), 2.2F);
+      double w = this.wobble.getFloat() / 100.0;
+      double since = t - 0.15F;
+      double sway = since > 0.0 ? w * 0.22 * Math.sin(since * 19.0 + s.phase[i]) * Math.exp(-since * 3.2) : 0.0;
+      double down = Easing.inOutCubic(Easing.clamp01((t - (0.85F - s.delay[i] * 0.0F)) / 0.3F));
+      return (up + sway) * (1.0 - down);
    }
 
    private static float fade(LandingFx fx, PopUpStyle.State s) {
@@ -208,7 +204,7 @@ public final class PopUpStyle extends LandingStyleBase {
       }
    }
 
-   public static enum PaperColors implements Displayable {
+   public enum PaperColors implements Displayable {
       PASTEL("Pastel set", "Each cutout a different pastel"),
       ONE("One color", "All in the Paper color"),
       GRADIENT("Gradient around the ring", "The Paper color, its hue turning round the ring");
@@ -216,7 +212,7 @@ public final class PopUpStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private PaperColors(String displayName, String description) {
+      PaperColors(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -232,7 +228,7 @@ public final class PopUpStyle extends LandingStyleBase {
       }
    }
 
-   public static enum Shapes implements Displayable {
+   public enum Shapes implements Displayable {
       MIXED("Mixed", "Trees, flowers, stars and hearts in turn"),
       TREES("Trees", "Little fir trees"),
       FLOWERS("Flowers", "Little flowers"),
@@ -242,7 +238,7 @@ public final class PopUpStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private Shapes(String displayName, String description) {
+      Shapes(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

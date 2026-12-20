@@ -1,6 +1,7 @@
 package xyz.daikirai.render;
 
-public enum WingShape {   ANGELIC(
+public enum WingShape {
+   ANGELIC(
       new XYRecord(0.08F, 0.1F, 0.88F),
       new XYRecord(0.28F, 0.34F, 0.78F),
       new XYRecord(0.56F, 0.82F, 0.62F),
@@ -120,15 +121,15 @@ public enum WingShape {   ANGELIC(
       return this.intArray;
    }
 
-   private WingShape(XYRecord... var3) {
+   WingShape(XYRecord... var3) {
       this.xYRecordArray = var3;
       this.intArray = var3.length <= 10 ? WingShape.Cls.INT_ARRAY2 : WingShape.Cls.INT_ARRAY;
       float var6 = 0.0F;
       XYRecord[] var7 = var3;
       int var8 = var3.length;
+      int var4 = 0;
 
-      int var4;
-      for (int var10000 = var4 = 0; var10000 < var8; var10000 = var4) {
+      for (int var10000 = 0; var10000 < var8; var10000 = var4) {
          XYRecord var5 = var7[var4];
          var4++;
          var6 = Math.max(var6, var5.x());

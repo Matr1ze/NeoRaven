@@ -13,10 +13,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class PaperCranesEffect extends AuraEffect {
    private static final int[] PASTELS = new int[]{-4855081, -3682582, -9535, -1904437, -801541, -6241025, -3672, -14619};
@@ -52,12 +52,7 @@ public final class PaperCranesEffect extends AuraEffect {
    private final float[] hsb = new float[3];
 
    public PaperCranesEffect() {
-      super(
-         EffectType.PAPER_CRANES,
-         "papercranes",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.PAPER_CRANES, "papercranes", new ThemeTint(), true);
       this.paperColors = this.setting(
          new ModeSetting<>(
             "papercranes.paperColors",
@@ -324,7 +319,7 @@ public final class PaperCranesEffect extends AuraEffect {
       return v < lo ? lo : (v > hi ? hi : v);
    }
 
-   public static enum Flight implements Displayable {
+   public enum Flight implements Displayable {
       ORBIT("Orbit", "Round the target at different heights"),
       SWARM("Swarm", "Each on a wandering path of its own"),
       FIGURE_EIGHT("Figure-eight", "Round the target, rising and dipping twice a lap");
@@ -332,7 +327,7 @@ public final class PaperCranesEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private Flight(String displayName, String description) {
+      Flight(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -348,7 +343,7 @@ public final class PaperCranesEffect extends AuraEffect {
       }
    }
 
-   public static enum PaperColors implements Displayable {
+   public enum PaperColors implements Displayable {
       PASTEL("Pastel set", "Each crane a different pastel"),
       ONE("One color", "Every crane the Paper color"),
       GRADIENT("Gradient across the flock", "The Paper color, its hue turning crane by crane");
@@ -356,7 +351,7 @@ public final class PaperCranesEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private PaperColors(String displayName, String description) {
+      PaperColors(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

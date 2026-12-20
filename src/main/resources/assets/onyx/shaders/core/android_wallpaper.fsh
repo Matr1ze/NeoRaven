@@ -6,7 +6,6 @@
 varying vec2 uv;
 
 uniform float uAspect;
-uniform vec4 uTile; // width, height, corner radius, opacity
 uniform float uTime;
 uniform vec3 uBase;
 uniform vec3 uCool;
@@ -39,12 +38,5 @@ void main() {
     float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
     color += (noise - 0.5) / 255.0;
 
-    float alpha = 1.0;
-    if (uTile.z > 0.0) {
-        vec2 q = (abs(uv - 0.5) - 0.5) * uTile.xy + uTile.z;
-        float d = length(max(q, 0.0)) - uTile.z;
-        float aa = max(fwidth(d), 0.001);
-        alpha = uTile.w * (1.0 - smoothstep(-0.5 * aa, 0.5 * aa, d));
-    }
-    gl_FragColor = vec4(clamp(color, 0.0, 1.0), alpha);
+    gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }

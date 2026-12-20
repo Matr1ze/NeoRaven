@@ -11,9 +11,9 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class HexPulseStyle extends LandingStyleBase {
    public final BooleanSetting honeycomb;
@@ -126,14 +126,14 @@ public final class HexPulseStyle extends LandingStyleBase {
       return offset + n;
    }
 
-   public static enum Align implements Displayable {
+   public enum Align implements Displayable {
       FACING("Facing", "Lined up with the player"),
       RANDOM("Random", "A random angle");
 
       private final String displayName;
       private final String description;
 
-      private Align(String displayName, String description) {
+      Align(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

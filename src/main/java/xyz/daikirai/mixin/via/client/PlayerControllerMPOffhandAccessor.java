@@ -6,5 +6,6 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(PlayerControllerMP.class)
 public interface PlayerControllerMPOffhandAccessor {
-    @Invoker("syncCurrentPlayItem") void boop$syncOffhandMainSlot();
+   @Invoker("syncCurrentPlayItem")
+   void boop$syncOffhandMainSlot();
 }

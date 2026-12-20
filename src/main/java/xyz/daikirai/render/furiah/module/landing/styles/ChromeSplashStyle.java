@@ -1,7 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
 import xyz.daikirai.render.furiah.fx.kit.Liquid;
@@ -18,10 +16,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ChromeSplashStyle extends LandingStyleBase {
    private static final float RISE = 0.2F;
@@ -55,12 +53,7 @@ public final class ChromeSplashStyle extends LandingStyleBase {
    private final double[] ringBase = new double[128];
 
    public ChromeSplashStyle() {
-      super(
-         LandingStyle.CHROME_SPLASH,
-         1.3F,
-         2.0F,
-         new ThemeTint()
-      );
+      super(LandingStyle.CHROME_SPLASH, 1.3F, 2.0F, new ThemeTint());
       this.material = this.materialSetting("chromesplash", Material.CHROME, "What the liquid is made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting("chromesplash", Finish.METALLIC, this.material);
       this.crownHeight = this.look(
@@ -342,7 +335,7 @@ public final class ChromeSplashStyle extends LandingStyleBase {
       return fl.lastMode == 0 ? "meshed" : (fl.lastMode == 1 ? "reused" : (fl.lastMode == 2 ? "spheres" : "none"));
    }
 
-   public static enum Quality implements Displayable {
+   public enum Quality implements Displayable {
       LOW("Low", "Coarse drops, the least work", 0.9, 4),
       MEDIUM("Medium", "Round drops", 0.65, 6),
       HIGH("High", "The smoothest surface", 0.5, 8);
@@ -352,7 +345,7 @@ public final class ChromeSplashStyle extends LandingStyleBase {
       final double cell;
       final int perSpike;
 
-      private Quality(String displayName, String description, double cell, int perSpike) {
+      Quality(String displayName, String description, double cell, int perSpike) {
          this.displayName = displayName;
          this.description = description;
          this.cell = cell;

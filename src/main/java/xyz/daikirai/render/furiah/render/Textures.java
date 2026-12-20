@@ -18,12 +18,14 @@ import java.util.Arrays;
 import java.util.Random;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureUtil;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GLContext;
 
 public final class Textures {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    public static int WHITE;
    public static int GLOW;
    public static int SPARK;
@@ -1359,13 +1361,13 @@ public final class Textures {
    }
 
    public static int uploadChain(int[][] chain, int w, int h, boolean repeat) {
-      int id = TextureUtil.glGenTextures();
-      GlStateManager.bindTexture(id);
+      int id = TextureUtil.func_110996_a();
+      GlStateManager.func_179144_i(id);
       int levels = chain.length - 1;
       GL11.glTexParameteri(3553, 33085, levels);
       GL11.glTexParameteri(3553, 10241, levels > 0 ? 9987 : 9729);
       GL11.glTexParameteri(3553, 10240, 9729);
-      int wrap = repeat ? 10497 : '脯';
+      int wrap = repeat ? 10497 : 33071;
       GL11.glTexParameteri(3553, 10242, wrap);
       GL11.glTexParameteri(3553, 10243, wrap);
       if (levels > 0 && anisotropy() > 1.0F) {
@@ -1389,8 +1391,8 @@ public final class Textures {
    }
 
    private static int upload(int[] argb, int w, int h, boolean mipmap, boolean repeat) {
-      int id = TextureUtil.glGenTextures();
-      GlStateManager.bindTexture(id);
+      int id = TextureUtil.func_110996_a();
+      GlStateManager.func_179144_i(id);
       int levels = 0;
       if (mipmap) {
          for (int m = Math.max(w, h); m > 1; levels++) {
@@ -1401,7 +1403,7 @@ public final class Textures {
       GL11.glTexParameteri(3553, 33085, levels);
       GL11.glTexParameteri(3553, 10241, mipmap ? 9987 : 9729);
       GL11.glTexParameteri(3553, 10240, 9729);
-      int wrap = repeat ? 10497 : '脯';
+      int wrap = repeat ? 10497 : 33071;
       GL11.glTexParameteri(3553, 10242, wrap);
       GL11.glTexParameteri(3553, 10243, wrap);
       if (mipmap && anisotropy() > 1.0F) {
@@ -1480,13 +1482,13 @@ public final class Textures {
    }
 
    public static int uploadLAChain(byte[][] chain, int w, int h, boolean repeat) {
-      int id = TextureUtil.glGenTextures();
-      GlStateManager.bindTexture(id);
+      int id = TextureUtil.func_110996_a();
+      GlStateManager.func_179144_i(id);
       int levels = chain.length - 1;
       GL11.glTexParameteri(3553, 33085, levels);
       GL11.glTexParameteri(3553, 10241, levels > 0 ? 9987 : 9729);
       GL11.glTexParameteri(3553, 10240, 9729);
-      int wrap = repeat ? 10497 : '脯';
+      int wrap = repeat ? 10497 : 33071;
       GL11.glTexParameteri(3553, 10242, wrap);
       GL11.glTexParameteri(3553, 10243, wrap);
       if (levels > 0 && anisotropy() > 1.0F) {

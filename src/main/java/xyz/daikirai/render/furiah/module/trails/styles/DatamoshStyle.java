@@ -10,22 +10,21 @@ import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
 import xyz.daikirai.render.furiah.fx.trail.TrailStrip;
 import xyz.daikirai.render.furiah.module.hit.styles.CorruptStyle;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
 import xyz.daikirai.render.furiah.setting.TextSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class DatamoshStyle extends TrailStyleBase {
    private static final int MAX_BARS = 16;
@@ -68,12 +67,10 @@ public final class DatamoshStyle extends TrailStyleBase {
    private boolean counting;
 
    public DatamoshStyle(FuriahTrails module) {
-      super(
-         module, TrailStyle.DATAMOSH, spec().taper(30.0).length(1.0).anchor(TrailAnchor.WAIST, false).animated()
-      );
+      super(module, TrailStyle.DATAMOSH, spec().taper(30.0).length(1.0).anchor(TrailAnchor.WAIST, false).animated());
       this.glyphColor = this.signatureColor("glyphColor", "Glyphs", "The error glyphs, the blocks and the scanlines.", -657931, -1);
       this.channelB = this.signatureColor("channelB", "Channel B", "The second channel's color: the bars mix toward it.", -16718337, -13893752);
-      this.doesNotApply(new Setting[]{this.size, this.glow});
+      this.doesNotApply(this.size, this.glow);
       this.bars = this.setting(new SliderSetting("datamosh.bars", "Bars", "How many bars of color stretch back from you.", 4.0, 16.0, 8.0, 1.0));
       this.bandHeight = this.setting(
          new SliderSetting("datamosh.bandHeight", "Band Height", "How tall the band of bars is.", 0.4, 2.0, 1.2, 0.05).unit(" blocks")
@@ -239,15 +236,15 @@ public final class DatamoshStyle extends TrailStyleBase {
       int m = this.strip(n, s0, s1, yo, lift, th, mix, cb, 0, 1.0F);
       if (m < 2) {
          return false;
-      } else {
-         TrailStrip.sides(0, m, 0, f.cam.posX, f.cam.posY, f.cam.posZ, 0.0F, null, 0);
-         TrailStrip.draw(Textures.WHITE, 0, m, 1.0F, 0.0, 1.0F);
-         System.arraycopy(CA, 0, Vfx.C, 0, m);
-         TrailStrip.draw(Textures.WHITE, 0, m, d, -(0.5 + d * 0.5), 1.0F);
-         System.arraycopy(CB, 0, Vfx.C, 0, m);
-         TrailStrip.draw(Textures.WHITE, 0, m, d, 0.5 + d * 0.5, 1.0F);
-         return true;
       }
+
+      TrailStrip.sides(0, m, 0, f.cam.posX, f.cam.posY, f.cam.posZ, 0.0F, null, 0);
+      TrailStrip.draw(Textures.WHITE, 0, m, 1.0F, 0.0, 1.0F);
+      System.arraycopy(CA, 0, Vfx.C, 0, m);
+      TrailStrip.draw(Textures.WHITE, 0, m, d, -(0.5 + d * 0.5), 1.0F);
+      System.arraycopy(CB, 0, Vfx.C, 0, m);
+      TrailStrip.draw(Textures.WHITE, 0, m, d, 0.5 + d * 0.5, 1.0F);
+      return true;
    }
 
    private static float stepped(int key, int salt, int step, float ease) {

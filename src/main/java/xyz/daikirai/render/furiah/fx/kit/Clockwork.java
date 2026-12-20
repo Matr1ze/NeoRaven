@@ -38,12 +38,12 @@ public final class Clockwork {
    public static double ratchet(double t, double period, double step, boolean smooth) {
       if (smooth) {
          return t / period * step;
-      } else {
-         double n = Math.floor(t / period);
-         double f = (t - n * period) / period;
-         double e = f < 0.2 ? Easing.outBack((float)(f / 0.2), 2.2F) : 1.0;
-         return (n + e) * step;
       }
+
+      double n = Math.floor(t / period);
+      double f = (t - n * period) / period;
+      double e = f < 0.2 ? Easing.outBack((float)(f / 0.2), 2.2F) : 1.0;
+      return (n + e) * step;
    }
 
    public static double meshed(double driverTurn, int driverTeeth, int teeth, double towards) {

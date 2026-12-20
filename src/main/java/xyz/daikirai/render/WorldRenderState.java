@@ -9,71 +9,93 @@ import net.minecraft.util.Vec3;
 import org.lwjgl.opengl.GL11;
 import xyz.daikirai.gui.onyx.render.Shader;
 
-/** Raw GL changes stay inside this scope to preserve Minecraft's cached state. */
 public final class WorldRenderState implements AutoCloseable {
-    private final int active = GL11.glGetInteger(0x84E0);
-    private final int program = OpenGlHelper.shadersSupported ? GL11.glGetInteger(0x8B8D) : 0;
-    private final int matrix = GL11.glGetInteger(GL11.GL_MATRIX_MODE);
+   private final int active = GL11.glGetInteger(34016);
+   private final int program = OpenGlHelper.field_148824_g ? GL11.glGetInteger(35725) : 0;
+   private final int matrix = GL11.glGetInteger(2976);
 
-    public WorldRenderState(boolean throughWalls) {
-        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
-        GL11.glMatrixMode(GL11.GL_MODELVIEW);
-        GL11.glPushMatrix();
-        Shader.unbind();
-        OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
-        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glDisable(GL11.GL_LIGHTING);
-        GL11.glDisable(GL11.GL_FOG);
-        GL11.glDisable(GL11.GL_ALPHA_TEST);
-        GL11.glDisable(GL11.GL_CULL_FACE);
-        GL11.glEnable(GL11.GL_BLEND);
-        OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GL11.glDepthMask(false);
-        if (throughWalls) GL11.glDisable(GL11.GL_DEPTH_TEST);
-        else GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glShadeModel(GL11.GL_SMOOTH);
-        GL11.glEnable(GL11.GL_LINE_SMOOTH);
-    }
+   public WorldRenderState(boolean throughWalls) {
+      GL11.glPushAttrib(1048575);
+      GL11.glMatrixMode(5888);
+      GL11.glPushMatrix();
+      Shader.unbind();
+      OpenGlHelper.func_77473_a(OpenGlHelper.field_77476_b);
+      GL11.glDisable(3553);
+      OpenGlHelper.func_77473_a(OpenGlHelper.field_77478_a);
+      GL11.glDisable(3553);
+      GL11.glDisable(2896);
+      GL11.glDisable(2912);
+      GL11.glDisable(3008);
+      GL11.glDisable(2884);
+      GL11.glEnable(3042);
+      OpenGlHelper.func_148821_a(770, 771, 1, 0);
+      GL11.glDepthMask(false);
+      if (throughWalls) {
+         GL11.glDisable(2929);
+      } else {
+         GL11.glEnable(2929);
+      }
 
-    @Override public void close() {
-        GL11.glMatrixMode(GL11.GL_MODELVIEW);
-        GL11.glPopMatrix();
-        GL11.glPopAttrib();
-        if (OpenGlHelper.shadersSupported) OpenGlHelper.glUseProgram(program);
-        // Through the manager, so its cached "active unit" matches the driver again for whoever
-        // draws next (a raw switch here made later texture binds target the wrong unit).
-        GlStateManager.setActiveTexture(active);
-        GL11.glMatrixMode(matrix);
-    }
+      GL11.glShadeModel(7425);
+      GL11.glEnable(2848);
+   }
 
-    public static Vec3 position(Entity entity, float partial) {
-        return new Vec3(entity.prevPosX + (entity.posX - entity.prevPosX) * partial,
-                entity.prevPosY + (entity.posY - entity.prevPosY) * partial,
-                entity.prevPosZ + (entity.posZ - entity.prevPosZ) * partial);
-    }
+   @Override
+   public void close() {
+      GL11.glMatrixMode(5888);
+      GL11.glPopMatrix();
+      GL11.glPopAttrib();
+      if (OpenGlHelper.field_148824_g) {
+         OpenGlHelper.func_153161_d(this.program);
+      }
 
-    public static Vec3 camera(float partial) { return position(Minecraft.getMinecraft().getRenderViewEntity(), partial); }
+      GlStateManager.func_179138_g(this.active);
+      GL11.glMatrixMode(this.matrix);
+   }
 
-    public static void color(int rgb, double opacity) {
-        GL11.glColor4d((rgb >> 16 & 255) / 255.0, (rgb >> 8 & 255) / 255.0, (rgb & 255) / 255.0, Math.max(0, Math.min(1, opacity)));
-    }
+   public static Vec3 position(Entity entity, float partial) {
+      return new Vec3(
+         entity.field_70169_q + (entity.field_70165_t - entity.field_70169_q) * partial,
+         entity.field_70167_r + (entity.field_70163_u - entity.field_70167_r) * partial,
+         entity.field_70166_s + (entity.field_70161_v - entity.field_70166_s) * partial
+      );
+   }
 
-    public static int mix(int a, int b, double t) {
-        int r = (int)((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t);
-        int g = (int)((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
-        int bl = (int)((a & 255) + ((b & 255) - (a & 255)) * t);
-        return 0xFF000000 | r << 16 | g << 8 | bl;
-    }
+   public static Vec3 camera(float partial) {
+      return position(Minecraft.func_71410_x().func_175606_aa(), partial);
+   }
 
-    public static void box(AxisAlignedBB b, boolean outline) {
-        double[][] p = {{b.minX,b.minY,b.minZ},{b.maxX,b.minY,b.minZ},{b.maxX,b.maxY,b.minZ},{b.minX,b.maxY,b.minZ},
-                {b.minX,b.minY,b.maxZ},{b.maxX,b.minY,b.maxZ},{b.maxX,b.maxY,b.maxZ},{b.minX,b.maxY,b.maxZ}};
-        int[] indices = outline ? new int[]{0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7}
-                : new int[]{0,1,2,3,4,7,6,5,0,4,5,1,3,2,6,7,0,3,7,4,1,5,6,2};
-        GL11.glBegin(outline ? GL11.GL_LINES : GL11.GL_QUADS);
-        for (int i : indices) GL11.glVertex3d(p[i][0],p[i][1],p[i][2]);
-        GL11.glEnd();
-    }
+   public static void color(int rgb, double opacity) {
+      GL11.glColor4d((rgb >> 16 & 0xFF) / 255.0, (rgb >> 8 & 0xFF) / 255.0, (rgb & 0xFF) / 255.0, Math.max(0.0, Math.min(1.0, opacity)));
+   }
+
+   public static int mix(int a, int b, double t) {
+      int r = (int)((a >> 16 & 0xFF) + ((b >> 16 & 0xFF) - (a >> 16 & 0xFF)) * t);
+      int g = (int)((a >> 8 & 0xFF) + ((b >> 8 & 0xFF) - (a >> 8 & 0xFF)) * t);
+      int bl = (int)((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+      return 0xFF000000 | r << 16 | g << 8 | bl;
+   }
+
+   public static void box(AxisAlignedBB b, boolean outline) {
+      double[][] p = new double[][]{
+         {b.field_72340_a, b.field_72338_b, b.field_72339_c},
+         {b.field_72336_d, b.field_72338_b, b.field_72339_c},
+         {b.field_72336_d, b.field_72337_e, b.field_72339_c},
+         {b.field_72340_a, b.field_72337_e, b.field_72339_c},
+         {b.field_72340_a, b.field_72338_b, b.field_72334_f},
+         {b.field_72336_d, b.field_72338_b, b.field_72334_f},
+         {b.field_72336_d, b.field_72337_e, b.field_72334_f},
+         {b.field_72340_a, b.field_72337_e, b.field_72334_f}
+      };
+      int[] indices = outline
+         ? new int[]{0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7}
+         : new int[]{0, 1, 2, 3, 4, 7, 6, 5, 0, 4, 5, 1, 3, 2, 6, 7, 0, 3, 7, 4, 1, 5, 6, 2};
+      GL11.glBegin(outline ? 1 : 7);
+
+      for (int i : indices) {
+         GL11.glVertex3d(p[i][0], p[i][1], p[i][2]);
+      }
+
+      GL11.glEnd();
+   }
 }

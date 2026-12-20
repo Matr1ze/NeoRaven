@@ -18,10 +18,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class PaperBurstStyle extends HitStyleBase {
    private static final float BURST = 0.1F;
@@ -45,11 +45,7 @@ public final class PaperBurstStyle extends HitStyleBase {
    private static final double[] TMP = new double[3];
 
    public PaperBurstStyle() {
-      super(
-         HitStyle.PAPER_BURST,
-         0.9F,
-         new ThemeTint()
-      );
+      super(HitStyle.PAPER_BURST, 0.9F, new ThemeTint());
       this.paperColors = this.setting(
          new ModeSetting<>(
             "paperburst.paperColors",
@@ -375,38 +371,38 @@ public final class PaperBurstStyle extends HitStyleBase {
       PaperBurstStyle.State s = (PaperBurstStyle.State)fx.data;
       if (s == null) {
          return null;
-      } else {
-         double t = fx.styleTime();
-         int folding = 0;
-         int folded = 0;
-         int landed = 0;
+      }
 
-         for (int i = 0; i < s.n; i++) {
-            double k = this.fold.get() ? Easing.smoothstep((float)s.foldAt[i], (float)(s.foldAt[i] + 0.2F), (float)t) : 1.0;
-            if (k >= 0.999) {
-               folded++;
-            } else if (k > 0.001) {
-               folding++;
-            }
+      double t = fx.styleTime();
+      int folding = 0;
+      int folded = 0;
+      int landed = 0;
 
-            if (s.fl[i].landed) {
-               landed++;
-            }
+      for (int i = 0; i < s.n; i++) {
+         double k = this.fold.get() ? Easing.smoothstep((float)s.foldAt[i], (float)(s.foldAt[i] + 0.2F), (float)t) : 1.0;
+         if (k >= 0.999) {
+            folded++;
+         } else if (k > 0.001) {
+            folding++;
          }
 
-         return String.format(
-            Locale.ROOT,
-            "%s, %s, %d pieces: %d folding, %d folded, %d landed; flutter %.0f%%%s",
-            this.shapes.get().displayName(),
-            this.paperColors.get().displayName(),
-            s.n,
-            folding,
-            folded,
-            landed,
-            this.flutter.getFloat(),
-            fx.crit ? "; crit crane" : ""
-         );
+         if (s.fl[i].landed) {
+            landed++;
+         }
       }
+
+      return String.format(
+         Locale.ROOT,
+         "%s, %s, %d pieces: %d folding, %d folded, %d landed; flutter %.0f%%%s",
+         this.shapes.get().displayName(),
+         this.paperColors.get().displayName(),
+         s.n,
+         folding,
+         folded,
+         landed,
+         this.flutter.getFloat(),
+         fx.crit ? "; crit crane" : ""
+      );
    }
 
    private static double hash(int a, int b) {
@@ -429,7 +425,7 @@ public final class PaperBurstStyle extends HitStyleBase {
       }
    }
 
-   public static enum PaperColors implements Displayable {
+   public enum PaperColors implements Displayable {
       PASTEL("Pastel set", "Each piece a different pastel"),
       ONE("One color", "Every piece the Paper color"),
       GRADIENT("Gradient across the burst", "The Paper color, its hue turning piece by piece");
@@ -437,7 +433,7 @@ public final class PaperBurstStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private PaperColors(String displayName, String description) {
+      PaperColors(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -453,7 +449,7 @@ public final class PaperBurstStyle extends HitStyleBase {
       }
    }
 
-   public static enum Shapes implements Displayable {
+   public enum Shapes implements Displayable {
       MIXED("Mixed", "Cranes, stars, hearts and planes"),
       CRANES("Cranes", "Paper cranes"),
       STARS("Stars", "Puffy folded stars"),
@@ -463,7 +459,7 @@ public final class PaperBurstStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private Shapes(String displayName, String description) {
+      Shapes(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

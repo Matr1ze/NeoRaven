@@ -2,17 +2,18 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.kit.Comic;
 import xyz.daikirai.render.furiah.fx.kit.Halftone;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
@@ -20,10 +21,8 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.client.Minecraft;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class CartoonDustStyle extends TrailStyleBase {
    private static final int MAX_PUFFS = 240;
@@ -48,7 +47,7 @@ public final class CartoonDustStyle extends TrailStyleBase {
    public CartoonDustStyle(FuriahTrails module) {
       super(module, TrailStyle.CARTOON_DUST, spec().length(0.8).anchor(TrailAnchor.FEET, true));
       this.outline = this.signatureColor("outline", "Outline", "The puffs' bold outlines and the action lines.", -15658735, -12965302);
-      this.doesNotApply(new Setting[]{this.size, this.glow});
+      this.doesNotApply(this.size, this.glow);
       this.puffSize = this.setting(new SliderSetting("cartoon_dust.puffSize", "Puff Size", "How big the dust clouds are.", 50.0, 150.0, 100.0, 5.0).unit("%"));
       this.outlineWidth = this.setting(
          new SliderSetting("cartoon_dust.outlineWidth", "Outline Width", "How bold the outlines are.", 50.0, 200.0, 100.0, 5.0).unit("%")
@@ -234,7 +233,7 @@ public final class CartoonDustStyle extends TrailStyleBase {
          boolean dots = this.halftone.get() && Halftone.usable();
          if (dots) {
             Vfx.flush();
-            float period = Math.max(3.0F, Minecraft.getMinecraft().displayHeight / 200.0F);
+            float period = Math.max(3.0F, Minecraft.func_71410_x().field_71440_d / 200.0F);
             Halftone.begin(period, ink & 16777215 | -1728053248, 1.0F);
          }
 
@@ -340,11 +339,11 @@ public final class CartoonDustStyle extends TrailStyleBase {
       int add() {
          if (this.n < 240) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 240;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 240;
+         return i;
       }
 
       @Override

@@ -7,9 +7,18 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(C08PacketPlayerBlockPlacement.class)
 public interface LuaPlacementPacketAccess {
-    @Accessor("position") void lua$position(BlockPos value);
-    @Accessor("placedBlockDirection") void lua$direction(int value);
-    @Accessor("facingX") void lua$offsetX(float value);
-    @Accessor("facingY") void lua$offsetY(float value);
-    @Accessor("facingZ") void lua$offsetZ(float value);
+   @Accessor("position")
+   void lua$position(BlockPos var1);
+
+   @Accessor("placedBlockDirection")
+   void lua$direction(int var1);
+
+   @Accessor("facingX")
+   void lua$offsetX(float var1);
+
+   @Accessor("facingY")
+   void lua$offsetY(float var1);
+
+   @Accessor("facingZ")
+   void lua$offsetZ(float var1);
 }

@@ -11,8 +11,8 @@ import xyz.daikirai.render.furiah.render.Distortion;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class LiquidRippleStyle extends LandingStyleBase {
    private static final int SEGMENTS = 72;

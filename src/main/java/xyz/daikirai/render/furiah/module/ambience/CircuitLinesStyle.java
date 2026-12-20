@@ -59,17 +59,17 @@ final class CircuitLinesStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         p.a[i] = this.rng.next() * 6.283F;
-         p.b[i] = this.rng.next();
-         float lanes = this.rng.next();
-         p.d[i] = lanes < 0.4F ? 1.0F : (lanes < 0.75F ? 2.0F : 3.0F);
-         p.size[i] = this.rng.range(0.7F, 1.3F);
-         p.life[i] = this.rng.range(6.0F, 12.0F);
-         p.age[i] = fresh ? this.rng.next() * p.life[i] * 0.6F : 0.0F;
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      p.a[i] = this.rng.next() * 6.283F;
+      p.b[i] = this.rng.next();
+      float lanes = this.rng.next();
+      p.d[i] = lanes < 0.4F ? 1.0F : (lanes < 0.75F ? 2.0F : 3.0F);
+      p.size[i] = this.rng.range(0.7F, 1.3F);
+      p.life[i] = this.rng.range(6.0F, 12.0F);
+      p.age[i] = fresh ? this.rng.next() * p.life[i] * 0.6F : 0.0F;
+      return true;
    }
 
    @Override
@@ -77,14 +77,14 @@ final class CircuitLinesStyle extends AmbientStyleBase {
       AmbientPool p = this.pool;
       if (p.age[i] >= p.life[i]) {
          return false;
-      } else {
-         float sp = this.speed.getFloat();
-         this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
-         p.x[i] = p.x[i] + this.flow[0] * 0.25F * sp * dt;
-         p.z[i] = p.z[i] + this.flow[2] * 0.25F * sp * dt;
-         p.y[i] = p.y[i] + 0.28F * this.rise.getFloat() * sp * dt;
-         return true;
       }
+
+      float sp = this.speed.getFloat();
+      this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
+      p.x[i] = p.x[i] + this.flow[0] * 0.25F * sp * dt;
+      p.z[i] = p.z[i] + this.flow[2] * 0.25F * sp * dt;
+      p.y[i] = p.y[i] + 0.28F * this.rise.getFloat() * sp * dt;
+      return true;
    }
 
    private void build(int i) {
@@ -266,7 +266,7 @@ final class CircuitLinesStyle extends AmbientStyleBase {
    private void pulses(AmbientEnv env, int i, int lane, float a, float w) {
       float total = this.along[this.points - 1];
       if (!(total <= 0.05F)) {
-         double t = env.time * this.pulseSpeed.getFloat() * 1.6 / Math.max(0.5, (double)total) + this.pool.b[i] + lane * 0.37;
+         double t = env.time * this.pulseSpeed.getFloat() * 1.6 / Math.max(0.5, total) + this.pool.b[i] + lane * 0.37;
          double ph = t % 1.0;
          float d = (float)(ph * total);
 

@@ -1,5 +1,6 @@
 package xyz.daikirai.gui.onyx.render;
 
+import java.nio.ByteBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -8,329 +9,289 @@ import net.minecraft.client.shader.Framebuffer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
+import net.minecraftforge.fml.common.gameevent.TickEvent.RenderTickEvent;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import xyz.daikirai.gui.onyx.material.Theme;
 import xyz.daikirai.module.render.RainGlassModule;
 
-import java.nio.ByteBuffer;
-
-/**
- * Shared scene texture for the liquid glass material, ported from Onyx's {@code render.Util3}.
- *
- * <p>The scene (the Minecraft framebuffer texture) is downsampled into two ping-pong targets and
- * run through the shipped {@code box_blur} shader in two passes, which is the exact same blur the
- * Onyx ClickGUI used for its translucent panel. Only the framebuffer-texture path is kept; the
- * desktop-FBO fallback of the original is dropped because 1.8.9 always renders through an FBO.</p>
- */
 public final class Blur {
+   private static final float[] QUAD = new float[]{0.0F, 0.0F, 1.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F};
+   static final int FRAMEBUFFER_BINDING = 36006;
+   private static Shader shader;
+   private static boolean available = true;
+   private static boolean prepared;
+   private static long preparedAt;
+   public static final float MAX_RADIUS = 8.0F;
+   private static float radius = 8.0F;
+   private static boolean newFrame = true;
+   private static Object ticker;
+   private static final long FRAME_WINDOW_NANOS = 4000000L;
+   private static int framebufferA = -1;
+   private static int framebufferB = -1;
+   private static int textureA = -1;
+   private static int textureB = -1;
+   private static int sharpTexture = -1;
+   private static int sharpWidth;
+   private static int sharpHeight;
+   private static int width;
+   private static int height;
 
-    private static final float[] QUAD = {0.0F, 0.0F, 1.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F};
-    /** GL_FRAMEBUFFER_BINDING. */
-    static final int FRAMEBUFFER_BINDING = 0x8CA6;
+   public static void radius(float value) {
+      radius = Math.max(0.0F, Math.min(8.0F, value));
+   }
 
-    private static Shader shader;
-    private static boolean available = true;
-    private static boolean prepared;
-    private static long preparedAt;
+   public static float radius() {
+      return radius;
+   }
 
-    /** Maximum value of the existing blur strength control. */
-    public static final float MAX_RADIUS = 8.0F;
-    private static float radius = MAX_RADIUS;
+   public static float samplingRadius() {
+      return Theme.liquidGlass() ? radius * 0.5F : radius;
+   }
 
-    /** Drives the radius from the "Blur" slider: {@code 0} means the frost shows no blur at all. */
-    public static void radius(float value) {
-        radius = Math.max(0.0F, Math.min(MAX_RADIUS, value));
-    }
+   private Blur() {
+   }
 
-    public static float radius() {
-        return radius;
-    }
-
-    /** Keeps enough scene detail for refraction to be visible. */
-    public static float samplingRadius() {
-        return Theme.liquidGlass() ? radius * 0.5F : radius;
-    }
-
-    /**
-     * Every HUD element that frosts its background (watermark island, info bar, keybind card,
-     * scoreboard) asks for the same frame's backdrop. It must be captured exactly once per frame
-     * and before the first element is drawn: a time window would skip whole frames at high frame
-     * rates (the backdrop then lags behind the camera and shimmers), and re-capturing mid-frame
-     * would bake the already drawn elements into the next one's backdrop.
-     *
-     * <p>The ticker below flips {@link #newFrame} at the end of every frame; the first caller in
-     * the next frame captures and everybody else reuses the texture.</p>
-     */
-    private static boolean newFrame = true;
-    private static Object ticker;
-    /** Fallback window used only if {@link #install()} was never called. */
-    private static final long FRAME_WINDOW_NANOS = 4_000_000L;
-
-    private static int framebufferA = -1;
-    private static int framebufferB = -1;
-    private static int textureA = -1;
-    private static int textureB = -1;
-    private static int sharpTexture = -1;
-    private static int sharpWidth;
-    private static int sharpHeight;
-    private static int width;
-    private static int height;
-
-    private Blur() {
-    }
-
-    /** Installs the per-frame ticker; called once from the module bootstrap. */
-    public static void install() {
-        if (ticker != null) {
-            return;
-        }
-        ticker = new Object() {
+   public static void install() {
+      if (ticker == null) {
+         ticker = new Object() {
             @SubscribeEvent(priority = EventPriority.LOWEST)
-            public void onRenderTick(TickEvent.RenderTickEvent event) {
-                if (event.phase == TickEvent.Phase.END) {
-                    newFrame = true;
-                }
+            public void onRenderTick(RenderTickEvent event) {
+               if (event.phase == Phase.END) {
+                  Blur.newFrame = true;
+               }
             }
-        };
-        MinecraftForge.EVENT_BUS.register(ticker);
-    }
+         };
+         MinecraftForge.EVENT_BUS.register(ticker);
+      }
+   }
 
-    /** Marks the next frame as needing a fresh blur (Onyx's {@code Util3.run4}). */
-    public static void request() {
-        prepared = false;
-        newFrame = true;
-    }
+   public static void request() {
+      prepared = false;
+      newFrame = true;
+   }
 
-    public static boolean ready() {
-        return prepared && textureB != -1;
-    }
+   public static boolean ready() {
+      return prepared && textureB != -1;
+   }
 
-    public static int texture() {
-        return textureB;
-    }
+   public static int texture() {
+      return textureB;
+   }
 
-    static int sharpTexture() {
-        return ready() ? sharpTexture : -1;
-    }
+   static int sharpTexture() {
+      return ready() ? sharpTexture : -1;
+   }
 
-    /**
-     * Captures the scene and runs the box blur. The first caller in a frame does the work and
-     * every later caller reuses that texture, so all frosted HUD elements share exactly one
-     * capture per frame — taken before the first of them draws anything.
-     */
-    public static void prepare() {
-        prepare(2, 2);
-    }
+   public static void prepare() {
+      prepare(2, 2);
+   }
 
-    /** @param rounds blur rounds @param divisor target-resolution divisor (2 = half, 4 = quarter) */
-    public static void prepare(int rounds) {
-        prepare(rounds, 2);
-    }
+   public static void prepare(int rounds) {
+      prepare(rounds, 2);
+   }
 
-    /**
-     * @param rounds blur rounds, each consisting of a horizontal and a vertical box pass
-     */
-    public static void prepare(int rounds, int divisor) {
-        if (!available || !OpenGlHelper.isFramebufferEnabled()) {
-            prepared = false;
-            return;
-        }
-        // A minimized window must not drive a framebuffer capture: the capture rebinds the scene FBO
-        // and queries the binding while the driver has stopped presenting, which on Windows + a
-        // fullscreen window either stalls the frame for a second at a time or kills the process
-        // outright (0xC0000409, or an AppHang the launcher then force-closes). Nothing is on screen,
-        // so the previous frame's texture stays bound and the frost keeps compositing that instead.
-        // Only "not visible" is checked: an unfocused window that is still on screen presents
-        // normally and must keep its blur live (the game can be watched on a second monitor).
-        if (!Display.isVisible()) {
-            return;
-        }
-        long now = System.nanoTime();
-        if (ticker != null) {
+   public static void prepare(int rounds, int divisor) {
+      if (!available || !OpenGlHelper.func_148822_b()) {
+         prepared = false;
+      } else if (Display.isVisible()) {
+         long now = System.nanoTime();
+         if (ticker != null) {
             if (!newFrame) {
-                return;
+               return;
             }
+
             newFrame = false;
-        } else if (prepared && now - preparedAt < FRAME_WINDOW_NANOS) {
+         } else if (prepared && now - preparedAt < 4000000L) {
             return;
-        }
-        prepared = false;
-        if (shader == null) {
+         }
+
+         prepared = false;
+         if (shader == null) {
             shader = Shader.load("box_blur");
-        }
-        if (!shader.valid()) {
-            available = false;
-            return;
-        }
-        try {
-            Minecraft mc = Minecraft.getMinecraft();
-            Framebuffer framebuffer = mc.getFramebuffer();
-            if (framebuffer == null || framebuffer.framebufferTexture <= 0) {
-                return;
-            }
+         }
 
-            int screenWidth = framebuffer.framebufferWidth;
-            int screenHeight = framebuffer.framebufferHeight;
-            int scale = Math.max(1, divisor);
-            int targetWidth = Math.max(1, screenWidth / scale);
-            int targetHeight = Math.max(1, screenHeight / scale);
-            int previousFramebuffer = GL11.glGetInteger(FRAMEBUFFER_BINDING);
+         if (!shader.valid()) {
+            available = false;
+         } else {
             try {
-                GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-                ensureTargets(targetWidth, targetHeight);
-                RainGlassModule rain = Theme.frost() ? RainGlassModule.active() : null;
-                if (rain != null && framebuffer.framebufferObject > 0) {
-                    captureSharp(framebuffer, screenWidth, screenHeight);
-                    rain.updateFrame(now);
-                } else {
-                    releaseSharp();
-                }
-                pass(framebuffer.framebufferTexture, framebufferA, screenWidth, screenHeight, 1.0F, 0.0F);
-                int total = Math.max(1, rounds);
-                for (int round = 0; round < total; round++) {
-                    pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F);
-                    pass(textureB, framebufferA, targetWidth, targetHeight, 1.0F, 0.0F);
-                }
-                pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F);
-            } finally {
-                Shader.unbind();
-                OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previousFramebuffer);
-                GlStateManager.viewport(0, 0, mc.displayWidth, mc.displayHeight);
-                mc.entityRenderer.setupOverlayRendering();
-                GlStateManager.enableDepth();
-                GlStateManager.enableAlpha();
-                GlStateManager.enableBlend();
-                GlStateManager.tryBlendFuncSeparate(770, 771, 1, 771);
-                GlStateManager.disableAlpha();
-                GlStateManager.disableDepth();
-                GlStateManager.shadeModel(7425);
-                GlStateManager.disableTexture2D();
-                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-                GlStateManager.resetColor();
+               Minecraft mc = Minecraft.func_71410_x();
+               Framebuffer framebuffer = mc.func_147110_a();
+               if (framebuffer == null || framebuffer.field_147617_g <= 0) {
+                  return;
+               }
+
+               int screenWidth = framebuffer.field_147621_c;
+               int screenHeight = framebuffer.field_147618_d;
+               int scale = Math.max(1, divisor);
+               int targetWidth = Math.max(1, screenWidth / scale);
+               int targetHeight = Math.max(1, screenHeight / scale);
+               int previousFramebuffer = GL11.glGetInteger(36006);
+
+               try {
+                  GlStateManager.func_179138_g(OpenGlHelper.field_77478_a);
+                  ensureTargets(targetWidth, targetHeight);
+                  RainGlassModule rain = Theme.frost() ? RainGlassModule.active() : null;
+                  if (rain != null && framebuffer.field_147616_f > 0) {
+                     captureSharp(framebuffer, screenWidth, screenHeight);
+                     rain.updateFrame(now);
+                  } else {
+                     releaseSharp();
+                  }
+
+                  pass(framebuffer.field_147617_g, framebufferA, screenWidth, screenHeight, 1.0F, 0.0F);
+                  int total = Math.max(1, rounds);
+
+                  for (int round = 0; round < total; round++) {
+                     pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F);
+                     pass(textureB, framebufferA, targetWidth, targetHeight, 1.0F, 0.0F);
+                  }
+
+                  pass(textureA, framebufferB, targetWidth, targetHeight, 0.0F, 1.0F);
+               } finally {
+                  Shader.unbind();
+                  OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, previousFramebuffer);
+                  GlStateManager.func_179083_b(0, 0, mc.field_71443_c, mc.field_71440_d);
+                  mc.field_71460_t.func_78478_c();
+                  GlStateManager.func_179126_j();
+                  GlStateManager.func_179141_d();
+                  GlStateManager.func_179147_l();
+                  GlStateManager.func_179120_a(770, 771, 1, 771);
+                  GlStateManager.func_179118_c();
+                  GlStateManager.func_179097_i();
+                  GlStateManager.func_179103_j(7425);
+                  GlStateManager.func_179090_x();
+                  GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                  GlStateManager.func_179117_G();
+               }
+
+               prepared = true;
+               preparedAt = now;
+            } catch (Throwable t) {
+               available = false;
+               dispose();
+               System.err.println("[onyx] liquid glass backdrop unavailable: " + t);
             }
-            prepared = true;
-            preparedAt = now;
-        } catch (Throwable t) {
-            available = false;
-            dispose();
-            System.err.println("[onyx] liquid glass backdrop unavailable: " + t);
-        }
-    }
+         }
+      }
+   }
 
-    private static void ensureTargets(int targetWidth, int targetHeight) {
-        if (framebufferA != -1 && width == targetWidth && height == targetHeight) {
-            return;
-        }
-        dispose();
-
-        textureA = createTexture(targetWidth, targetHeight);
-        textureB = createTexture(targetWidth, targetHeight);
-        framebufferA = createFramebuffer(textureA);
-        framebufferB = createFramebuffer(textureB);
-        if (framebufferA == -1 || framebufferB == -1) {
+   private static void ensureTargets(int targetWidth, int targetHeight) {
+      if (framebufferA == -1 || width != targetWidth || height != targetHeight) {
+         dispose();
+         textureA = createTexture(targetWidth, targetHeight);
+         textureB = createTexture(targetWidth, targetHeight);
+         framebufferA = createFramebuffer(textureA);
+         framebufferB = createFramebuffer(textureB);
+         if (framebufferA != -1 && framebufferB != -1) {
+            width = targetWidth;
+            height = targetHeight;
+         } else {
             throw new IllegalStateException("could not create blur render targets");
-        }
-        width = targetWidth;
-        height = targetHeight;
-    }
+         }
+      }
+   }
 
-    static int createTexture(int w, int h) {
-        int texture = TextureUtil.glGenTextures();
-        GlStateManager.bindTexture(texture);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0,
-                GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, 33071);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, 33071);
-        return texture;
-    }
+   static int createTexture(int w, int h) {
+      int texture = TextureUtil.func_110996_a();
+      GlStateManager.func_179144_i(texture);
+      GL11.glTexImage2D(3553, 0, 32856, w, h, 0, 6408, 5121, (ByteBuffer)null);
+      GL11.glTexParameteri(3553, 10241, 9729);
+      GL11.glTexParameteri(3553, 10240, 9729);
+      GL11.glTexParameteri(3553, 10242, 33071);
+      GL11.glTexParameteri(3553, 10243, 33071);
+      return texture;
+   }
 
-    private static void captureSharp(Framebuffer source, int width, int height) {
-        if (sharpTexture == -1 || sharpWidth != width || sharpHeight != height) {
-            releaseSharp();
-            sharpTexture = createTexture(width, height);
-            sharpWidth = width;
-            sharpHeight = height;
-        }
-        // Copy before the first HUD draw so later panels never refract earlier panels.
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, source.framebufferObject);
-        GlStateManager.bindTexture(sharpTexture);
-        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
-    }
+   private static void captureSharp(Framebuffer source, int width, int height) {
+      if (sharpTexture == -1 || sharpWidth != width || sharpHeight != height) {
+         releaseSharp();
+         sharpTexture = createTexture(width, height);
+         sharpWidth = width;
+         sharpHeight = height;
+      }
 
-    private static void releaseSharp() {
-        if (sharpTexture == -1) return;
-        TextureUtil.deleteTexture(sharpTexture);
-        sharpTexture = -1;
-    }
+      OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, source.field_147616_f);
+      GlStateManager.func_179144_i(sharpTexture);
+      GL11.glCopyTexSubImage2D(3553, 0, 0, 0, 0, 0, width, height);
+   }
 
-    static int createFramebuffer(int texture) {
-        int framebuffer = OpenGlHelper.glGenFramebuffers();
-        if (framebuffer == -1) {
+   private static void releaseSharp() {
+      if (sharpTexture != -1) {
+         TextureUtil.func_147942_a(sharpTexture);
+         sharpTexture = -1;
+      }
+   }
+
+   static int createFramebuffer(int texture) {
+      int framebuffer = OpenGlHelper.func_153165_e();
+      if (framebuffer == -1) {
+         return -1;
+      } else {
+         OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, framebuffer);
+         OpenGlHelper.func_153188_a(OpenGlHelper.field_153198_e, OpenGlHelper.field_153200_g, 3553, texture, 0);
+         int status = OpenGlHelper.func_153167_i(OpenGlHelper.field_153198_e);
+         OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, 0);
+         if (status != OpenGlHelper.field_153202_i) {
+            OpenGlHelper.func_153174_h(framebuffer);
             return -1;
-        }
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, framebuffer);
-        OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_COLOR_ATTACHMENT0,
-                GL11.GL_TEXTURE_2D, texture, 0);
-        int status = OpenGlHelper.glCheckFramebufferStatus(OpenGlHelper.GL_FRAMEBUFFER);
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, 0);
-        if (status != OpenGlHelper.GL_FRAMEBUFFER_COMPLETE) {
-            OpenGlHelper.glDeleteFramebuffers(framebuffer);
-            return -1;
-        }
-        return framebuffer;
-    }
+         } else {
+            return framebuffer;
+         }
+      }
+   }
 
-    private static void pass(int sourceTexture, int targetFramebuffer, int sourceWidth, int sourceHeight,
-                             float dirX, float dirY) {
-        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, targetFramebuffer);
-        GlStateManager.viewport(0, 0, width, height);
-        GlStateManager.matrixMode(GL11.GL_PROJECTION);
-        GlStateManager.loadIdentity();
-        GL11.glOrtho(0.0, 1.0, 0.0, 1.0, -1.0, 1.0);
-        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
-        GlStateManager.loadIdentity();
-        GlStateManager.disableBlend();
-        GlStateManager.disableAlpha();
-        GlStateManager.disableDepth();
-        GlStateManager.enableTexture2D();
+   private static void pass(int sourceTexture, int targetFramebuffer, int sourceWidth, int sourceHeight, float dirX, float dirY) {
+      OpenGlHelper.func_153171_g(OpenGlHelper.field_153198_e, targetFramebuffer);
+      GlStateManager.func_179083_b(0, 0, width, height);
+      GlStateManager.func_179128_n(5889);
+      GlStateManager.func_179096_D();
+      GL11.glOrtho(0.0, 1.0, 0.0, 1.0, -1.0, 1.0);
+      GlStateManager.func_179128_n(5888);
+      GlStateManager.func_179096_D();
+      GlStateManager.func_179084_k();
+      GlStateManager.func_179118_c();
+      GlStateManager.func_179097_i();
+      GlStateManager.func_179098_w();
+      GlStateManager.func_179144_i(sourceTexture);
+      shader.use();
+      shader.uniform1i("Sampler0", 0);
+      shader.uniform2f("uResolution", sourceWidth, sourceHeight);
+      shader.uniform2f("uBlurDir", dirX, dirY);
+      shader.uniform1f("uRadius", samplingRadius());
+      GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+      GL11.glBegin(7);
 
-        GlStateManager.bindTexture(sourceTexture);
-        shader.use();
-        shader.uniform1i("Sampler0", 0);
-        shader.uniform2f("uResolution", sourceWidth, sourceHeight);
-        shader.uniform2f("uBlurDir", dirX, dirY);
-        shader.uniform1f("uRadius", samplingRadius());
-        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        GL11.glBegin(GL11.GL_QUADS);
-        for (int i = 0; i < QUAD.length; i += 2) {
-            GL11.glTexCoord2f(QUAD[i], QUAD[i + 1]);
-            GL11.glVertex2f(QUAD[i], QUAD[i + 1]);
-        }
-        GL11.glEnd();
-        Shader.unbind();
-    }
+      for (int i = 0; i < QUAD.length; i += 2) {
+         GL11.glTexCoord2f(QUAD[i], QUAD[i + 1]);
+         GL11.glVertex2f(QUAD[i], QUAD[i + 1]);
+      }
 
-    private static void dispose() {
-        releaseSharp();
-        if (framebufferA != -1) {
-            OpenGlHelper.glDeleteFramebuffers(framebufferA);
-            framebufferA = -1;
-        }
-        if (framebufferB != -1) {
-            OpenGlHelper.glDeleteFramebuffers(framebufferB);
-            framebufferB = -1;
-        }
-        if (textureA != -1) {
-            TextureUtil.deleteTexture(textureA);
-            textureA = -1;
-        }
-        if (textureB != -1) {
-            TextureUtil.deleteTexture(textureB);
-            textureB = -1;
-        }
-    }
+      GL11.glEnd();
+      Shader.unbind();
+   }
+
+   private static void dispose() {
+      releaseSharp();
+      if (framebufferA != -1) {
+         OpenGlHelper.func_153174_h(framebufferA);
+         framebufferA = -1;
+      }
+
+      if (framebufferB != -1) {
+         OpenGlHelper.func_153174_h(framebufferB);
+         framebufferB = -1;
+      }
+
+      if (textureA != -1) {
+         TextureUtil.func_147942_a(textureA);
+         textureA = -1;
+      }
+
+      if (textureB != -1) {
+         TextureUtil.func_147942_a(textureB);
+         textureB = -1;
+      }
+   }
 }

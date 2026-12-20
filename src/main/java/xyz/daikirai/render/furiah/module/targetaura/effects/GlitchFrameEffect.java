@@ -11,11 +11,11 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
 import xyz.daikirai.render.furiah.setting.TextSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class GlitchFrameEffect extends AuraEffect {
    private static final String[] ERRORS = new String[]{"ERR", "0x7F", "NULL", "▓▒░"};
@@ -45,12 +45,7 @@ public final class GlitchFrameEffect extends AuraEffect {
    private final StringBuilder hexText = new StringBuilder(4);
 
    public GlitchFrameEffect() {
-      super(
-         EffectType.GLITCH_FRAME,
-         "glitchframe",
-         new ThemeTint(),
-         true
-      );
+      super(EffectType.GLITCH_FRAME, "glitchframe", new ThemeTint(), true);
       this.channelB = ThemeTint.detail(-16718337);
       this.glyphColor = ThemeTint.detail(-657931);
       this.amount = this.look(
@@ -160,7 +155,7 @@ public final class GlitchFrameEffect extends AuraEffect {
       float out = c.outro;
       float squash = Glitch.crtHeight(out);
       float narrow = Glitch.crtWidth(out);
-      double h = this.hh * Math.max(0.0, (double)(open * squash));
+      double h = this.hh * Math.max(0.0, open * squash);
       double w = this.hw * narrow;
       float inside = alpha * Easing.clamp01(squash * 1.5F - 0.2F);
       int ca = this.color(c, 0.5F);
@@ -337,7 +332,7 @@ public final class GlitchFrameEffect extends AuraEffect {
       return Glitch.alphaOf(color, a);
    }
 
-   public static enum Frame implements Displayable {
+   public enum Frame implements Displayable {
       BRACKETS("Brackets", "Four corner brackets"),
       FULL("Full frame", "A whole rectangle"),
       NONE("None", "No frame lines");
@@ -345,7 +340,7 @@ public final class GlitchFrameEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private Frame(String displayName, String description) {
+      Frame(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -361,7 +356,7 @@ public final class GlitchFrameEffect extends AuraEffect {
       }
    }
 
-   public static enum GlyphSet implements Displayable {
+   public enum GlyphSet implements Displayable {
       ERRORS("Errors", "ERR, 0x7F, NULL"),
       HEX("Hex", "Hex bytes"),
       BLOCKS("Blocks", "Shade blocks"),
@@ -370,7 +365,7 @@ public final class GlitchFrameEffect extends AuraEffect {
       private final String displayName;
       private final String description;
 
-      private GlyphSet(String displayName, String description) {
+      GlyphSet(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

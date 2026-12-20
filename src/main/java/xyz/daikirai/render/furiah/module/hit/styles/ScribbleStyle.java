@@ -14,10 +14,10 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ScribbleStyle extends HitStyleBase {
    private static final float DRAWN = 0.18F;
@@ -45,11 +45,7 @@ public final class ScribbleStyle extends HitStyleBase {
    private final double[] normal = new double[3];
 
    public ScribbleStyle() {
-      super(
-         HitStyle.SCRIBBLE,
-         0.5F,
-         new ThemeTint()
-      );
+      super(HitStyle.SCRIBBLE, 0.5F, new ThemeTint());
       this.highlights = ThemeTint.detail(-14020);
       this.tool = this.setting(
          new ModeSetting<>(
@@ -367,7 +363,7 @@ public final class ScribbleStyle extends HitStyleBase {
       return (h >>> 8 & 16777215) / 1.6777216E7;
    }
 
-   public static enum Doodles implements Displayable {
+   public enum Doodles implements Displayable {
       MIXED("Mixed", "Stars, swirls and hearts"),
       STARS("Stars", "Little stars"),
       SWIRLS("Swirls", "Little swirls"),
@@ -377,7 +373,7 @@ public final class ScribbleStyle extends HitStyleBase {
       private final String displayName;
       private final String description;
 
-      private Doodles(String displayName, String description) {
+      Doodles(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

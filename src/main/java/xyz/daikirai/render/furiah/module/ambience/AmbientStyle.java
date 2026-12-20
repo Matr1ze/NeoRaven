@@ -22,7 +22,7 @@ public enum AmbientStyle implements Displayable {
    final String key;
    private final Function<FuriahAmbienceModule, AmbientStyleBase> factory;
 
-   private AmbientStyle(String displayName, String description, String key, Function<FuriahAmbienceModule, AmbientStyleBase> factory) {
+   AmbientStyle(String displayName, String description, String key, Function<FuriahAmbienceModule, AmbientStyleBase> factory) {
       this.displayName = displayName;
       this.description = description;
       this.key = key;

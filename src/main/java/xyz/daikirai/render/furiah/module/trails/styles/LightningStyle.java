@@ -6,17 +6,17 @@ import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
 import xyz.daikirai.render.furiah.fx.trail.TrailStrip;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class LightningStyle extends TrailStyleBase {
    public final ThemeTint glowColor;
@@ -41,11 +41,7 @@ public final class LightningStyle extends TrailStyleBase {
    private static final float[] KS = new float[96];
 
    public LightningStyle(FuriahTrails module) {
-      super(
-         module,
-         TrailStyle.LIGHTNING,
-         spec().size(0.01, 0.15, 0.035, 0.005).length(0.5).taper(30.0).anchor(TrailAnchor.FEET, false).animated()
-      );
+      super(module, TrailStyle.LIGHTNING, spec().size(0.01, 0.15, 0.035, 0.005).length(0.5).taper(30.0).anchor(TrailAnchor.FEET, false).animated());
       this.glowColor = this.secondColor("glowColor", "Glow", "The colored glow around the bolts.", -9798401, false);
       this.arcs = this.setting(new SliderSetting("lightning.arcs", "Arcs", "How many bolts crackle along the path at once.", 1.0, 4.0, 2.0, 1.0));
       this.jaggedness = this.setting(new SliderSetting("lightning.jaggedness", "Jaggedness", "How wildly the bolts zigzag.", 0.0, 100.0, 55.0, 1.0).unit("%"));

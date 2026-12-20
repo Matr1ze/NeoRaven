@@ -10,10 +10,10 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class JumpCirclesStyle extends LandingStyleBase {
    private static final int SEGMENTS = 96;
@@ -100,7 +100,7 @@ public final class JumpCirclesStyle extends LandingStyleBase {
       this.offset += count;
    }
 
-   public static enum Line implements Displayable {
+   public enum Line implements Displayable {
       SOLID("Solid", "One unbroken ring"),
       DASHED("Dashed", "A ring of dashes"),
       DOUBLE("Double", "Two rings side by side");
@@ -108,7 +108,7 @@ public final class JumpCirclesStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private Line(String displayName, String description) {
+      Line(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

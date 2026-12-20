@@ -56,15 +56,15 @@ final class BokehStyle extends AmbientStyleBase {
       float far = Math.min(30.0F, r);
       if (!this.randomPlace(env, i, far, Math.min(5.0F, far * 0.5F))) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         p.size[i] = this.rng.range(0.6F, 1.5F);
-         double ang = this.rng.next() * 6.283;
-         p.a[i] = (float)Math.cos(ang) * this.rng.range(0.1F, 0.3F);
-         p.b[i] = (float)Math.sin(ang) * this.rng.range(0.1F, 0.3F);
-         p.c[i] = this.rng.next() * 6.283F;
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      p.size[i] = this.rng.range(0.6F, 1.5F);
+      double ang = this.rng.next() * 6.283;
+      p.a[i] = (float)Math.cos(ang) * this.rng.range(0.1F, 0.3F);
+      p.b[i] = (float)Math.sin(ang) * this.rng.range(0.1F, 0.3F);
+      p.c[i] = this.rng.next() * 6.283F;
+      return true;
    }
 
    @Override
@@ -117,14 +117,14 @@ final class BokehStyle extends AmbientStyleBase {
       Vfx.flush();
    }
 
-   static enum Shape implements Displayable {
+   enum Shape implements Displayable {
       CIRCLE("Circle", "Round discs"),
       HEXAGON("Hexagon", "Six-sided, like a camera's aperture");
 
       private final String displayName;
       private final String description;
 
-      private Shape(String displayName, String description) {
+      Shape(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

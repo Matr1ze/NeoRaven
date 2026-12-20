@@ -1,14 +1,16 @@
 package xyz.daikirai.render.furiah.render.look;
 
+import net.minecraft.client.renderer.OpenGlHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GL20;
 import xyz.daikirai.render.furiah.asset.AssetSource;
 import xyz.daikirai.render.furiah.asset.ShaderFiles;
 import xyz.daikirai.render.furiah.render.GlSave;
 import xyz.daikirai.render.furiah.render.OptiFineCompat;
-import net.minecraft.client.renderer.OpenGlHelper;
-import org.lwjgl.opengl.GL20;
 
 public final class ItemLookShader {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final String VERT = "look/item.vsh";
    private static final String FRAG = "look/item.fsh";
    private static boolean compiled;
@@ -26,13 +28,13 @@ public final class ItemLookShader {
    public static boolean usable() {
       if (OptiFineCompat.shadersActive()) {
          return false;
-      } else {
-         if (!compiled || filesGeneration != AssetSource.generation()) {
-            compile();
-         }
-
-         return program != 0 && !broken;
       }
+
+      if (!compiled || filesGeneration != AssetSource.generation()) {
+         compile();
+      }
+
+      return program != 0 && !broken;
    }
 
    public static void begin(BodyLook look, int tint, int levels) {
@@ -56,7 +58,7 @@ public final class ItemLookShader {
       }
 
       broken = false;
-      if (!OpenGlHelper.shadersSupported) {
+      if (!OpenGlHelper.field_148824_g) {
          broken = true;
       } else {
          String vertex = ShaderFiles.text("look/item.vsh");
@@ -76,19 +78,19 @@ public final class ItemLookShader {
                GL20.glAttachShader(p, vs);
                GL20.glAttachShader(p, fs);
                GL20.glLinkProgram(p);
-               if (GL20.glGetProgrami(p, 35714) != 0) {
-                  program = p;
-                  uLook = GL20.glGetUniformLocation(p, "uLook");
-                  uTint = GL20.glGetUniformLocation(p, "uTint");
-                  uLevels = GL20.glGetUniformLocation(p, "uLevels");
-                  GL20.glUseProgram(p);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uLightmap"), 1);
+               if (GL20.glGetProgrami(p, 35714) == 0) {
+                  LOG.warn("Item look shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
+                  broken = true;
                   return;
                }
 
-               LOG.warn("Item look shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
-               broken = true;
+               program = p;
+               uLook = GL20.glGetUniformLocation(p, "uLook");
+               uTint = GL20.glGetUniformLocation(p, "uTint");
+               uLevels = GL20.glGetUniformLocation(p, "uLevels");
+               GL20.glUseProgram(p);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uLightmap"), 1);
             } catch (RuntimeException | LinkageError var9) {
                LOG.warn("Item look shader setup failed; held items keep their colors in the body looks", var9);
                broken = true;
@@ -97,6 +99,8 @@ public final class ItemLookShader {
             } finally {
                GL20.glUseProgram(before);
             }
+
+            return;
          }
       }
    }

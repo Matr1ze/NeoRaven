@@ -1,2109 +1,2027 @@
 package xyz.daikirai.music;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.ResourceLocation;
+import org.lwjgl.input.Mouse;
 import xyz.daikirai.client.Profiles;
 import xyz.daikirai.client.UiLanguage;
-import xyz.daikirai.module.render.LyricCardModule;
-import xyz.daikirai.module.render.MusicLyricsModule;
-import xyz.daikirai.module.render.WatermarkModule;
+import xyz.daikirai.gui.onyx.hud.HudPass;
 import xyz.daikirai.gui.onyx.hud.Island;
-import org.lwjgl.input.Mouse;
 import xyz.daikirai.gui.onyx.material.Material;
 import xyz.daikirai.gui.onyx.material.Scheme;
 import xyz.daikirai.gui.onyx.material.Theme;
-import xyz.daikirai.gui.onyx.hud.HudPass;
 import xyz.daikirai.gui.onyx.render.Anim;
 import xyz.daikirai.gui.onyx.render.Blur;
 import xyz.daikirai.gui.onyx.render.ClickGuiBlur;
 import xyz.daikirai.gui.onyx.render.Ease;
+import xyz.daikirai.gui.onyx.render.ImeOverlay;
 import xyz.daikirai.gui.onyx.render.Spring;
 import xyz.daikirai.gui.onyx.render.Typeface;
 import xyz.daikirai.gui.onyx.render.UI;
 import xyz.daikirai.gui.onyx.render.WavyProgressIndicator;
+import xyz.daikirai.module.render.LyricCardModule;
+import xyz.daikirai.module.render.MusicLyricsModule;
+import xyz.daikirai.module.render.WatermarkModule;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * The music player window: a Material 3 shell with a nav rail, a content area, a mini player bar
- * and the lyric panel.
- *
- * <p>Ported from Melodify's {@code MusicPlayerGui}, keeping its proportions (840x520 design
- * canvas, 28px corner radius, 42px nav rail, 84px player bar, cover-tinted palette) but drawn
- * with the Onyx material primitives that already exist in this client instead of a bespoke
- * renderer. Melodify derives its whole palette from the album art; that behaviour is kept through
- * {@link Scheme#of(int, float)} seeded with {@link CoverCache#dominant(String)}.</p>
- */
 public final class MusicScreen extends GuiScreen {
+   private static final float W = 840.0F;
+   private static final float H = 520.0F;
+   private static final float RADIUS = 28.0F;
+   private static final float RAIL_X = 8.0F;
+   private static final float RAIL_Y = 8.0F;
+   private static final float RAIL_W = 42.0F;
+   private static final float RAIL_H = 504.0F;
+   private static final float CT_X = 70.0F;
+   private static final float CT_Y = 56.0F;
+   private static final float CT_W = 750.0F;
+   private static final float CT_H = 380.0F;
+   private static final float MINI_X = 58.0F;
+   private static final float MINI_Y = 436.0F;
+   private static final float MINI_W = 774.0F;
+   private static final float MINI_H = 84.0F;
+   private static final float ROW_PITCH = 64.0F;
+   private static final String I_HOME = "\ue88a";
+   private static final String I_SEARCH = "\ue8b6";
+   private static final String I_PERSON = "\ue7fd";
+   private static final String I_SETTINGS = "\ue8b8";
+   private static final String I_PLAY = "\ue037";
+   private static final String I_PAUSE = "\ue034";
+   private static final String I_NEXT = "\ue044";
+   private static final String I_PREV = "\ue045";
+   private static final String I_REPEAT = "\ue040";
+   private static final String I_REPEAT_ONE = "\ue041";
+   private static final String I_SHUFFLE = "\ue043";
+   private static final String I_VOLUME = "\ue050";
+   private static final String I_VOLUME_OFF = "\ue04f";
+   private static final String I_CLOSE = "\ue5cd";
+   private static final String I_BACK = "\ue5c4";
+   private static final String I_REFRESH = "\ue5d5";
+   private static final String I_LYRICS = "\ue8d2";
+   private static final String I_FULLSCREEN = "\ue5d0";
+   private static final String I_MUSIC = "\ue405";
+   private static final String I_CHECK = "\ue5ca";
+   private static final Typeface.Style DISPLAY = MusicTypeface.DISPLAY;
+   private static final Typeface.Style SEARCH = MusicTypeface.SEARCH;
+   private static final Typeface.Style ROW = MusicTypeface.ROW;
+   private static final Typeface.Style ROW_SUB = MusicTypeface.ROW_SUB;
+   private static final Typeface.Style CARD_TITLE = MusicTypeface.CARD_TITLE;
+   private final MusicManager manager = MusicManager.get();
+   private final UI ui = new UI();
+   private final LyricPanel lyricPanel = new LyricPanel(this);
+   private final List<MusicScreen.Hit> hits = new ArrayList<>();
+   private final Anim open = new Anim(0.0F);
+   private final Anim scrim = new Anim(0.0F);
+   private final Spring scroll = new Spring(0.0F);
+   private final Spring hover = new Spring(0.0F);
+   private MusicScreen.Page page = MusicScreen.Page.HOME;
+   private Scheme scheme;
+   private int coverSeed;
+   private float scale = 1.0F;
+   private float gx;
+   private float gy;
+   private float mouseX;
+   private float mouseY;
+   private float delta = 16.0F;
+   private long lastFrame;
+   private boolean initialized;
+   private boolean closing;
+   private boolean closeCommitted;
+   private boolean returnMini;
+   private boolean endpointMini;
+   private float[] islandBounds;
+   private float[] closingBounds;
+   private float drawX;
+   private float drawY;
+   private float drawScale;
+   private float shellX;
+   private float shellY;
+   private float shellW;
+   private float shellH;
+   private float contentHeight;
+   private float contentTop;
+   private boolean contentScrollable;
+   private float lastMouseX;
+   private float lastMouseY;
+   private float homeCoverPosition;
+   private float homeCoverTarget;
+   private float homeCoverY = -1000.0F;
+   private boolean draggingHomeCovers;
+   private float homeCoverDragX;
+   private float homeCoverDragStart;
+   private float homeCoverPressX;
+   private float homeCoverPressY;
+   private String searchText = "";
+   private boolean searchFocused;
+   private long searchTypedAt;
+   private long caretAt;
+   private boolean draggingProgress;
+   private float progressPreview = -1.0F;
+   private boolean draggingVolume;
+   private MusicScreen.SliderHit draggingSlider;
+   private float searchRectX;
+   private float searchRectY;
+   private float searchRectW;
+   private float searchRectH;
+   private boolean playlistOpen;
+   private boolean lyricOpen;
+   private boolean qrOpen;
+   private boolean settingsSavesVolume;
+   private boolean coverDark;
+   private static final Ease OPEN_CURVE = Ease.EMPHASIZED;
+   private static final Ease CLOSE_CURVE = Ease.STANDARD;
+   private static final float OPEN_MS = 420.0F;
+   private static final float CLOSE_MS = 280.0F;
 
-    private static final float W = 840.0F;
-    private static final float H = 520.0F;
-    private static final float RADIUS = 28.0F;
-    private static final float RAIL_X = 8.0F;
-    private static final float RAIL_Y = 8.0F;
-    private static final float RAIL_W = 42.0F;
-    private static final float RAIL_H = H - 16.0F;
-    private static final float CT_X = 70.0F;
-    private static final float CT_Y = 56.0F;
-    private static final float CT_W = W - 90.0F;
-    private static final float CT_H = H - 140.0F;
-    private static final float MINI_X = 58.0F;
-    private static final float MINI_Y = H - 84.0F;
-    private static final float MINI_W = W - 66.0F;
-    private static final float MINI_H = 84.0F;
-    private static final float ROW_PITCH = 64.0F;
+   public MusicScreen() {
+      MusicManager.get().boot();
+   }
 
-    private static final String I_HOME = "\ue88a";
-    private static final String I_SEARCH = "\ue8b6";
-    private static final String I_PERSON = "\ue7fd";
-    private static final String I_SETTINGS = "\ue8b8";
-    private static final String I_PLAY = "\ue037";
-    private static final String I_PAUSE = "\ue034";
-    private static final String I_NEXT = "\ue044";
-    private static final String I_PREV = "\ue045";
-    private static final String I_REPEAT = "\ue040";
-    private static final String I_REPEAT_ONE = "\ue041";
-    private static final String I_SHUFFLE = "\ue043";
-    private static final String I_VOLUME = "\ue050";
-    private static final String I_VOLUME_OFF = "\ue04f";
-    private static final String I_CLOSE = "\ue5cd";
-    private static final String I_BACK = "\ue5c4";
-    private static final String I_REFRESH = "\ue5d5";
-    private static final String I_LYRICS = "\ue8d2";
-    private static final String I_FULLSCREEN = "\ue5d0";
-    private static final String I_MUSIC = "\ue405";
-    private static final String I_CHECK = "\ue5ca";
+   public UI ui() {
+      return this.ui;
+   }
 
-    private static final Typeface.Style DISPLAY = MusicTypeface.DISPLAY;
-    private static final Typeface.Style SEARCH = MusicTypeface.SEARCH;
-    private static final Typeface.Style ROW = MusicTypeface.ROW;
-    private static final Typeface.Style ROW_SUB = MusicTypeface.ROW_SUB;
-    private static final Typeface.Style CARD_TITLE = MusicTypeface.CARD_TITLE;
+   public Scheme scheme() {
+      return this.scheme == null ? Theme.scheme() : this.scheme;
+   }
 
-    private enum Page {
-        HOME, SEARCH, MINE, SETTINGS
-    }
+   public float delta() {
+      return this.delta;
+   }
 
-    private static class Hit {
-        final float x;
-        final float y;
-        final float w;
-        final float h;
-        final Runnable action;
+   public boolean lyricTranslation() {
+      return true;
+   }
 
-        Hit(float x, float y, float w, float h, Runnable action) {
-            this.x = x;
-            this.y = y;
-            this.w = w;
-            this.h = h;
-            this.action = action;
-        }
+   boolean mouseIn(float x, float y, float w, float h) {
+      return this.mouseX >= x && this.mouseX < x + w && this.mouseY >= y && this.mouseY < y + h;
+   }
 
-        boolean contains(float mx, float my) {
-            return mx >= x && mx < x + w && my >= y && my < y + h;
-        }
-    }
+   void setLyricOpen(boolean value) {
+      this.lyricOpen = value;
+      if (value) {
+         this.lyricPanel.reset();
+      }
+   }
 
-    private final MusicManager manager = MusicManager.get();
-    private final UI ui = new UI();
-    private final LyricPanel lyricPanel = new LyricPanel(this);
-    private final List<Hit> hits = new ArrayList<Hit>();
-    private final Anim open = new Anim(0.0F);
-    private final Anim scrim = new Anim(0.0F);
-    private final Spring scroll = new Spring(0.0F);
-    private final Spring hover = new Spring(0.0F);
+   public boolean func_73868_f() {
+      return false;
+   }
 
-    private Page page = Page.HOME;
-    private Scheme scheme;
-    private int coverSeed;
-    private float scale = 1.0F;
-    private float gx;
-    private float gy;
-    private float mouseX;
-    private float mouseY;
-    private float delta = 16.0F;
-    private long lastFrame;
-    private boolean initialized;
-    private boolean closing;
-    private boolean closeCommitted;
-    private boolean returnMini;
-    private boolean endpointMini;
-    private float[] islandBounds;
-    private float[] closingBounds;
-    private float drawX, drawY, drawScale;
-    private float shellX, shellY, shellW, shellH;
-    private float contentHeight;
-    private float contentTop;
-    private boolean contentScrollable;
-    private float lastMouseX;
-    private float lastMouseY;
+   public void func_73866_w_() {
+      super.func_73866_w_();
+      this.scale = this.fitScale();
+      this.lastFrame = System.nanoTime();
+      if (!this.initialized) {
+         Island island = WatermarkModule.island();
+         this.islandBounds = island.width() > 0.0F ? new float[]{island.left(), island.top(), island.width(), island.height()} : island.measure();
+         this.endpointMini = !WatermarkModule.countdownVisible() && this.islandBounds[3] / this.islandBounds[2] > 0.3F && MusicIsland.hasTrack();
+         this.open.set(0.0F);
+         this.open.to(1.0F, 420.0F, Ease.LINEAR);
+         this.scrim.set(0.0F);
+         this.scrim.to(1.0F, 320.0F, Ease.STANDARD);
+         this.initialized = true;
+      } else if (this.closing) {
+         this.islandBounds = WatermarkModule.island().measure();
+      }
 
-    // Cover flow home layout. Off by default: the plain playlist grid stays the normal style.
-    private float homeCoverPosition;
-    private float homeCoverTarget;
-    private float homeCoverY = -1000.0F;
-    private boolean draggingHomeCovers;
-    private float homeCoverDragX;
-    private float homeCoverDragStart;
-    private float homeCoverPressX;
-    private float homeCoverPressY;
+      Blur.request();
+      this.layout();
+   }
 
-    private String searchText = "";
-    private boolean searchFocused;
-    private long searchTypedAt;
-    private long caretAt;
+   private float fitScale() {
+      float fit = Math.min(this.field_146294_l * 0.92F / 840.0F, this.field_146295_m * 0.92F / 520.0F);
+      float base = Math.min(Theme.scale(), fit);
+      return Math.max(0.1F, Math.min(base * MusicModule.guiScale(), fit));
+   }
 
-    private boolean draggingProgress;
-    private float progressPreview = -1.0F;
-    private boolean draggingVolume;
-    private SliderHit draggingSlider;
-    private float searchRectX;
-    private float searchRectY;
-    private float searchRectW;
-    private float searchRectH;
+   private void layout() {
+      float virtualWidth = this.field_146294_l / this.scale;
+      float virtualHeight = this.field_146295_m / this.scale;
+      this.gx = Math.round((virtualWidth - 840.0F) / 2.0F);
+      this.gy = Math.round((virtualHeight - 520.0F) / 2.0F);
+   }
 
-    private boolean playlistOpen;
-    private boolean lyricOpen;
-    private boolean qrOpen;
-    private boolean settingsSavesVolume;
-    private boolean coverDark;
+   private void tick() {
+      long now = System.nanoTime();
+      this.delta = Math.min((float)(now - this.lastFrame) / 1000000.0F, 100.0F);
+      this.lastFrame = now;
+      this.open.update(this.delta);
+      this.scrim.update(this.delta);
+      this.hover.update(this.delta);
+      MusicIsland.tick(this.delta);
+      this.lyricPanel.tick(this.delta);
+      this.tickSearch();
+      this.tickScheme();
+      this.tickScale();
+      this.scroll.update(this.delta);
+      if (this.contentScrollable) {
+         float max = Math.max(0.0F, this.contentHeight - 380.0F);
+         if (this.scroll.target() > max) {
+            this.scroll.target(max);
+         }
 
-    public MusicScreen() {
-        MusicManager.get().boot();
-    }
+         if (this.scroll.value() > max) {
+            this.scroll.set(max);
+         }
+      } else if (this.scroll.value() != 0.0F) {
+         this.scroll.set(0.0F);
+      }
+   }
 
-    public UI ui() {
-        return ui;
-    }
+   private void tickScale() {
+      float wanted = this.fitScale();
+      if (Math.abs(wanted - this.scale) > 0.001F) {
+         this.scale = wanted;
+         this.layout();
+      }
+   }
 
-    public Scheme scheme() {
-        return scheme == null ? Theme.scheme() : scheme;
-    }
+   private void tickSearch() {
+      if (this.searchFocused && !this.searchText.isEmpty()) {
+         if (System.currentTimeMillis() - this.searchTypedAt > 320L && !this.searchText.equals(this.manager.searchQuery())) {
+            this.manager.search(this.searchText);
+            this.manager.rememberSearch(this.searchText);
+            this.page = MusicScreen.Page.SEARCH;
+         }
+      }
+   }
 
-    public float delta() {
-        return delta;
-    }
+   private void applySearch(String query) {
+      this.searchText = query == null ? "" : query;
+      this.searchFocused = false;
+      this.searchTypedAt = System.currentTimeMillis();
+      this.manager.rememberSearch(this.searchText);
+      this.manager.search(this.searchText);
+      this.page = MusicScreen.Page.SEARCH;
+      this.scroll.set(0.0F);
+   }
 
-    public boolean lyricTranslation() {
-        return true;
-    }
+   private void drawSearchHistory(Scheme current) {
+      if (this.searchFocused && this.searchText.isEmpty() && !(this.searchRectW <= 0.0F)) {
+         List<String> history = this.manager.searchHistory();
+         if (!history.isEmpty()) {
+            int rows = Math.min(6, history.size());
+            float x = this.searchRectX;
+            float w = Math.max(260.0F, this.searchRectW);
+            float y = this.searchRectY + 46.0F;
+            float h = rows * 30.0F + 42.0F;
+            this.ui.rounded(x, y, w, h, 14.0F, current.surfaceContainerHighest);
+            this.ui.outline(x, y, w, h, 14.0F, 1.0F, Material.withAlpha(current.outline, 0.6F));
+            float after = this.historyRows(current, x + 6.0F, y + 6.0F, w - 12.0F, 6);
+            this.clearHistoryRow(current, x + 6.0F, after + 2.0F, w - 12.0F);
+         }
+      }
+   }
 
-    /** Whether the pointer is inside the given local rectangle (used by the lyric panel). */
-    boolean mouseIn(float x, float y, float w, float h) {
-        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-    }
+   private float historyRows(Scheme current, float x, float y, float w, int limit) {
+      List<String> history = this.manager.searchHistory();
+      int rows = Math.min(limit, history.size());
 
-    void setLyricOpen(boolean value) {
-        lyricOpen = value;
-        if (value) {
-            lyricPanel.reset();
-        }
-    }
+      for (int i = 0; i < rows; i++) {
+         final String query = history.get(i);
+         float rowY = y + i * 30.0F;
+         boolean hovered = this.inside(x, rowY, w, 28.0F);
+         if (hovered) {
+            this.ui.rounded(x, rowY, w, 28.0F, 10.0F, Material.withAlpha(current.onSurface, 0.06F));
+         }
 
-    // ------------------------------------------------------------------ //
-    // Lifecycle
-    // ------------------------------------------------------------------ //
-
-    @Override
-    public boolean doesGuiPauseGame() {
-        return false;
-    }
-
-    @Override
-    public void initGui() {
-        super.initGui();
-        this.scale = fitScale();
-        this.lastFrame = System.nanoTime();
-        if (!initialized) {
-            Island island = WatermarkModule.island();
-            islandBounds = island.width() > 0.0F
-                    ? new float[] {island.left(), island.top(), island.width(), island.height()}
-                    : island.measure();
-            endpointMini = !WatermarkModule.countdownVisible()
-                    && islandBounds[3] / islandBounds[2] > 0.3F && MusicIsland.hasTrack();
-            open.set(0.0F);
-            open.to(1.0F, OPEN_MS, Ease.LINEAR);
-            scrim.set(0.0F);
-            scrim.to(1.0F, 320.0F, Ease.STANDARD);
-            initialized = true;
-        } else if (closing) {
-            islandBounds = WatermarkModule.island().measure();
-        }
-        Blur.request();
-        layout();
-    }
-
-    /**
-     * The window is fitted to 92% of the screen and limited by the shared Material scale, then
-     * multiplied by the module's own "GUI Scale". The multiplier shrinks below the default fit and
-     * grows back up to it (never past it: the window must stay on screen).
-     */
-    private float fitScale() {
-        float fit = Math.min(this.width * 0.92F / W, this.height * 0.92F / H);
-        float base = Math.min(Theme.scale(), fit);
-        return Math.max(0.1F, Math.min(base * MusicModule.guiScale(), fit));
-    }
-
-    private void layout() {
-        float virtualWidth = this.width / scale;
-        float virtualHeight = this.height / scale;
-        this.gx = Math.round((virtualWidth - W) / 2.0F);
-        this.gy = Math.round((virtualHeight - H) / 2.0F);
-    }
-
-    private void tick() {
-        long now = System.nanoTime();
-        this.delta = Math.min((now - lastFrame) / 1000000.0F, 100.0F);
-        this.lastFrame = now;
-        open.update(delta);
-        scrim.update(delta);
-        hover.update(delta);
-        MusicIsland.tick(delta);
-        lyricPanel.tick(delta);
-        tickSearch();
-        tickScheme();
-        tickScale();
-        scroll.update(delta);
-        if (contentScrollable) {
-            float max = Math.max(0.0F, contentHeight - CT_H);
-            if (scroll.target() > max) {
-                scroll.target(max);
-            }
-            if (scroll.value() > max) {
-                scroll.set(max);
-            }
-        } else if (scroll.value() != 0.0F) {
-            scroll.set(0.0F);
-        }
-    }
-
-    /** Re-fits the window when "GUI Scale" (or the shared Material scale) changes while open. */
-    private void tickScale() {
-        float wanted = fitScale();
-        if (Math.abs(wanted - scale) > 0.001F) {
-            scale = wanted;
-            layout();
-        }
-    }
-
-    private void tickSearch() {
-        if (!searchFocused || searchText.isEmpty()) {
-            return;
-        }
-        if (System.currentTimeMillis() - searchTypedAt > 320L) {
-            if (!searchText.equals(manager.searchQuery())) {
-                manager.search(searchText);
-                manager.rememberSearch(searchText);
-                page = Page.SEARCH;
-            }
-        }
-    }
-
-    /** Fills the field with a remembered query and runs it. */
-    private void applySearch(String query) {
-        searchText = query == null ? "" : query;
-        searchFocused = false;
-        searchTypedAt = System.currentTimeMillis();
-        manager.rememberSearch(searchText);
-        manager.search(searchText);
-        page = Page.SEARCH;
-        scroll.set(0.0F);
-    }
-
-    /**
-     * Recent searches under the field, shown while the field is focused and empty. Drawn after the
-     * page content so it covers it, and its hits are registered last so they win the reverse walk.
-     */
-    private void drawSearchHistory(Scheme current) {
-        if (!searchFocused || !searchText.isEmpty() || searchRectW <= 0.0F) {
-            return;
-        }
-        List<String> history = manager.searchHistory();
-        if (history.isEmpty()) {
-            return;
-        }
-        int rows = Math.min(6, history.size());
-        float x = searchRectX;
-        float w = Math.max(260.0F, searchRectW);
-        float y = searchRectY + 46.0F;
-        float h = rows * 30.0F + 42.0F;
-        ui.rounded(x, y, w, h, 14.0F, current.surfaceContainerHighest);
-        ui.outline(x, y, w, h, 14.0F, 1.0F, Material.withAlpha(current.outline, 0.6F));
-        float after = historyRows(current, x + 6.0F, y + 6.0F, w - 12.0F, 6);
-        clearHistoryRow(current, x + 6.0F, after + 2.0F, w - 12.0F);
-    }
-
-    /** One row per remembered query; clicking it runs the search again. */
-    private float historyRows(Scheme current, float x, float y, float w, int limit) {
-        List<String> history = manager.searchHistory();
-        int rows = Math.min(limit, history.size());
-        for (int i = 0; i < rows; i++) {
-            final String query = history.get(i);
-            float rowY = y + i * 30.0F;
-            boolean hovered = inside(x, rowY, w, 28.0F);
-            if (hovered) {
-                ui.rounded(x, rowY, w, 28.0F, 10.0F, Material.withAlpha(current.onSurface, 0.06F));
-            }
-            ui.icon(I_SEARCH, x + 18.0F, rowY + 14.0F, 13.0F, current.onSurfaceVariant);
-            ui.text(MusicTypeface.BODY, ui.truncate(MusicTypeface.BODY, query, w - 60.0F),
-                    x + 34.0F, rowY + 14.0F, current.onSurface, UI.ALIGN_LEFT);
-            hits.add(new Hit(x, rowY, w, 28.0F, new Runnable() {
-                @Override
-                public void run() {
-                    applySearch(query);
-                }
-            }));
-        }
-        return y + rows * 30.0F;
-    }
-
-    private void clearHistoryRow(Scheme current, float x, float y, float w) {
-        boolean hovered = inside(x, y, w, 26.0F);
-        if (hovered) {
-            ui.rounded(x, y, w, 26.0F, 10.0F, Material.withAlpha(current.onSurface, 0.06F));
-        }
-        ui.text(MusicTypeface.CAPTION, "清空搜索记录", x + w - 14.0F, y + 13.0F,
-                Material.withAlpha(current.onSurfaceVariant, 0.9F), UI.ALIGN_RIGHT);
-        hits.add(new Hit(x, y, w, 26.0F, new Runnable() {
+         this.ui.icon("\ue8b6", x + 18.0F, rowY + 14.0F, 13.0F, current.onSurfaceVariant);
+         this.ui.text(MusicTypeface.BODY, this.ui.truncate(MusicTypeface.BODY, query, w - 60.0F), x + 34.0F, rowY + 14.0F, current.onSurface, 0);
+         this.hits.add(new MusicScreen.Hit(x, rowY, w, 28.0F, new Runnable() {
             @Override
             public void run() {
-                manager.clearSearchHistory();
+               MusicScreen.this.applySearch(query);
             }
-        }));
-    }
+         }));
+      }
 
-    /** Rebuilds the palette from the current artwork; falls back to the client accent. */
-    private void tickScheme() {
-        if (!manager.coverTint()) {
-            if (scheme != Theme.scheme()) {
-                scheme = Theme.scheme();
-            }
-            return;
-        }
-        Song song = manager.current();
-        int seed = 0;
-        if (song != null) {
+      return y + rows * 30.0F;
+   }
+
+   private void clearHistoryRow(Scheme current, float x, float y, float w) {
+      boolean hovered = this.inside(x, y, w, 26.0F);
+      if (hovered) {
+         this.ui.rounded(x, y, w, 26.0F, 10.0F, Material.withAlpha(current.onSurface, 0.06F));
+      }
+
+      this.ui.text(MusicTypeface.CAPTION, "清空搜索记录", x + w - 14.0F, y + 13.0F, Material.withAlpha(current.onSurfaceVariant, 0.9F), 2);
+      this.hits.add(new MusicScreen.Hit(x, y, w, 26.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.clearSearchHistory();
+         }
+      }));
+   }
+
+   private void tickScheme() {
+      if (!this.manager.coverTint()) {
+         if (this.scheme != Theme.scheme()) {
+            this.scheme = Theme.scheme();
+         }
+      } else {
+         Song song = this.manager.current();
+         int seed = 0;
+         if (song != null) {
             seed = CoverCache.dominant(song.cover(300));
-        }
-        if (seed == 0) {
+         }
+
+         if (seed == 0) {
             seed = Theme.accent();
-        }
-        boolean dark = Theme.dark();
-        if (scheme == null || seed != coverSeed || coverDark != dark) {
-            coverSeed = seed;
-            coverDark = dark;
-            scheme = Scheme.of(seed, 0.35F, dark);
-        }
-    }
+         }
 
-    // ------------------------------------------------------------------ //
-    // Rendering
-    // ------------------------------------------------------------------ //
+         boolean dark = Theme.dark();
+         if (this.scheme == null || seed != this.coverSeed || this.coverDark != dark) {
+            this.coverSeed = seed;
+            this.coverDark = dark;
+            this.scheme = Scheme.of(seed, 0.35F, dark);
+         }
+      }
+   }
 
-    @Override
-    public void drawScreen(int rawMouseX, int rawMouseY, float partialTicks) {
-        if (ClickGuiBlur.finishClosing(this)) {
-            // The blur collapse owns the close in island-less mode; the island state still resets.
-            closeCommitted = true;
+   public void func_73863_a(int rawMouseX, int rawMouseY, float partialTicks) {
+      if (ClickGuiBlur.finishClosing(this)) {
+         this.closeCommitted = true;
+         MusicIsland.returned();
+         WatermarkModule.island().returnFromMusic(this.returnMini);
+      } else {
+         this.tick();
+         if (this.closing && this.open.isDone()) {
+            this.closeCommitted = true;
             MusicIsland.returned();
-            WatermarkModule.island().returnFromMusic(returnMini);
-            return;
-        }
-        tick();
-        if (closing && open.isDone()) {
-            closeCommitted = true;
-            MusicIsland.returned();
-            WatermarkModule.island().returnFromMusic(returnMini);
-            mc.displayGuiScreen(null);
-            return;
-        }
-        updateMouse(rawMouseX, rawMouseY);
-        hits.clear();
-        contentHeight = 0.0F;
+            WatermarkModule.island().returnFromMusic(this.returnMini);
+            this.field_146297_k.func_147108_a(null);
+         } else {
+            this.updateMouse(rawMouseX, rawMouseY);
+            this.hits.clear();
+            this.contentHeight = 0.0F;
+            this.ui.begin();
 
-        ui.begin();
-        try {
-            drawBackdrop();
-        } finally {
-            ui.end();
-        }
-        // Same rule as the ClickGUI: the HUD keeps rendering for the whole time the screen is
-        // open; the window simply draws over it.
-        HudPass.render(partialTicks);
-        ClickGuiBlur.draw(this, () -> {
-            ui.begin();
             try {
-                drawMorph();
+               this.drawBackdrop();
             } finally {
-                ui.end();
+               this.ui.end();
             }
-        });
-    }
 
-    // ------------------------------------------------------------------ //
-    // Island morph (same recipe as the island's Tablist expansion)
-    // ------------------------------------------------------------------ //
+            HudPass.render(partialTicks);
+            ClickGuiBlur.draw(this, () -> {
+               this.ui.begin();
 
-    /**
-     * The Tablist expands the island surface with {@code Ease.EMPHASIZED} over 420ms and fades its
-     * content in with a small upward slide; the player window opens the same way so both gestures
-     * feel like one interaction model. The matching collapse is Tablist's 280ms {@code STANDARD}.
-     */
-    private static final Ease OPEN_CURVE = Ease.EMPHASIZED;
-    private static final Ease CLOSE_CURVE = Ease.STANDARD;
-    private static final float OPEN_MS = 420.0F;
-    private static final float CLOSE_MS = 280.0F;
-    /** Above this morph the window covers the screen, so the HUD pass stops being drawn. */
-
-    /** 0 = the island endpoint, 1 = the full window; eased in both directions. */
-    private float morph() {
-        // No island on screen means nothing to grow out of: the window is simply there and the
-        // blur transition wraps it (see ClickGuiBlur).
-        if (ClickGuiBlur.enabled(this)) {
-            return 1.0F;
-        }
-        float progress = open.progress();
-        float eased = (closing ? CLOSE_CURVE : OPEN_CURVE).get(Material.clamp(progress, 0.0F, 1.0F));
-        return closing ? 1.0F - eased : eased;
-    }
-
-    private void drawMorph() {
-        float k = Material.clamp(morph(), 0.0F, 1.0F);
-        // Close from wherever the window actually is, so closing mid-open never jumps.
-        float targetX = closing ? closingBounds[0] : gx * scale;
-        float targetY = closing ? closingBounds[1] : gy * scale;
-        float targetW = closing ? closingBounds[2] : W * scale;
-        float targetH = closing ? closingBounds[3] : H * scale;
-        shellX = islandBounds[0] + (targetX - islandBounds[0]) * k;
-        shellY = islandBounds[1] + (targetY - islandBounds[1]) * k;
-        shellW = islandBounds[2] + (targetW - islandBounds[2]) * k;
-        shellH = islandBounds[3] + (targetH - islandBounds[3]) * k;
-        float smallRadius = endpointMini
-                ? 24.0F * islandBounds[2] / MusicIsland.miniWidth()
-                : islandBounds[3] / 2.0F;
-        float radius = smallRadius + (RADIUS * scale - smallRadius) * k;
-        Scheme current = scheme();
-        int color = Material.mix(Theme.scheme().surfaceContainerHigh, current.surfaceContainer, k);
-        ui.shadow(shellX, shellY, shellW, shellH, radius, Math.round(3.0F + k));
-        ui.rounded(shellX, shellY, shellW, shellH, radius, color);
-        if (Theme.frost() && Blur.ready()) ui.frost(shellX, shellY, shellW, shellH, radius, color,
-                0.58F + 0.35F * k);
-
-        drawMorphArtwork(k);
-        drawMorphWindow(k, radius);
-    }
-
-    /**
-     * The island artwork the morph starts from. It rides inside the growing surface, is clipped by
-     * it and never magnified past its own size, so the same continuous shape is shown in both
-     * directions instead of a layer that pops in at a fixed size halfway through.
-     */
-    private void drawMorphArtwork(float k) {
-        // Tablist's pill fade: the old island content is gone once the surface is a third open.
-        float alpha = 1.0F - Material.clamp(k * 3.0F, 0.0F, 1.0F);
-        if (alpha <= 0.003F) return;
-        // A 1.5px bleed keeps the island's own outline ring identical to the HUD on the first and
-        // last frame of the morph; the artwork is bounded to its own box anyway.
-        ui.scissorPush(shellX - 1.5F, shellY - 1.5F, Math.max(0.0F, shellW + 3.0F),
-                Math.max(0.0F, shellH + 3.0F));
-        if (endpointMini && MusicIsland.hasTrack()) {
-            drawMorphArtworkBox(MusicIsland.miniWidth(), MusicIsland.miniHeight(), alpha, false);
-        } else {
-            Island island = WatermarkModule.island();
-            drawMorphArtworkBox(island.designWidth(), island.designHeight(), alpha, true);
-        }
-        ui.scissorPop();
-    }
-
-    private void drawMorphArtworkBox(float designWidth, float designHeight, float alpha, boolean islandRow) {
-        if (designWidth < 1.0F || designHeight < 1.0F) return;
-        // Endpoint scale: never magnify the source artwork, so text stays crisp and the pill does
-        // not blow up while the surface grows around it. Shrinking is allowed, so a closing window
-        // carries the card into the island instead of cropping it.
-        float endpoint = Math.min(islandBounds[2] / designWidth, islandBounds[3] / designHeight);
-        float fit = Math.min(shellW / designWidth, shellH / designHeight);
-        float factor = Math.min(endpoint, fit);
-        ui.push();
-        ui.translate(shellX + (shellW - designWidth * factor) / 2.0F,
-                shellY + (shellH - designHeight * factor) / 2.0F);
-        ui.scale(factor, 0.0F, 0.0F);
-        ui.alphaPush(alpha);
-        if (islandRow) {
-            WatermarkModule.island().snapshot(ui, Theme.scheme(),
-                    WatermarkModule.instance == null || WatermarkModule.instance.logo());
-        } else {
-            MusicIsland.draw(ui, Theme.scheme(), designWidth, designHeight, 1.0F);
-        }
-        ui.alphaPop();
-        ui.pop();
-    }
-
-    /**
-     * The window content fades in on Tablist's own curve — a plain {@code (k - 0.15) / 0.65} ramp
-     * plus an 8px upward slide — and is read at its final layout size, so nothing is squashed while
-     * the surface grows around it. Like the tab list, the content rides the surface: it is anchored
-     * to the card's origin and clipped by it, then lands exactly on the final rect when k reaches 1.
-     */
-    private void drawMorphWindow(float k, float radius) {
-        float alpha = Material.clamp((k - 0.15F) / 0.65F, 0.0F, 1.0F);
-        if (alpha <= 0.003F) return;
-        float inset = radius * (1.0F - k) * 0.3F + 1.0F;
-        drawScale = scale;
-        drawX = gx * scale;
-        drawY = gy * scale;
-        ui.scissorPush(shellX + inset, shellY + inset, Math.max(0.0F, shellW - inset * 2.0F),
-                Math.max(0.0F, shellH - inset * 2.0F));
-        ui.push();
-        ui.translate(shellX, shellY + (1.0F - k) * -8.0F);
-        ui.scale(drawScale, 0.0F, 0.0F);
-        ui.alphaPush(alpha);
-        drawWindow();
-        ui.alphaPop();
-        ui.pop();
-        ui.scissorPop();
-    }
-
-    /** Called by the existing Forge GUI hook, so Escape and programmatic closes share the morph. */
-    public boolean deferClose() {
-        if (closeCommitted) return false;
-        if (!closing) {
-            closingBounds = shellW > 0.0F ? new float[] {shellX, shellY, shellW, shellH} : islandBounds.clone();
-            closing = true;
-            returnMini = !WatermarkModule.countdownVisible() && MusicIsland.hasTrack();
-            endpointMini = returnMini;
-            // Prime the HUD endpoint now, then measure it: the morph must land on the exact rect
-            // the island will occupy on the next HUD frame.
-            Island island = WatermarkModule.island();
-            island.returnFromMusic(returnMini);
-            islandBounds = island.measure();
-            open.to(0.0F, CLOSE_MS, Ease.LINEAR);
-            scrim.to(0.0F, 220.0F, Ease.DECELERATE);
-            draggingProgress = draggingVolume = false;
-            draggingSlider = null;
-        }
-        return true;
-    }
-
-    private boolean interactive() {
-        return ClickGuiBlur.enabled(this) ? ClickGuiBlur.interactive(this) : !closing && open.isDone();
-    }
-
-    private void drawBackdrop() {
-        Scheme current = scheme();
-        if (mc.theWorld == null || mc.thePlayer == null) {
-            ui.rect(0.0F, 0.0F, width, height, current.surface);
-            ui.gradient(0.0F, 0.0F, width, height, current.surfaceContainerLow, current.surface);
-            return;
-        }
-        if (Theme.frost()) {
-            Blur.prepare();
-        }
-        ui.rect(0.0F, 0.0F, width, height, Theme.scrim(scrim.value()));
-    }
-
-    private void drawWindow() {
-        Scheme current = scheme();
-
-        ui.scissorPush(1.0F, 1.0F, W - 2.0F, H - 2.0F);
-        drawRail(current);
-        drawHeader(current);
-        if (lyricOpen) {
-            lyricPanel.draw(ui, current, CT_X, CT_Y, CT_W, CT_H);
-        } else if (playlistOpen) {
-            drawPlaylist(current);
-        } else {
-            drawContent(current);
-        }
-        drawMiniBar(current);
-        drawSearchHistory(current);
-        if (qrOpen) {
-            drawQrOverlay(current);
-        }
-        ui.scissorPop();
-    }
-
-    private void drawRail(Scheme current) {
-        Page[] pages = {Page.HOME, Page.SEARCH, Page.MINE, Page.SETTINGS};
-        String[] icons = {I_HOME, I_SEARCH, I_PERSON, I_SETTINGS};
-        String[] labels = {"推荐", "搜索", "我的", "设置"};
-        float cx = RAIL_X + RAIL_W / 2.0F;
-        for (int i = 0; i < pages.length; i++) {
-            final Page target = pages[i];
-            boolean selected = page == target && !playlistOpen && !lyricOpen;
-            float top = RAIL_Y + 10.0F + i * 56.0F;
-            float iconY = top + 16.0F;
-            boolean hovered = mouseX >= RAIL_X && mouseX < RAIL_X + RAIL_W
-                    && mouseY >= top && mouseY < top + 56.0F;
-            if (selected) {
-                // The indicator is centred on the icon, not on the icon+label pair: a pill that
-                // spanned both read as a checkbox once the label sat under it.
-                ui.rounded(cx - 19.0F, iconY - 14.0F, 38.0F, 28.0F, 14.0F,
-                        Material.withAlpha(current.secondaryContainer, 0.95F));
-            } else if (hovered) {
-                ui.rounded(cx - 19.0F, iconY - 14.0F, 38.0F, 28.0F, 14.0F,
-                        Material.withAlpha(current.onSurface, 0.08F));
-            }
-            int iconColor = selected ? current.onSecondaryContainer : current.onSurfaceVariant;
-            ui.icon(icons[i], cx, iconY, 19.0F, iconColor);
-            ui.text(MusicTypeface.MICRO, labels[i], cx, top + 40.0F,
-                    selected ? current.onSurface : Material.withAlpha(current.onSurfaceVariant, 0.85F),
-                    UI.ALIGN_CENTER);
-            hits.add(new Hit(RAIL_X, top, RAIL_W, 56.0F, new Runnable() {
-                @Override
-                public void run() {
-                    page = target;
-                    playlistOpen = false;
-                    lyricOpen = false;
-                    qrOpen = false;
-                    scroll.set(0.0F);
-                }
-            }));
-        }
-        ui.icon("\ue5cf", cx, H - 38.0F, 22.0F, current.onSurfaceVariant);
-        ui.text(MusicTypeface.MICRO, "收起", cx, H - 17.0F, current.onSurfaceVariant, UI.ALIGN_CENTER);
-        hits.add(new Hit(RAIL_X, H - 58.0F, RAIL_W, 48.0F, () -> mc.displayGuiScreen(null)));
-    }
-
-    private void drawHeader(Scheme current) {
-        String title = playlistOpen ? manager.playlistTitle()
-                : lyricOpen ? "歌词"
-                : page == Page.HOME ? "推荐"
-                : page == Page.SEARCH ? "搜索"
-                : page == Page.MINE ? "我的" : "设置";
-        boolean showSearch = !playlistOpen && !lyricOpen;
-        float titleWidth = showSearch ? 96.0F : 300.0F;
-        ui.text(DISPLAY, ui.truncate(DISPLAY, title, titleWidth), CT_X + 16.0F, 28.0F,
-                current.onSurface, UI.ALIGN_LEFT);
-
-        float avatarSize = 40.0F;
-        float avatarX = W - 24.0F - avatarSize;
-        float searchX = CT_X + 128.0F;
-        float searchW = Math.min(400.0F, avatarX - 24.0F - searchX);
-        float searchY = 8.0F;
-        this.searchRectX = searchX;
-        this.searchRectY = searchY;
-        this.searchRectW = showSearch ? searchW : 0.0F;
-        this.searchRectH = 40.0F;
-        boolean focused = searchFocused;
-        if (showSearch) {
-            ui.rounded(searchX, searchY, searchW, 40.0F, 20.0F,
-                    focused ? current.surfaceContainerHighest : current.surfaceContainerHigh);
-            if (focused) {
-                ui.outline(searchX, searchY, searchW, 40.0F, 20.0F, 2.0F,
-                        Material.withAlpha(current.primary, 0.9F));
-            }
-            ui.icon(I_SEARCH, searchX + 20.0F, searchY + 20.0F, 17.0F, current.onSurfaceVariant);
-            String displayed = searchText.isEmpty() ? "搜索歌曲、歌手" : searchText;
-            int textColor = searchText.isEmpty()
-                    ? Material.withAlpha(current.onSurfaceVariant, 0.75F) : current.onSurface;
-            float textSpace = searchText.isEmpty() ? 52.0F : 84.0F;
-            ui.text(SEARCH, ui.truncate(SEARCH, displayed, searchW - textSpace), searchX + 38.0F,
-                    searchY + 20.0F, textColor, UI.ALIGN_LEFT);
-            if (focused) {
-                xyz.daikirai.gui.onyx.render.ImeOverlay.anchor(
-                        searchX + 38.0F + Math.min(SEARCH.width(searchText), searchW - 48.0F), searchY, 40.0F);
-            }
-            if (focused && (System.currentTimeMillis() / 530L) % 2L == 0L) {
-                float caretX = searchX + 38.0F + SEARCH.width(searchText) + 1.0F;
-                ui.rect(caretX, searchY + 12.0F, 1.6F, 16.0F, current.primary);
-            }
-            hits.add(new Hit(searchX, searchY, searchW, 40.0F, new Runnable() {
-                @Override
-                public void run() {
-                    searchFocused = true;
-                    caretAt = System.currentTimeMillis();
-                }
-            }));
-            if (!searchText.isEmpty()) {
-                // Clear button sits inside the field; registered after the field hit so the
-                // reverse hit walk reaches it first.
-                float clearX = searchX + searchW - 30.0F;
-                float clearY = searchY + 10.0F;
-                boolean clearHovered = inside(clearX, clearY, 22.0F, 22.0F);
-                if (clearHovered) {
-                    ui.rounded(clearX - 1.0F, clearY - 1.0F, 24.0F, 24.0F, 12.0F,
-                            Material.withAlpha(current.onSurface, 0.10F));
-                }
-                ui.icon(I_CLOSE, clearX + 10.0F, clearY + 10.0F, 14.0F, current.onSurfaceVariant);
-                hits.add(new Hit(clearX, clearY, 22.0F, 22.0F, new Runnable() {
-                    @Override
-                    public void run() {
-                        searchText = "";
-                        searchFocused = true;
-                        caretAt = System.currentTimeMillis();
-                    }
-                }));
-            }
-        }
-
-        Profile profile = manager.profile();
-        ui.rounded(avatarX, searchY, avatarSize, avatarSize, avatarSize / 2.0F,
-                Material.withAlpha(current.surfaceContainerHighest, 1.0F));
-        if (profile != null) {
-            net.minecraft.util.ResourceLocation avatar = CoverCache.get(profile.avatar(80));
-            if (avatar != null) {
-                ui.imageRounded(avatar, avatarX, searchY, avatarSize, avatarSize, avatarSize / 2.0F, -1);
-            } else {
-                ui.icon(I_PERSON, avatarX + avatarSize / 2.0F, searchY + avatarSize / 2.0F, 20.0F,
-                        current.onSurfaceVariant);
-            }
-        } else {
-            ui.icon(I_PERSON, avatarX + avatarSize / 2.0F, searchY + avatarSize / 2.0F, 20.0F,
-                    current.onSurfaceVariant);
-        }
-        hits.add(new Hit(avatarX, searchY, avatarSize, avatarSize, new Runnable() {
-            @Override
-            public void run() {
-                page = Page.MINE;
-                playlistOpen = false;
-                lyricOpen = false;
-                qrOpen = manager.profile() == null;
-                scroll.set(0.0F);
-            }
-        }));
-    }
-
-    // ------------------------------------------------------------------ //
-    // Pages
-    // ------------------------------------------------------------------ //
-
-    private void drawContent(Scheme current) {
-        ui.scissorPush(CT_X, CT_Y, CT_W, CT_H);
-        float y = CT_Y - scroll.value();
-        switch (page) {
-            case HOME:
-                y = drawHome(current, y);
-                break;
-            case SEARCH:
-                y = drawSearchPage(current, y);
-                break;
-            case MINE:
-                y = drawMine(current, y);
-                break;
-            default:
-                y = drawSettings(current, y);
-                break;
-        }
-        contentHeight = y - (CT_Y - scroll.value()) + 12.0F;
-        contentScrollable = contentHeight > CT_H;
-        ui.scissorPop();
-    }
-
-    private float drawHome(Scheme current, float y) {
-        ui.text(DISPLAY, greeting(), CT_X + 8.0F, y + 18.0F, current.onSurface, UI.ALIGN_LEFT);
-        y += 44.0F;
-        y = section(current, "推荐歌单", y);
-        homeLayoutChip(current, y);
-        homeCoverY = -1000.0F;
-        List<Playlist> home = manager.home();
-        if (home.isEmpty()) {
-            ui.text(MusicTypeface.BODY, manager.homeLoading() ? "正在加载…" : "暂无推荐（登录后可看到每日推荐）",
-                    CT_X + 8.0F, y + 12.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-            y += 40.0F;
-        } else if (manager.coverFlow()) {
-            y = drawHomeCarousel(current, home, y);
-        } else {
-            y = grid(current, home, y, 5, true);
-        }
-        y += 8.0F;
-        List<Playlist> mine = manager.myPlaylists();
-        if (!mine.isEmpty()) {
-            y = section(current, "我的歌单", y);
-            y = grid(current, mine, y, 5, true);
-        }
-        return y;
-    }
-
-    /** Switches the recommended-playlist area between the plain grid and the cover flow. */
-    private void homeLayoutChip(Scheme current, float y) {
-        float w = 92.0F;
-        float h = 24.0F;
-        float x = CT_X + CT_W - w - 8.0F;
-        float cy = y - 30.0F;
-        boolean hovered = inside(x, cy, w, h);
-        ui.rounded(x, cy, w, h, 12.0F,
-                Material.withAlpha(current.surfaceContainerHighest, hovered ? 0.95F : 0.72F));
-        ui.text(MusicTypeface.LABEL_TIGHT, manager.coverFlow() ? "封面流" : "普通样式",
-                x + w / 2.0F, cy + h / 2.0F, current.onSurfaceVariant, UI.ALIGN_CENTER);
-        hits.add(new Hit(x, cy, w, h, new Runnable() {
-            @Override
-            public void run() {
-                manager.toggleCoverFlow();
-                homeCoverPosition = 0.0F;
-                homeCoverTarget = 0.0F;
-                scroll.set(0.0F);
-            }
-        }));
-    }
-
-    /** Animated album-art cover flow for the recommended playlists. */
-    private float drawHomeCarousel(Scheme current, List<Playlist> playlists, float y) {
-        final float stageY = y + 4.0F;
-        final float stageH = 258.0F;
-        final float centerX = CT_X + CT_W * 0.5F;
-        final float centerY = stageY + 112.0F;
-        homeCoverY = stageY;
-        int maxIndex = Math.max(0, playlists.size() - 1);
-        homeCoverTarget = Material.clamp(homeCoverTarget, 0.0F, (float) maxIndex);
-        float ease = Math.min(1.0F, Math.max(0.08F, delta / 90.0F));
-        homeCoverPosition += (homeCoverTarget - homeCoverPosition) * ease;
-        if (Math.abs(homeCoverTarget - homeCoverPosition) < 0.002F) homeCoverPosition = homeCoverTarget;
-        return drawPerspectiveCarousel(current, playlists, y, stageY, stageH, centerX, centerY, maxIndex);
-    }
-
-    /** Perspective album scene: covers recede on alternating sides around the focused playlist. */
-    private float drawPerspectiveCarousel(Scheme current, List<Playlist> playlists, float y,
-                                          float stageY, float stageH, float centerX, float centerY,
-                                          int maxIndex) {
-        ui.rounded(CT_X + 8.0F, stageY, CT_W - 16.0F, stageH, 22.0F,
-                Material.withAlpha(current.surfaceContainer, 0.62F));
-        final int count = playlists.size();
-        java.util.List<Integer> order = new java.util.ArrayList<Integer>();
-        int first = Math.max(0, (int) Math.floor(homeCoverPosition) - 8);
-        int last = Math.min(count - 1, (int) Math.ceil(homeCoverPosition) + 8);
-        for (int i = first; i <= last; i++) order.add(i);
-        java.util.Collections.sort(order, new java.util.Comparator<Integer>() {
-            @Override
-            public int compare(Integer a, Integer b) {
-                return Float.compare(depthFor(a, count), depthFor(b, count));
-            }
-        });
-        for (Integer value : order) {
-            int i = value;
-            float[] pose = poseFor(i, count);
-            float x = pose[0], yy = pose[1], z = pose[2], yaw = pose[3], pitch = pose[4], size = pose[5];
-            float focus = Math.max(0.0F, 1.0F - Math.abs(i - homeCoverPosition));
-            drawPerspectiveAlbum(current, playlists.get(i), centerX, centerY, x, yy, z, yaw, pitch,
-                    size * (1.0F + focus * 0.06F),
-                    Math.max(0.3F, 1.0F - Math.abs(i - homeCoverPosition) * 0.07F));
-            float[] bounds = projectedBounds(centerX, centerY, x, yy, z, yaw, pitch, size);
-            final int itemIndex = i;
-            hits.add(new Hit(bounds[0] - 8.0F, bounds[1] - 8.0F, bounds[2] - bounds[0] + 16.0F,
-                    bounds[3] - bounds[1] + 16.0F, new Runnable() {
-                @Override
-                public void run() {
-                    if (Math.abs(itemIndex - homeCoverPosition) > 0.48F) {
-                        homeCoverTarget = itemIndex;
-                    } else {
-                        Playlist selected = playlists.get(itemIndex);
-                        manager.openPlaylist(selected.id, selected.name);
-                        playlistOpen = true;
-                        lyricOpen = false;
-                        scroll.set(0.0F);
-                    }
-                }
-            }));
-        }
-        int selected = Material.clamp(Math.round(homeCoverPosition), 0, maxIndex);
-        Playlist focus = playlists.get(selected);
-        ui.text(MusicTypeface.HEADLINE, ui.truncate(MusicTypeface.HEADLINE, focus.name, CT_W - 100.0F),
-                centerX, stageY + 216.0F, current.onSurface, UI.ALIGN_CENTER);
-        ui.text(MusicTypeface.CAPTION, focus.trackCount + " 首歌   ·   滚轮或拖动切换",
-                centerX, stageY + 239.0F, current.onSurfaceVariant, UI.ALIGN_CENTER);
-        return y + stageH + 6.0F;
-    }
-
-    private float depthFor(int index, int count) {
-        return -6.0F - (index / 2 - homeCoverPosition / 2.0F) * 3.15F;
-    }
-
-    private float[] poseFor(int i, int count) {
-        float d = i - homeCoverPosition;
-        float x = i % 2 == 0 ? -3.0F : 3.0F;
-        float y = 0.0F;
-        float z = -6.0F - (i / 2 - homeCoverPosition / 2.0F) * 3.15F;
-        float yaw = i % 2 == 0 ? 0.95F : -0.95F;
-        float pitch = 0.0F;
-        float size = 0.92F;
-        float focus = Math.max(0.0F, 1.0F - Math.abs(d));
-        x *= 1.0F - focus * 0.2F;
-        y *= 1.0F - focus * 0.15F;
-        z += focus * 0.7F;
-        return new float[]{x, y, z, yaw, pitch, size};
-    }
-
-    private void drawPerspectiveAlbum(Scheme scheme, Playlist playlist, float cx, float cy, float x,
-                                      float y, float z, float yaw, float pitch, float size, float alpha) {
-        float[] p = projectedCorners(cx, cy, x, y, z, yaw, pitch, size);
-        net.minecraft.util.ResourceLocation cover = CoverCache.get(playlist.cover(320));
-        if (cover != null) {
-            ui.albumQuad(cover, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], alpha);
-        } else {
-            ui.rounded((p[0] + p[2] + p[4] + p[6]) / 4.0F - 36.0F,
-                    (p[1] + p[3] + p[5] + p[7]) / 4.0F - 36.0F, 72.0F, 72.0F, 12.0F,
-                    scheme.primaryContainer);
-        }
-    }
-
-    private float[] projectedCorners(float cx, float cy, float x, float y, float z, float yaw,
-                                     float pitch, float size) {
-        float[] out = new float[8];
-        float focal = 225.0F;
-        float cosY = (float) Math.cos(yaw), sinY = (float) Math.sin(yaw);
-        float cosP = (float) Math.cos(pitch), sinP = (float) Math.sin(pitch);
-        float[][] q = {{-size, size}, {-size, -size}, {size, -size}, {size, size}};
-        for (int i = 0; i < 4; i++) {
-            float lx = q[i][0], ly = q[i][1];
-            float rx = lx * cosY;
-            float rz = -lx * sinY;
-            float ry = ly * cosP - rz * sinP;
-            float zz = ly * sinP + rz * cosP + z;
-            float k = focal / Math.max(0.5F, -zz);
-            out[i * 2] = cx + (x + rx) * k;
-            out[i * 2 + 1] = cy - (y + ry) * k;
-        }
-        return out;
-    }
-
-    private float[] projectedBounds(float cx, float cy, float x, float y, float z, float yaw,
-                                    float pitch, float size) {
-        float[] p = projectedCorners(cx, cy, x, y, z, yaw, pitch, size);
-        float minX = p[0], maxX = p[0], minY = p[1], maxY = p[1];
-        for (int i = 1; i < 4; i++) {
-            minX = Math.min(minX, p[i * 2]);
-            maxX = Math.max(maxX, p[i * 2]);
-            minY = Math.min(minY, p[i * 2 + 1]);
-            maxY = Math.max(maxY, p[i * 2 + 1]);
-        }
-        return new float[]{minX, minY, maxX, maxY};
-    }
-
-    /** True while the pointer is inside the cover-flow stage. */
-    private boolean overHomeCovers() {
-        return manager.coverFlow() && page == Page.HOME && !playlistOpen && !manager.home().isEmpty()
-                && mouseX >= CT_X + 8.0F && mouseX <= CT_X + CT_W - 8.0F
-                && mouseY >= homeCoverY && mouseY <= homeCoverY + 258.0F;
-    }
-
-    private String greeting() {
-        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        if (hour < 5) {
-            return "夜深了";
-        }
-        if (hour < 11) {
-            return "早上好";
-        }
-        if (hour < 14) {
-            return "中午好";
-        }
-        if (hour < 18) {
-            return "下午好";
-        }
-        return "晚上好";
-    }
-
-    private float section(Scheme current, String title, float y) {
-        ui.text(MusicTypeface.HEADLINE, title, CT_X + 8.0F, y + 14.0F, current.onSurface, UI.ALIGN_LEFT);
-        return y + 32.0F;
-    }
-
-    private float grid(Scheme current, List<Playlist> playlists, float y, int columns, boolean withTitle) {
-        float gap = 10.0F;
-        float available = CT_W - 16.0F;
-        float cardW = (available - gap * (columns - 1)) / columns;
-        float cardH = cardW + (withTitle ? 38.0F : 0.0F);
-        int rows = (playlists.size() + columns - 1) / columns;
-        for (int i = 0; i < playlists.size(); i++) {
-            Playlist playlist = playlists.get(i);
-            int column = i % columns;
-            int row = i / columns;
-            float x = CT_X + 8.0F + column * (cardW + gap);
-            float cy = y + row * (cardH + gap);
-            boolean hovered = inside(x, cy, cardW, cardH);
-            if (hovered) {
-                ui.rounded(x - 2.0F, cy - 2.0F, cardW + 4.0F, cardH + 4.0F, 18.0F,
-                        Material.withAlpha(current.onSurface, 0.06F));
-            }
-            ui.rounded(x, cy, cardW, cardH, 16.0F, current.surfaceContainerHigh);
-            net.minecraft.util.ResourceLocation cover = CoverCache.get(playlist.cover(220));
-            if (cover != null) {
-                ui.imageRounded(cover, x + 5.0F, cy + 5.0F, cardW - 10.0F, cardW - 10.0F, 12.0F, -1);
-            } else {
-                ui.rounded(x + 5.0F, cy + 5.0F, cardW - 10.0F, cardW - 10.0F, 12.0F,
-                        Material.withAlpha(current.primaryContainer, 0.55F));
-                ui.icon(I_MUSIC, x + cardW / 2.0F, cy + cardW / 2.0F, 22.0F,
-                        Material.withAlpha(current.onPrimaryContainer, 0.8F));
-            }
-            ui.text(CARD_TITLE, ui.truncate(CARD_TITLE, playlist.name, cardW - 16.0F),
-                    x + 8.0F, cy + cardW + 2.0F, current.onSurface, UI.ALIGN_LEFT);
-            ui.text(MusicTypeface.CAPTION, playlist.trackCount + " 首", x + 8.0F, cy + cardW + 20.0F,
-                    Material.withAlpha(current.onSurfaceVariant, 0.9F), UI.ALIGN_LEFT);
-            final long id = playlist.id;
-            final String name = playlist.name;
-            hits.add(new Hit(x, cy, cardW, cardH, new Runnable() {
-                @Override
-                public void run() {
-                    manager.openPlaylist(id, name);
-                    playlistOpen = true;
-                    lyricOpen = false;
-                    scroll.set(0.0F);
-                }
-            }));
-        }
-        return y + rows * (cardH + gap);
-    }
-
-    private float drawSearchPage(Scheme current, float y) {
-        String query = manager.searchQuery();
-        if (query.isEmpty()) {
-            List<String> history = manager.searchHistory();
-            if (history.isEmpty()) {
-                ui.text(MusicTypeface.BODY, "输入关键字搜索网易云音乐", CT_X + 8.0F, y + 16.0F,
-                        current.onSurfaceVariant, UI.ALIGN_LEFT);
-                return y + 40.0F;
-            }
-            y = section(current, "最近搜索", y);
-            float after = historyRows(current, CT_X + 8.0F, y, CT_W - 16.0F, 6);
-            clearHistoryRow(current, CT_X + 8.0F, after + 2.0F, CT_W - 16.0F);
-            return after + 34.0F;
-        }
-        List<Song> results = manager.searchResults();
-        if (manager.searching() && results.isEmpty()) {
-            ui.text(MusicTypeface.BODY, "正在搜索…", CT_X + 8.0F, y + 16.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-            return y + 40.0F;
-        }
-        if (results.isEmpty()) {
-            String message = manager.searchError() != null ? manager.searchError() : "没有找到结果";
-            ui.text(MusicTypeface.BODY, message, CT_X + 8.0F, y + 16.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-            return y + 40.0F;
-        }
-        ui.text(MusicTypeface.LABEL, "找到 " + results.size() + " 首  ·  " + query,
-                CT_X + 8.0F, y + 12.0F, Material.withAlpha(current.onSurfaceVariant, 0.9F), UI.ALIGN_LEFT);
-        y += 28.0F;
-        return songList(current, results, y, null);
-    }
-
-    private float drawMine(Scheme current, float y) {
-        Profile profile = manager.profile();
-        if (profile == null) {
-            float cardH = 132.0F;
-            ui.rounded(CT_X + 8.0F, y, CT_W - 16.0F, cardH, 20.0F, current.surfaceContainerHigh);
-            ui.text(MusicTypeface.HEADLINE_LARGE, "登录网易云音乐", CT_X + 28.0F, y + 34.0F,
-                    current.onSurface, UI.ALIGN_LEFT);
-            ui.text(MusicTypeface.BODY, "扫码登录后可同步歌单、查看每日推荐", CT_X + 28.0F, y + 62.0F,
-                    current.onSurfaceVariant, UI.ALIGN_LEFT);
-            button(current, "扫码登录", CT_X + 28.0F, y + 86.0F, 132.0F, 36.0F, true, new Runnable() {
-                @Override
-                public void run() {
-                    qrOpen = true;
-                    manager.startQrLogin();
-                }
+               try {
+                  this.drawMorph();
+               } finally {
+                  this.ui.end();
+               }
             });
-            y += cardH + 12.0F;
-            if (!manager.myPlaylists().isEmpty()) {
-                y = section(current, "我的歌单", y);
-                y = grid(current, manager.myPlaylists(), y, 5, true);
-            }
-            return y;
-        }
-        ui.rounded(CT_X + 8.0F, y, CT_W - 16.0F, 96.0F, 20.0F, current.surfaceContainerHigh);
-        net.minecraft.util.ResourceLocation avatar = CoverCache.get(profile.avatar(160));
-        if (avatar != null) {
-            ui.imageRounded(avatar, CT_X + 24.0F, y + 20.0F, 56.0F, 56.0F, 28.0F, -1);
-        } else {
-            ui.circle(CT_X + 52.0F, y + 48.0F, 28.0F, Material.withAlpha(current.primaryContainer, 0.8F));
-            ui.icon(I_PERSON, CT_X + 52.0F, y + 48.0F, 22.0F, current.onPrimaryContainer);
-        }
-        ui.text(MusicTypeface.HEADLINE_LARGE, ui.truncate(MusicTypeface.HEADLINE_LARGE, profile.nickname, 320.0F),
-                CT_X + 96.0F, y + 38.0F, current.onSurface, UI.ALIGN_LEFT);
-        ui.text(MusicTypeface.BODY, profile.vipType > 0 ? "VIP 会员" : "普通用户", CT_X + 96.0F, y + 62.0F,
-                profile.vipType > 0 ? Material.withAlpha(0xFFF5C542, 1.0F) : current.onSurfaceVariant,
-                UI.ALIGN_LEFT);
-        button(current, "退出登录", CT_X + CT_W - 130.0F, y + 30.0F, 106.0F, 36.0F, false,
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        manager.logout();
-                    }
-                });
-        y += 108.0F;
-        y = section(current, "我的歌单", y);
-        List<Playlist> mine = manager.myPlaylists();
-        if (mine.isEmpty()) {
-            ui.text(MusicTypeface.BODY, manager.myPlaylistsLoading() ? "正在加载…" : "暂无歌单",
-                    CT_X + 8.0F, y + 12.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-            return y + 40.0F;
-        }
-        return grid(current, mine, y, 5, true);
-    }
+         }
+      }
+   }
 
-    private float drawSettings(Scheme current, float y) {
-        MusicManager m = manager;
-        y = settingRowHeader(current, "播放", y);
-        y = sliderRow(current, "音量", Math.round(m.volume() * 100.0F) + "%", y, m.volume(), 0.0F, 1.0F,
-                new FloatSetter() {
-                    @Override
-                    public void set(float value) {
-                        manager.setVolume(value);
-                    }
-                });
-        y = chipRow(current, "音质", new String[]{"标准", "较高", "极高", "无损"},
-                new String[]{"standard", "higher", "exhigh", "lossless"},
-                new String[]{m.streamLevel()}, 1, y, new StringSetter() {
-                    @Override
-                    public void set(String value) {
-                        manager.setStreamLevel(value);
-                    }
-                });
-        y = settingRowHeader(current, "外观", y);
-        y = switchRow(current, "封面取色", "整个界面按专辑封面重新配色", y, m.coverTint(),
-                new BooleanSetter() {
-                    @Override
-                    public void set(boolean value) {
-                        manager.setCoverTint(value);
-                    }
-                });
-        y = sliderRow(current, "歌词字号", String.format("%.0f%%", m.lyricScale() * 100.0F), y,
-                (m.lyricScale() - 0.8F) / 0.6F, 0.0F, 1.0F, new FloatSetter() {
-                    @Override
-                    public void set(float value) {
-                        manager.setLyricScale(0.8F + value * 0.6F);
-                    }
-                });
-        y = switchRow(current, "歌词动效", "逐字扫光、行滚动与呼吸放大", y, m.lyricAnimation(),
-                new BooleanSetter() {
-                    @Override
-                    public void set(boolean value) {
-                        manager.setLyricAnimation(value);
-                    }
-                });
-        final MusicLyricsModule lyricsHud = MusicLyricsModule.instance;
-        if (lyricsHud != null) {
-            y = switchRow(current, "HUD 歌词", "在游戏画面上显示同步歌词。", y,
-                    lyricsHud.isEnabled(), value -> {
-                        if (value) lyricsHud.enable();
-                        else lyricsHud.disable();
-                        Profiles.markModified();
-                    });
-        }
-        final LyricCardModule lyricCard = LyricCardModule.instance;
-        if (lyricCard != null) {
-            y = switchRow(current, "歌词卡片", "在屏幕顶部显示封面和全屏播放器的动态歌词。", y,
-                    lyricCard.isEnabled(), value -> {
-                        if (value) lyricCard.enable();
-                        else lyricCard.disable();
-                        Profiles.markModified();
-                    });
-        }
-        if (WatermarkModule.musicDisplay != null) {
-            y = switchRow(current, "灵动岛歌词", "在灵动岛上显示当前歌词。", y,
-                    WatermarkModule.musicShowsLyric(), value -> WatermarkModule.musicDisplay.setValue(value ? 1 : 0));
-        }
-        y = settingRowHeader(current, "3D 歌词", y);
-        final MusicManager.Lyrics3DSettings l3 = m.lyrics3d;
-        y = switchRow(current, "3D 歌词", "把当前歌词漂在世界里（歌词来自内置播放器）", y, l3.enabled,
-                new BooleanSetter() {
-                    @Override
-                    public void set(boolean value) {
-                        l3.enabled = value;
-                        manager.saveSettings();
-                    }
-                });
-        if (l3.enabled) {
-            y = sliderRow(current, "字号", Math.round(l3.scale * 100.0F) + "%", y,
-                    (l3.scale - 0.5F) / 1.5F, 0.0F, 1.0F, new FloatSetter() {
-                        @Override
-                        public void set(float value) {
-                            l3.scale = 0.5F + value * 1.5F;
-                            manager.saveSettings();
-                        }
-                    });
-            y = sliderRow(current, "距离", Math.round(l3.distance) + " 格", y,
-                    (l3.distance - 3.0F) / 37.0F, 0.0F, 1.0F, new FloatSetter() {
-                        @Override
-                        public void set(float value) {
-                            l3.distance = 3.0F + value * 37.0F;
-                            manager.saveSettings();
-                        }
-                    });
-            y = sliderRow(current, "左右位置", String.format("%.1f", l3.offsetX), y,
-                    (l3.offsetX + 8.0F) / 16.0F, 0.0F, 1.0F, new FloatSetter() {
-                        @Override
-                        public void set(float value) {
-                            l3.offsetX = -8.0F + value * 16.0F;
-                            manager.saveSettings();
-                        }
-                    });
-            y = sliderRow(current, "上下位置", String.format("%.1f", l3.offsetY), y,
-                    (l3.offsetY + 6.0F) / 12.0F, 0.0F, 1.0F, new FloatSetter() {
-                        @Override
-                        public void set(float value) {
-                            l3.offsetY = -6.0F + value * 12.0F;
-                            manager.saveSettings();
-                        }
-                    });
-            y = sliderRow(current, "散布角度", Math.round(l3.spread) + "°", y,
-                    l3.spread / 60.0F, 0.0F, 1.0F, new FloatSetter() {
-                        @Override
-                        public void set(float value) {
-                            l3.spread = value * 60.0F;
-                            manager.saveSettings();
-                        }
-                    });
-            y = switchRow(current, "发光", "暗处更醒目", y, l3.glow,
-                    new BooleanSetter() {
-                        @Override
-                        public void set(boolean value) {
-                            l3.glow = value;
-                            manager.saveSettings();
-                        }
-                    });
-            y = switchRow(current, "手绘抖动", "逐字低频抖动", y, l3.wiggle,
-                    new BooleanSetter() {
-                        @Override
-                        public void set(boolean value) {
-                            l3.wiggle = value;
-                            manager.saveSettings();
-                        }
-                    });
-            y = switchRow(current, "逐字弹出", "唱到哪个字就弹出哪个字", y, l3.wordPop,
-                    new BooleanSetter() {
-                        @Override
-                        public void set(boolean value) {
-                            l3.wordPop = value;
-                            manager.saveSettings();
-                        }
-                    });
-            y = switchRow(current, "彩虹色", "唱过的字按彩虹渐变", y, l3.rainbow,
-                    new BooleanSetter() {
-                        @Override
-                        public void set(boolean value) {
-                            l3.rainbow = value;
-                            manager.saveSettings();
-                        }
-                    });
-            y = switchRow(current, "中文翻译", "关闭后只显示原语言歌词", y, l3.translation,
-                    new BooleanSetter() {
-                        @Override
-                        public void set(boolean value) {
-                            l3.translation = value;
-                            manager.saveSettings();
-                        }
-                    });
-            y = switchRow(current, "跟随视角", "关闭后固定在原处，出视野时自动拉回", y, l3.followView,
-                    new BooleanSetter() {
-                        @Override
-                        public void set(boolean value) {
-                            l3.followView = value;
-                            manager.saveSettings();
-                        }
-                    });
-        }
-        y = settingRowHeader(current, "缓存", y);
-        y = switchRow(current, "自动清理缓存", "超过上限时清理，正在播放的那首不动", y,
-                m.autoCleanCache(), new BooleanSetter() {
-                    @Override
-                    public void set(boolean value) {
-                        manager.setAutoCleanCache(value);
-                    }
-                });
-        y = sliderRow(current, "缓存上限", m.cacheLimitMb() + " MB", y,
-                Math.max(0.0F, Math.min(1.0F, (m.cacheLimitMb() - 128.0F) / (4096.0F - 128.0F))),
-                0.0F, 1.0F, new FloatSetter() {
-                    @Override
-                    public void set(float value) {
-                        int mb = Math.round((128.0F + value * (4096.0F - 128.0F)) / 32.0F) * 32;
-                        manager.setCacheLimitMb(mb);
-                    }
-                });
-        ui.text(MusicTypeface.BODY, "当前占用 " + String.format("%.1f MB", m.cacheBytes() / 1048576.0F),
-                CT_X + 20.0F, y + 18.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-        button(current, "立即清理", CT_X + CT_W - 28.0F - 96.0F, y + 2.0F, 96.0F, 32.0F, false,
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        manager.cleanCacheNow();
-                    }
-                });
-        y += 44.0F;
-        y = settingRowHeader(current, "账号", y);
-        boolean logged = m.profile() != null;
-        button(current, logged ? "退出登录" : "扫码登录", CT_X + 8.0F, y + 6.0F, 132.0F, 38.0F, !logged,
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        if (manager.profile() != null) {
-                            manager.logout();
-                        } else {
-                            qrOpen = true;
-                            manager.startQrLogin();
-                        }
-                    }
-                });
-        ui.text(MusicTypeface.BODY, logged ? "已登录：" + m.profile().nickname : "未登录，仅能播放试听/免费曲目",
-                CT_X + 156.0F, y + 25.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-        y += 56.0F;
-        ui.text(MusicTypeface.CAPTION, "音频输出：Java Sound（独立于游戏 OpenAL 混音）",
-                CT_X + 8.0F, y + 10.0F, Material.withAlpha(current.onSurfaceVariant, 0.7F), UI.ALIGN_LEFT);
-        return y + 28.0F;
-    }
+   private float morph() {
+      if (ClickGuiBlur.enabled(this)) {
+         return 1.0F;
+      }
 
-    private float settingRowHeader(Scheme current, String title, float y) {
-        ui.text(MusicTypeface.LABEL, title, CT_X + 8.0F, y + 12.0F,
-                Material.withAlpha(current.primary, 0.95F), UI.ALIGN_LEFT);
-        return y + 30.0F;
-    }
+      float progress = this.open.progress();
+      float eased = (this.closing ? CLOSE_CURVE : OPEN_CURVE).get(Material.clamp(progress, 0.0F, 1.0F));
+      return this.closing ? 1.0F - eased : eased;
+   }
 
-    private float drawPlaylist(Scheme current) {
-        ui.scissorPush(CT_X, CT_Y, CT_W, CT_H);
-        float y = CT_Y + 6.0F;
-        ui.circle(CT_X + 24.0F, y + 14.0F, 16.0F, Material.withAlpha(current.onSurface, 0.08F));
-        ui.icon(I_BACK, CT_X + 24.0F, y + 14.0F, 16.0F, current.onSurface);
-        hits.add(new Hit(CT_X + 4.0F, y - 2.0F, 40.0F, 32.0F, new Runnable() {
+   private void drawMorph() {
+      float k = Material.clamp(this.morph(), 0.0F, 1.0F);
+      float targetX = this.closing ? this.closingBounds[0] : this.gx * this.scale;
+      float targetY = this.closing ? this.closingBounds[1] : this.gy * this.scale;
+      float targetW = this.closing ? this.closingBounds[2] : 840.0F * this.scale;
+      float targetH = this.closing ? this.closingBounds[3] : 520.0F * this.scale;
+      this.shellX = this.islandBounds[0] + (targetX - this.islandBounds[0]) * k;
+      this.shellY = this.islandBounds[1] + (targetY - this.islandBounds[1]) * k;
+      this.shellW = this.islandBounds[2] + (targetW - this.islandBounds[2]) * k;
+      this.shellH = this.islandBounds[3] + (targetH - this.islandBounds[3]) * k;
+      float smallRadius = this.endpointMini ? 24.0F * this.islandBounds[2] / MusicIsland.miniWidth() : this.islandBounds[3] / 2.0F;
+      float radius = smallRadius + (28.0F * this.scale - smallRadius) * k;
+      Scheme current = this.scheme();
+      int color = Material.mix(Theme.scheme().surfaceContainerHigh, current.surfaceContainer, k);
+      this.ui.shadow(this.shellX, this.shellY, this.shellW, this.shellH, radius, Math.round(3.0F + k));
+      this.ui.rounded(this.shellX, this.shellY, this.shellW, this.shellH, radius, color);
+      if (Theme.frost() && Blur.ready()) {
+         this.ui.frost(this.shellX, this.shellY, this.shellW, this.shellH, radius, color, 0.58F + 0.35F * k);
+      }
+
+      this.drawMorphArtwork(k);
+      this.drawMorphWindow(k, radius);
+   }
+
+   private void drawMorphArtwork(float k) {
+      float alpha = 1.0F - Material.clamp(k * 3.0F, 0.0F, 1.0F);
+      if (!(alpha <= 0.003F)) {
+         this.ui.scissorPush(this.shellX - 1.5F, this.shellY - 1.5F, Math.max(0.0F, this.shellW + 3.0F), Math.max(0.0F, this.shellH + 3.0F));
+         if (this.endpointMini && MusicIsland.hasTrack()) {
+            this.drawMorphArtworkBox(MusicIsland.miniWidth(), MusicIsland.miniHeight(), alpha, false);
+         } else {
+            Island island = WatermarkModule.island();
+            this.drawMorphArtworkBox(island.designWidth(), island.designHeight(), alpha, true);
+         }
+
+         this.ui.scissorPop();
+      }
+   }
+
+   private void drawMorphArtworkBox(float designWidth, float designHeight, float alpha, boolean islandRow) {
+      if (!(designWidth < 1.0F) && !(designHeight < 1.0F)) {
+         float endpoint = Math.min(this.islandBounds[2] / designWidth, this.islandBounds[3] / designHeight);
+         float fit = Math.min(this.shellW / designWidth, this.shellH / designHeight);
+         float factor = Math.min(endpoint, fit);
+         this.ui.push();
+         this.ui.translate(this.shellX + (this.shellW - designWidth * factor) / 2.0F, this.shellY + (this.shellH - designHeight * factor) / 2.0F);
+         this.ui.scale(factor, 0.0F, 0.0F);
+         this.ui.alphaPush(alpha);
+         if (islandRow) {
+            WatermarkModule.island().snapshot(this.ui, Theme.scheme(), WatermarkModule.instance == null || WatermarkModule.instance.logo());
+         } else {
+            MusicIsland.draw(this.ui, Theme.scheme(), designWidth, designHeight, 1.0F);
+         }
+
+         this.ui.alphaPop();
+         this.ui.pop();
+      }
+   }
+
+   private void drawMorphWindow(float k, float radius) {
+      float alpha = Material.clamp((k - 0.15F) / 0.65F, 0.0F, 1.0F);
+      if (!(alpha <= 0.003F)) {
+         float inset = radius * (1.0F - k) * 0.3F + 1.0F;
+         this.drawScale = this.scale;
+         this.drawX = this.gx * this.scale;
+         this.drawY = this.gy * this.scale;
+         this.ui.scissorPush(this.shellX + inset, this.shellY + inset, Math.max(0.0F, this.shellW - inset * 2.0F), Math.max(0.0F, this.shellH - inset * 2.0F));
+         this.ui.push();
+         this.ui.translate(this.shellX, this.shellY + (1.0F - k) * -8.0F);
+         this.ui.scale(this.drawScale, 0.0F, 0.0F);
+         this.ui.alphaPush(alpha);
+         this.drawWindow();
+         this.ui.alphaPop();
+         this.ui.pop();
+         this.ui.scissorPop();
+      }
+   }
+
+   public boolean deferClose() {
+      if (this.closeCommitted) {
+         return false;
+      }
+
+      if (!this.closing) {
+         this.closingBounds = this.shellW > 0.0F ? new float[]{this.shellX, this.shellY, this.shellW, this.shellH} : (float[])this.islandBounds.clone();
+         this.closing = true;
+         this.returnMini = !WatermarkModule.countdownVisible() && MusicIsland.hasTrack();
+         this.endpointMini = this.returnMini;
+         Island island = WatermarkModule.island();
+         island.returnFromMusic(this.returnMini);
+         this.islandBounds = island.measure();
+         this.open.to(0.0F, 280.0F, Ease.LINEAR);
+         this.scrim.to(0.0F, 220.0F, Ease.DECELERATE);
+         this.draggingProgress = this.draggingVolume = false;
+         this.draggingSlider = null;
+      }
+
+      return true;
+   }
+
+   private boolean interactive() {
+      return ClickGuiBlur.enabled(this) ? ClickGuiBlur.interactive(this) : !this.closing && this.open.isDone();
+   }
+
+   private void drawBackdrop() {
+      Scheme current = this.scheme();
+      if (this.field_146297_k.field_71441_e != null && this.field_146297_k.field_71439_g != null) {
+         if (Theme.frost()) {
+            Blur.prepare();
+         }
+
+         this.ui.rect(0.0F, 0.0F, this.field_146294_l, this.field_146295_m, Theme.scrim(this.scrim.value()));
+      } else {
+         this.ui.rect(0.0F, 0.0F, this.field_146294_l, this.field_146295_m, current.surface);
+         this.ui.gradient(0.0F, 0.0F, this.field_146294_l, this.field_146295_m, current.surfaceContainerLow, current.surface);
+      }
+   }
+
+   private void drawWindow() {
+      Scheme current = this.scheme();
+      this.ui.scissorPush(1.0F, 1.0F, 838.0F, 518.0F);
+      this.drawRail(current);
+      this.drawHeader(current);
+      if (this.lyricOpen) {
+         this.lyricPanel.draw(this.ui, current, 70.0F, 56.0F, 750.0F, 380.0F);
+      } else if (this.playlistOpen) {
+         this.drawPlaylist(current);
+      } else {
+         this.drawContent(current);
+      }
+
+      this.drawMiniBar(current);
+      this.drawSearchHistory(current);
+      if (this.qrOpen) {
+         this.drawQrOverlay(current);
+      }
+
+      this.ui.scissorPop();
+   }
+
+   private void drawRail(Scheme current) {
+      MusicScreen.Page[] pages = new MusicScreen.Page[]{MusicScreen.Page.HOME, MusicScreen.Page.SEARCH, MusicScreen.Page.MINE, MusicScreen.Page.SETTINGS};
+      String[] icons = new String[]{"\ue88a", "\ue8b6", "\ue7fd", "\ue8b8"};
+      String[] labels = new String[]{"推荐", "搜索", "我的", "设置"};
+      float cx = 29.0F;
+
+      for (int i = 0; i < pages.length; i++) {
+         final MusicScreen.Page target = pages[i];
+         boolean selected = this.page == target && !this.playlistOpen && !this.lyricOpen;
+         float top = 18.0F + i * 56.0F;
+         float iconY = top + 16.0F;
+         boolean hovered = this.mouseX >= 8.0F && this.mouseX < 50.0F && this.mouseY >= top && this.mouseY < top + 56.0F;
+         if (selected) {
+            this.ui.rounded(cx - 19.0F, iconY - 14.0F, 38.0F, 28.0F, 14.0F, Material.withAlpha(current.secondaryContainer, 0.95F));
+         } else if (hovered) {
+            this.ui.rounded(cx - 19.0F, iconY - 14.0F, 38.0F, 28.0F, 14.0F, Material.withAlpha(current.onSurface, 0.08F));
+         }
+
+         int iconColor = selected ? current.onSecondaryContainer : current.onSurfaceVariant;
+         this.ui.icon(icons[i], cx, iconY, 19.0F, iconColor);
+         this.ui.text(MusicTypeface.MICRO, labels[i], cx, top + 40.0F, selected ? current.onSurface : Material.withAlpha(current.onSurfaceVariant, 0.85F), 1);
+         this.hits.add(new MusicScreen.Hit(8.0F, top, 42.0F, 56.0F, new Runnable() {
             @Override
             public void run() {
-                playlistOpen = false;
-                scroll.set(0.0F);
+               MusicScreen.this.page = target;
+               MusicScreen.this.playlistOpen = false;
+               MusicScreen.this.lyricOpen = false;
+               MusicScreen.this.qrOpen = false;
+               MusicScreen.this.scroll.set(0.0F);
             }
-        }));
-        ui.text(MusicTypeface.LABEL, manager.playlistLoading() ? "加载中…" : manager.playlistTracks().size() + " 首",
-                CT_X + 48.0F, y + 14.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-        y += 38.0F;
-        // The track list scrolls under a fixed header, so it gets its own clip: without it the
-        // first row slid up through the back chip and the count.
-        ui.scissorPush(CT_X, y, CT_W, CT_Y + CT_H - y);
-        float start = y - scroll.value();
-        float end = songList(current, manager.playlistTracks(), start, manager.playlistTitle());
-        ui.scissorPop();
-        contentHeight = end - start + 12.0F;
-        contentScrollable = contentHeight > (CT_Y + CT_H - y);
-        ui.scissorPop();
-        return 0.0F;
-    }
+         }));
+      }
 
-    private float songList(Scheme current, List<Song> songs, float y, String header) {
-        if (songs.isEmpty()) {
-            ui.text(MusicTypeface.BODY, manager.playlistLoading() ? "正在加载曲目…" : "这里还没有歌曲",
-                    CT_X + 8.0F, y + 16.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-            return y + 44.0F;
-        }
-        Song playing = manager.current();
-        for (int i = 0; i < songs.size(); i++) {
-            final Song song = songs.get(i);
-            float rowY = y + i * ROW_PITCH;
-            // Cull rows outside the list viewport. They were still drawn (and, worse, still asked
-            // CoverCache for artwork) for the whole playlist, so opening a 70-track playlist
-            // requested 70+ covers in one frame and thrashed the texture cache.
-            if (rowY + ROW_PITCH < CT_Y - 8.0F || rowY > CT_Y + CT_H + 8.0F) {
-                continue;
+      this.ui.icon("\ue5cf", cx, 482.0F, 22.0F, current.onSurfaceVariant);
+      this.ui.text(MusicTypeface.MICRO, "收起", cx, 503.0F, current.onSurfaceVariant, 1);
+      this.hits.add(new MusicScreen.Hit(8.0F, 462.0F, 42.0F, 48.0F, () -> this.field_146297_k.func_147108_a(null)));
+   }
+
+   private void drawHeader(Scheme current) {
+      String title = this.playlistOpen
+         ? this.manager.playlistTitle()
+         : (
+            this.lyricOpen
+               ? "歌词"
+               : (
+                  this.page == MusicScreen.Page.HOME
+                     ? "推荐"
+                     : (this.page == MusicScreen.Page.SEARCH ? "搜索" : (this.page == MusicScreen.Page.MINE ? "我的" : "设置"))
+               )
+         );
+      boolean showSearch = !this.playlistOpen && !this.lyricOpen;
+      float titleWidth = showSearch ? 96.0F : 300.0F;
+      this.ui.text(DISPLAY, this.ui.truncate(DISPLAY, title, titleWidth), 86.0F, 28.0F, current.onSurface, 0);
+      float avatarSize = 40.0F;
+      float avatarX = 816.0F - avatarSize;
+      float searchX = 198.0F;
+      float searchW = Math.min(400.0F, avatarX - 24.0F - searchX);
+      float searchY = 8.0F;
+      this.searchRectX = searchX;
+      this.searchRectY = searchY;
+      this.searchRectW = showSearch ? searchW : 0.0F;
+      this.searchRectH = 40.0F;
+      boolean focused = this.searchFocused;
+      if (showSearch) {
+         this.ui.rounded(searchX, searchY, searchW, 40.0F, 20.0F, focused ? current.surfaceContainerHighest : current.surfaceContainerHigh);
+         if (focused) {
+            this.ui.outline(searchX, searchY, searchW, 40.0F, 20.0F, 2.0F, Material.withAlpha(current.primary, 0.9F));
+         }
+
+         this.ui.icon("\ue8b6", searchX + 20.0F, searchY + 20.0F, 17.0F, current.onSurfaceVariant);
+         String displayed = this.searchText.isEmpty() ? "搜索歌曲、歌手" : this.searchText;
+         int textColor = this.searchText.isEmpty() ? Material.withAlpha(current.onSurfaceVariant, 0.75F) : current.onSurface;
+         float textSpace = this.searchText.isEmpty() ? 52.0F : 84.0F;
+         this.ui.text(SEARCH, this.ui.truncate(SEARCH, displayed, searchW - textSpace), searchX + 38.0F, searchY + 20.0F, textColor, 0);
+         if (focused) {
+            ImeOverlay.anchor(searchX + 38.0F + Math.min(SEARCH.width(this.searchText), searchW - 48.0F), searchY, 40.0F);
+         }
+
+         if (focused && System.currentTimeMillis() / 530L % 2L == 0L) {
+            float caretX = searchX + 38.0F + SEARCH.width(this.searchText) + 1.0F;
+            this.ui.rect(caretX, searchY + 12.0F, 1.6F, 16.0F, current.primary);
+         }
+
+         this.hits.add(new MusicScreen.Hit(searchX, searchY, searchW, 40.0F, new Runnable() {
+            @Override
+            public void run() {
+               MusicScreen.this.searchFocused = true;
+               MusicScreen.this.caretAt = System.currentTimeMillis();
             }
-            boolean isCurrent = playing != null && playing.id == song.id && manager.isPlaying();
-            boolean hovered = inside(CT_X + 8.0F, rowY, CT_W - 16.0F, ROW_PITCH - 6.0F);
+         }));
+         if (!this.searchText.isEmpty()) {
+            float clearX = searchX + searchW - 30.0F;
+            float clearY = searchY + 10.0F;
+            boolean clearHovered = this.inside(clearX, clearY, 22.0F, 22.0F);
+            if (clearHovered) {
+               this.ui.rounded(clearX - 1.0F, clearY - 1.0F, 24.0F, 24.0F, 12.0F, Material.withAlpha(current.onSurface, 0.1F));
+            }
+
+            this.ui.icon("\ue5cd", clearX + 10.0F, clearY + 10.0F, 14.0F, current.onSurfaceVariant);
+            this.hits.add(new MusicScreen.Hit(clearX, clearY, 22.0F, 22.0F, new Runnable() {
+               @Override
+               public void run() {
+                  MusicScreen.this.searchText = "";
+                  MusicScreen.this.searchFocused = true;
+                  MusicScreen.this.caretAt = System.currentTimeMillis();
+               }
+            }));
+         }
+      }
+
+      Profile profile = this.manager.profile();
+      this.ui.rounded(avatarX, searchY, avatarSize, avatarSize, avatarSize / 2.0F, Material.withAlpha(current.surfaceContainerHighest, 1.0F));
+      if (profile != null) {
+         ResourceLocation avatar = CoverCache.get(profile.avatar(80));
+         if (avatar != null) {
+            this.ui.imageRounded(avatar, avatarX, searchY, avatarSize, avatarSize, avatarSize / 2.0F, -1);
+         } else {
+            this.ui.icon("\ue7fd", avatarX + avatarSize / 2.0F, searchY + avatarSize / 2.0F, 20.0F, current.onSurfaceVariant);
+         }
+      } else {
+         this.ui.icon("\ue7fd", avatarX + avatarSize / 2.0F, searchY + avatarSize / 2.0F, 20.0F, current.onSurfaceVariant);
+      }
+
+      this.hits.add(new MusicScreen.Hit(avatarX, searchY, avatarSize, avatarSize, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.page = MusicScreen.Page.MINE;
+            MusicScreen.this.playlistOpen = false;
+            MusicScreen.this.lyricOpen = false;
+            MusicScreen.this.qrOpen = MusicScreen.this.manager.profile() == null;
+            MusicScreen.this.scroll.set(0.0F);
+         }
+      }));
+   }
+
+   private void drawContent(Scheme current) {
+      this.ui.scissorPush(70.0F, 56.0F, 750.0F, 380.0F);
+      float y = 56.0F - this.scroll.value();
+      switch (this.page) {
+         case HOME:
+            y = this.drawHome(current, y);
+            break;
+         case SEARCH:
+            y = this.drawSearchPage(current, y);
+            break;
+         case MINE:
+            y = this.drawMine(current, y);
+            break;
+         default:
+            y = this.drawSettings(current, y);
+      }
+
+      this.contentHeight = y - (56.0F - this.scroll.value()) + 12.0F;
+      this.contentScrollable = this.contentHeight > 380.0F;
+      this.ui.scissorPop();
+   }
+
+   private float drawHome(Scheme current, float y) {
+      this.ui.text(DISPLAY, this.greeting(), 78.0F, y + 18.0F, current.onSurface, 0);
+      y += 44.0F;
+      y = this.section(current, "推荐歌单", y);
+      this.homeLayoutChip(current, y);
+      this.homeCoverY = -1000.0F;
+      List<Playlist> home = this.manager.home();
+      if (home.isEmpty()) {
+         this.ui.text(MusicTypeface.BODY, this.manager.homeLoading() ? "正在加载…" : "暂无推荐（登录后可看到每日推荐）", 78.0F, y + 12.0F, current.onSurfaceVariant, 0);
+         y += 40.0F;
+      } else if (this.manager.coverFlow()) {
+         y = this.drawHomeCarousel(current, home, y);
+      } else {
+         y = this.grid(current, home, y, 5, true);
+      }
+
+      y += 8.0F;
+      List<Playlist> mine = this.manager.myPlaylists();
+      if (!mine.isEmpty()) {
+         y = this.section(current, "我的歌单", y);
+         y = this.grid(current, mine, y, 5, true);
+      }
+
+      return y;
+   }
+
+   private void homeLayoutChip(Scheme current, float y) {
+      float w = 92.0F;
+      float h = 24.0F;
+      float x = 820.0F - w - 8.0F;
+      float cy = y - 30.0F;
+      boolean hovered = this.inside(x, cy, w, h);
+      this.ui.rounded(x, cy, w, h, 12.0F, Material.withAlpha(current.surfaceContainerHighest, hovered ? 0.95F : 0.72F));
+      this.ui.text(MusicTypeface.LABEL_TIGHT, this.manager.coverFlow() ? "封面流" : "普通样式", x + w / 2.0F, cy + h / 2.0F, current.onSurfaceVariant, 1);
+      this.hits.add(new MusicScreen.Hit(x, cy, w, h, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.toggleCoverFlow();
+            MusicScreen.this.homeCoverPosition = 0.0F;
+            MusicScreen.this.homeCoverTarget = 0.0F;
+            MusicScreen.this.scroll.set(0.0F);
+         }
+      }));
+   }
+
+   private float drawHomeCarousel(Scheme current, List<Playlist> playlists, float y) {
+      float stageY = y + 4.0F;
+      float stageH = 258.0F;
+      float centerX = 445.0F;
+      float centerY = stageY + 112.0F;
+      this.homeCoverY = stageY;
+      int maxIndex = Math.max(0, playlists.size() - 1);
+      this.homeCoverTarget = Material.clamp(this.homeCoverTarget, 0.0F, maxIndex);
+      float ease = Math.min(1.0F, Math.max(0.08F, this.delta / 90.0F));
+      this.homeCoverPosition = this.homeCoverPosition + (this.homeCoverTarget - this.homeCoverPosition) * ease;
+      if (Math.abs(this.homeCoverTarget - this.homeCoverPosition) < 0.002F) {
+         this.homeCoverPosition = this.homeCoverTarget;
+      }
+
+      return this.drawPerspectiveCarousel(current, playlists, y, stageY, 258.0F, 445.0F, centerY, maxIndex);
+   }
+
+   private float drawPerspectiveCarousel(
+      Scheme current, List<Playlist> playlists, float y, float stageY, float stageH, float centerX, float centerY, int maxIndex
+   ) {
+      this.ui.rounded(78.0F, stageY, 734.0F, stageH, 22.0F, Material.withAlpha(current.surfaceContainer, 0.62F));
+      final int count = playlists.size();
+      List<Integer> order = new ArrayList<>();
+      int first = Math.max(0, (int)Math.floor(this.homeCoverPosition) - 8);
+      int last = Math.min(count - 1, (int)Math.ceil(this.homeCoverPosition) + 8);
+
+      for (int i = first; i <= last; i++) {
+         order.add(i);
+      }
+
+      Collections.sort(order, new Comparator<Integer>() {
+         public int compare(Integer a, Integer b) {
+            return Float.compare(MusicScreen.this.depthFor(a, count), MusicScreen.this.depthFor(b, count));
+         }
+      });
+
+      for (Integer value : order) {
+         int i = value;
+         float[] pose = this.poseFor(i, count);
+         float x = pose[0];
+         float yy = pose[1];
+         float z = pose[2];
+         float yaw = pose[3];
+         float pitch = pose[4];
+         float size = pose[5];
+         float focus = Math.max(0.0F, 1.0F - Math.abs(i - this.homeCoverPosition));
+         this.drawPerspectiveAlbum(
+            current,
+            playlists.get(i),
+            centerX,
+            centerY,
+            x,
+            yy,
+            z,
+            yaw,
+            pitch,
+            size * (1.0F + focus * 0.06F),
+            Math.max(0.3F, 1.0F - Math.abs(i - this.homeCoverPosition) * 0.07F)
+         );
+         float[] bounds = this.projectedBounds(centerX, centerY, x, yy, z, yaw, pitch, size);
+         final int itemIndex = i;
+         this.hits.add(new MusicScreen.Hit(bounds[0] - 8.0F, bounds[1] - 8.0F, bounds[2] - bounds[0] + 16.0F, bounds[3] - bounds[1] + 16.0F, new Runnable() {
+            @Override
+            public void run() {
+               if (Math.abs(itemIndex - MusicScreen.this.homeCoverPosition) > 0.48F) {
+                  MusicScreen.this.homeCoverTarget = itemIndex;
+               } else {
+                  Playlist selected = playlists.get(itemIndex);
+                  MusicScreen.this.manager.openPlaylist(selected.id, selected.name);
+                  MusicScreen.this.playlistOpen = true;
+                  MusicScreen.this.lyricOpen = false;
+                  MusicScreen.this.scroll.set(0.0F);
+               }
+            }
+         }));
+      }
+
+      int selected = Material.clamp(Math.round(this.homeCoverPosition), 0, maxIndex);
+      Playlist focus = playlists.get(selected);
+      this.ui.text(MusicTypeface.HEADLINE, this.ui.truncate(MusicTypeface.HEADLINE, focus.name, 650.0F), centerX, stageY + 216.0F, current.onSurface, 1);
+      this.ui.text(MusicTypeface.CAPTION, focus.trackCount + " 首歌   ·   滚轮或拖动切换", centerX, stageY + 239.0F, current.onSurfaceVariant, 1);
+      return y + stageH + 6.0F;
+   }
+
+   private float depthFor(int index, int count) {
+      return -6.0F - (index / 2 - this.homeCoverPosition / 2.0F) * 3.15F;
+   }
+
+   private float[] poseFor(int i, int count) {
+      float d = i - this.homeCoverPosition;
+      float x = i % 2 == 0 ? -3.0F : 3.0F;
+      float y = 0.0F;
+      float z = -6.0F - (i / 2 - this.homeCoverPosition / 2.0F) * 3.15F;
+      float yaw = i % 2 == 0 ? 0.95F : -0.95F;
+      float pitch = 0.0F;
+      float size = 0.92F;
+      float focus = Math.max(0.0F, 1.0F - Math.abs(d));
+      x *= 1.0F - focus * 0.2F;
+      y *= 1.0F - focus * 0.15F;
+      z += focus * 0.7F;
+      return new float[]{x, y, z, yaw, pitch, size};
+   }
+
+   private void drawPerspectiveAlbum(
+      Scheme scheme, Playlist playlist, float cx, float cy, float x, float y, float z, float yaw, float pitch, float size, float alpha
+   ) {
+      float[] p = this.projectedCorners(cx, cy, x, y, z, yaw, pitch, size);
+      ResourceLocation cover = CoverCache.get(playlist.cover(320));
+      if (cover != null) {
+         this.ui.albumQuad(cover, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], alpha);
+      } else {
+         this.ui.rounded((p[0] + p[2] + p[4] + p[6]) / 4.0F - 36.0F, (p[1] + p[3] + p[5] + p[7]) / 4.0F - 36.0F, 72.0F, 72.0F, 12.0F, scheme.primaryContainer);
+      }
+   }
+
+   private float[] projectedCorners(float cx, float cy, float x, float y, float z, float yaw, float pitch, float size) {
+      float[] out = new float[8];
+      float focal = 225.0F;
+      float cosY = (float)Math.cos(yaw);
+      float sinY = (float)Math.sin(yaw);
+      float cosP = (float)Math.cos(pitch);
+      float sinP = (float)Math.sin(pitch);
+      float[][] q = new float[][]{{-size, size}, {-size, -size}, {size, -size}, {size, size}};
+
+      for (int i = 0; i < 4; i++) {
+         float lx = q[i][0];
+         float ly = q[i][1];
+         float rx = lx * cosY;
+         float rz = -lx * sinY;
+         float ry = ly * cosP - rz * sinP;
+         float zz = ly * sinP + rz * cosP + z;
+         float k = focal / Math.max(0.5F, -zz);
+         out[i * 2] = cx + (x + rx) * k;
+         out[i * 2 + 1] = cy - (y + ry) * k;
+      }
+
+      return out;
+   }
+
+   private float[] projectedBounds(float cx, float cy, float x, float y, float z, float yaw, float pitch, float size) {
+      float[] p = this.projectedCorners(cx, cy, x, y, z, yaw, pitch, size);
+      float minX = p[0];
+      float maxX = p[0];
+      float minY = p[1];
+      float maxY = p[1];
+
+      for (int i = 1; i < 4; i++) {
+         minX = Math.min(minX, p[i * 2]);
+         maxX = Math.max(maxX, p[i * 2]);
+         minY = Math.min(minY, p[i * 2 + 1]);
+         maxY = Math.max(maxY, p[i * 2 + 1]);
+      }
+
+      return new float[]{minX, minY, maxX, maxY};
+   }
+
+   private boolean overHomeCovers() {
+      return this.manager.coverFlow()
+         && this.page == MusicScreen.Page.HOME
+         && !this.playlistOpen
+         && !this.manager.home().isEmpty()
+         && this.mouseX >= 78.0F
+         && this.mouseX <= 812.0F
+         && this.mouseY >= this.homeCoverY
+         && this.mouseY <= this.homeCoverY + 258.0F;
+   }
+
+   private String greeting() {
+      int hour = Calendar.getInstance().get(11);
+      if (hour < 5) {
+         return "夜深了";
+      } else if (hour < 11) {
+         return "早上好";
+      } else if (hour < 14) {
+         return "中午好";
+      } else {
+         return hour < 18 ? "下午好" : "晚上好";
+      }
+   }
+
+   private float section(Scheme current, String title, float y) {
+      this.ui.text(MusicTypeface.HEADLINE, title, 78.0F, y + 14.0F, current.onSurface, 0);
+      return y + 32.0F;
+   }
+
+   private float grid(Scheme current, List<Playlist> playlists, float y, int columns, boolean withTitle) {
+      float gap = 10.0F;
+      float available = 734.0F;
+      float cardW = (available - gap * (columns - 1)) / columns;
+      float cardH = cardW + (withTitle ? 38.0F : 0.0F);
+      int rows = (playlists.size() + columns - 1) / columns;
+
+      for (int i = 0; i < playlists.size(); i++) {
+         Playlist playlist = playlists.get(i);
+         int column = i % columns;
+         int row = i / columns;
+         float x = 78.0F + column * (cardW + gap);
+         float cy = y + row * (cardH + gap);
+         boolean hovered = this.inside(x, cy, cardW, cardH);
+         if (hovered) {
+            this.ui.rounded(x - 2.0F, cy - 2.0F, cardW + 4.0F, cardH + 4.0F, 18.0F, Material.withAlpha(current.onSurface, 0.06F));
+         }
+
+         this.ui.rounded(x, cy, cardW, cardH, 16.0F, current.surfaceContainerHigh);
+         ResourceLocation cover = CoverCache.get(playlist.cover(220));
+         if (cover != null) {
+            this.ui.imageRounded(cover, x + 5.0F, cy + 5.0F, cardW - 10.0F, cardW - 10.0F, 12.0F, -1);
+         } else {
+            this.ui.rounded(x + 5.0F, cy + 5.0F, cardW - 10.0F, cardW - 10.0F, 12.0F, Material.withAlpha(current.primaryContainer, 0.55F));
+            this.ui.icon("\ue405", x + cardW / 2.0F, cy + cardW / 2.0F, 22.0F, Material.withAlpha(current.onPrimaryContainer, 0.8F));
+         }
+
+         this.ui.text(CARD_TITLE, this.ui.truncate(CARD_TITLE, playlist.name, cardW - 16.0F), x + 8.0F, cy + cardW + 2.0F, current.onSurface, 0);
+         this.ui.text(MusicTypeface.CAPTION, playlist.trackCount + " 首", x + 8.0F, cy + cardW + 20.0F, Material.withAlpha(current.onSurfaceVariant, 0.9F), 0);
+         final long id = playlist.id;
+         final String name = playlist.name;
+         this.hits.add(new MusicScreen.Hit(x, cy, cardW, cardH, new Runnable() {
+            @Override
+            public void run() {
+               MusicScreen.this.manager.openPlaylist(id, name);
+               MusicScreen.this.playlistOpen = true;
+               MusicScreen.this.lyricOpen = false;
+               MusicScreen.this.scroll.set(0.0F);
+            }
+         }));
+      }
+
+      return y + rows * (cardH + gap);
+   }
+
+   private float drawSearchPage(Scheme current, float y) {
+      String query = this.manager.searchQuery();
+      if (query.isEmpty()) {
+         List<String> history = this.manager.searchHistory();
+         if (history.isEmpty()) {
+            this.ui.text(MusicTypeface.BODY, "输入关键字搜索网易云音乐", 78.0F, y + 16.0F, current.onSurfaceVariant, 0);
+            return y + 40.0F;
+         } else {
+            y = this.section(current, "最近搜索", y);
+            float after = this.historyRows(current, 78.0F, y, 734.0F, 6);
+            this.clearHistoryRow(current, 78.0F, after + 2.0F, 734.0F);
+            return after + 34.0F;
+         }
+      } else {
+         List<Song> results = this.manager.searchResults();
+         if (this.manager.searching() && results.isEmpty()) {
+            this.ui.text(MusicTypeface.BODY, "正在搜索…", 78.0F, y + 16.0F, current.onSurfaceVariant, 0);
+            return y + 40.0F;
+         } else if (results.isEmpty()) {
+            String message = this.manager.searchError() != null ? this.manager.searchError() : "没有找到结果";
+            this.ui.text(MusicTypeface.BODY, message, 78.0F, y + 16.0F, current.onSurfaceVariant, 0);
+            return y + 40.0F;
+         } else {
+            this.ui
+               .text(MusicTypeface.LABEL, "找到 " + results.size() + " 首  ·  " + query, 78.0F, y + 12.0F, Material.withAlpha(current.onSurfaceVariant, 0.9F), 0);
+            y += 28.0F;
+            return this.songList(current, results, y, null);
+         }
+      }
+   }
+
+   private float drawMine(Scheme current, float y) {
+      Profile profile = this.manager.profile();
+      if (profile == null) {
+         float cardH = 132.0F;
+         this.ui.rounded(78.0F, y, 734.0F, cardH, 20.0F, current.surfaceContainerHigh);
+         this.ui.text(MusicTypeface.HEADLINE_LARGE, "登录网易云音乐", 98.0F, y + 34.0F, current.onSurface, 0);
+         this.ui.text(MusicTypeface.BODY, "扫码登录后可同步歌单、查看每日推荐", 98.0F, y + 62.0F, current.onSurfaceVariant, 0);
+         this.button(current, "扫码登录", 98.0F, y + 86.0F, 132.0F, 36.0F, true, new Runnable() {
+            @Override
+            public void run() {
+               MusicScreen.this.qrOpen = true;
+               MusicScreen.this.manager.startQrLogin();
+            }
+         });
+         y += cardH + 12.0F;
+         if (!this.manager.myPlaylists().isEmpty()) {
+            y = this.section(current, "我的歌单", y);
+            y = this.grid(current, this.manager.myPlaylists(), y, 5, true);
+         }
+
+         return y;
+      } else {
+         this.ui.rounded(78.0F, y, 734.0F, 96.0F, 20.0F, current.surfaceContainerHigh);
+         ResourceLocation avatar = CoverCache.get(profile.avatar(160));
+         if (avatar != null) {
+            this.ui.imageRounded(avatar, 94.0F, y + 20.0F, 56.0F, 56.0F, 28.0F, -1);
+         } else {
+            this.ui.circle(122.0F, y + 48.0F, 28.0F, Material.withAlpha(current.primaryContainer, 0.8F));
+            this.ui.icon("\ue7fd", 122.0F, y + 48.0F, 22.0F, current.onPrimaryContainer);
+         }
+
+         this.ui
+            .text(
+               MusicTypeface.HEADLINE_LARGE, this.ui.truncate(MusicTypeface.HEADLINE_LARGE, profile.nickname, 320.0F), 166.0F, y + 38.0F, current.onSurface, 0
+            );
+         this.ui
+            .text(
+               MusicTypeface.BODY,
+               profile.vipType > 0 ? "VIP 会员" : "普通用户",
+               166.0F,
+               y + 62.0F,
+               profile.vipType > 0 ? Material.withAlpha(-670398, 1.0F) : current.onSurfaceVariant,
+               0
+            );
+         this.button(current, "退出登录", 690.0F, y + 30.0F, 106.0F, 36.0F, false, new Runnable() {
+            @Override
+            public void run() {
+               MusicScreen.this.manager.logout();
+            }
+         });
+         y += 108.0F;
+         y = this.section(current, "我的歌单", y);
+         List<Playlist> mine = this.manager.myPlaylists();
+         if (mine.isEmpty()) {
+            this.ui.text(MusicTypeface.BODY, this.manager.myPlaylistsLoading() ? "正在加载…" : "暂无歌单", 78.0F, y + 12.0F, current.onSurfaceVariant, 0);
+            return y + 40.0F;
+         } else {
+            return this.grid(current, mine, y, 5, true);
+         }
+      }
+   }
+
+   private float drawSettings(Scheme current, float y) {
+      MusicManager m = this.manager;
+      y = this.settingRowHeader(current, "播放", y);
+      y = this.sliderRow(current, "音量", Math.round(m.volume() * 100.0F) + "%", y, m.volume(), 0.0F, 1.0F, new MusicScreen.FloatSetter() {
+         @Override
+         public void set(float value) {
+            MusicScreen.this.manager.setVolume(value);
+         }
+      });
+      y = this.chipRow(
+         current,
+         "音质",
+         new String[]{"标准", "较高", "极高", "无损"},
+         new String[]{"standard", "higher", "exhigh", "lossless"},
+         new String[]{m.streamLevel()},
+         1,
+         y,
+         new MusicScreen.StringSetter() {
+            @Override
+            public void set(String value) {
+               MusicScreen.this.manager.setStreamLevel(value);
+            }
+         }
+      );
+      y = this.settingRowHeader(current, "外观", y);
+      y = this.switchRow(current, "封面取色", "整个界面按专辑封面重新配色", y, m.coverTint(), new MusicScreen.BooleanSetter() {
+         @Override
+         public void set(boolean value) {
+            MusicScreen.this.manager.setCoverTint(value);
+         }
+      });
+      y = this.sliderRow(
+         current, "歌词字号", String.format("%.0f%%", m.lyricScale() * 100.0F), y, (m.lyricScale() - 0.8F) / 0.6F, 0.0F, 1.0F, new MusicScreen.FloatSetter() {
+            @Override
+            public void set(float value) {
+               MusicScreen.this.manager.setLyricScale(0.8F + value * 0.6F);
+            }
+         }
+      );
+      y = this.switchRow(current, "歌词动效", "逐字扫光、行滚动与呼吸放大", y, m.lyricAnimation(), new MusicScreen.BooleanSetter() {
+         @Override
+         public void set(boolean value) {
+            MusicScreen.this.manager.setLyricAnimation(value);
+         }
+      });
+      MusicLyricsModule lyricsHud = MusicLyricsModule.instance;
+      if (lyricsHud != null) {
+         y = this.switchRow(current, "HUD 歌词", "在游戏画面上显示同步歌词。", y, lyricsHud.isEnabled(), value -> {
+            if (value) {
+               lyricsHud.enable();
+            } else {
+               lyricsHud.disable();
+            }
+
+            Profiles.markModified();
+         });
+      }
+
+      LyricCardModule lyricCard = LyricCardModule.instance;
+      if (lyricCard != null) {
+         y = this.switchRow(current, "歌词卡片", "在屏幕顶部显示封面和全屏播放器的动态歌词。", y, lyricCard.isEnabled(), value -> {
+            if (value) {
+               lyricCard.enable();
+            } else {
+               lyricCard.disable();
+            }
+
+            Profiles.markModified();
+         });
+      }
+
+      if (WatermarkModule.musicDisplay != null) {
+         y = this.switchRow(
+            current, "灵动岛歌词", "在灵动岛上显示当前歌词。", y, WatermarkModule.musicShowsLyric(), value -> WatermarkModule.musicDisplay.setValue(value ? 1.0 : 0.0)
+         );
+      }
+
+      y = this.settingRowHeader(current, "3D 歌词", y);
+      final MusicManager.Lyrics3DSettings l3 = m.lyrics3d;
+      y = this.switchRow(current, "3D 歌词", "把当前歌词漂在世界里（歌词来自内置播放器）", y, l3.enabled, new MusicScreen.BooleanSetter() {
+         @Override
+         public void set(boolean value) {
+            l3.enabled = value;
+            MusicScreen.this.manager.saveSettings();
+         }
+      });
+      if (l3.enabled) {
+         y = this.sliderRow(current, "字号", Math.round(l3.scale * 100.0F) + "%", y, (l3.scale - 0.5F) / 1.5F, 0.0F, 1.0F, new MusicScreen.FloatSetter() {
+            @Override
+            public void set(float value) {
+               l3.scale = 0.5F + value * 1.5F;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.sliderRow(current, "距离", Math.round(l3.distance) + " 格", y, (l3.distance - 3.0F) / 37.0F, 0.0F, 1.0F, new MusicScreen.FloatSetter() {
+            @Override
+            public void set(float value) {
+               l3.distance = 3.0F + value * 37.0F;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.sliderRow(current, "左右位置", String.format("%.1f", l3.offsetX), y, (l3.offsetX + 8.0F) / 16.0F, 0.0F, 1.0F, new MusicScreen.FloatSetter() {
+            @Override
+            public void set(float value) {
+               l3.offsetX = -8.0F + value * 16.0F;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.sliderRow(current, "上下位置", String.format("%.1f", l3.offsetY), y, (l3.offsetY + 6.0F) / 12.0F, 0.0F, 1.0F, new MusicScreen.FloatSetter() {
+            @Override
+            public void set(float value) {
+               l3.offsetY = -6.0F + value * 12.0F;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.sliderRow(current, "散布角度", Math.round(l3.spread) + "°", y, l3.spread / 60.0F, 0.0F, 1.0F, new MusicScreen.FloatSetter() {
+            @Override
+            public void set(float value) {
+               l3.spread = value * 60.0F;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.switchRow(current, "发光", "暗处更醒目", y, l3.glow, new MusicScreen.BooleanSetter() {
+            @Override
+            public void set(boolean value) {
+               l3.glow = value;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.switchRow(current, "手绘抖动", "逐字低频抖动", y, l3.wiggle, new MusicScreen.BooleanSetter() {
+            @Override
+            public void set(boolean value) {
+               l3.wiggle = value;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.switchRow(current, "逐字弹出", "唱到哪个字就弹出哪个字", y, l3.wordPop, new MusicScreen.BooleanSetter() {
+            @Override
+            public void set(boolean value) {
+               l3.wordPop = value;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.switchRow(current, "彩虹色", "唱过的字按彩虹渐变", y, l3.rainbow, new MusicScreen.BooleanSetter() {
+            @Override
+            public void set(boolean value) {
+               l3.rainbow = value;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.switchRow(current, "中文翻译", "关闭后只显示原语言歌词", y, l3.translation, new MusicScreen.BooleanSetter() {
+            @Override
+            public void set(boolean value) {
+               l3.translation = value;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+         y = this.switchRow(current, "跟随视角", "关闭后固定在原处，出视野时自动拉回", y, l3.followView, new MusicScreen.BooleanSetter() {
+            @Override
+            public void set(boolean value) {
+               l3.followView = value;
+               MusicScreen.this.manager.saveSettings();
+            }
+         });
+      }
+
+      y = this.settingRowHeader(current, "缓存", y);
+      y = this.switchRow(current, "自动清理缓存", "超过上限时清理，正在播放的那首不动", y, m.autoCleanCache(), new MusicScreen.BooleanSetter() {
+         @Override
+         public void set(boolean value) {
+            MusicScreen.this.manager.setAutoCleanCache(value);
+         }
+      });
+      y = this.sliderRow(
+         current,
+         "缓存上限",
+         m.cacheLimitMb() + " MB",
+         y,
+         Math.max(0.0F, Math.min(1.0F, (m.cacheLimitMb() - 128.0F) / 3968.0F)),
+         0.0F,
+         1.0F,
+         new MusicScreen.FloatSetter() {
+            @Override
+            public void set(float value) {
+               int mb = Math.round((128.0F + value * 3968.0F) / 32.0F) * 32;
+               MusicScreen.this.manager.setCacheLimitMb(mb);
+            }
+         }
+      );
+      this.ui.text(MusicTypeface.BODY, "当前占用 " + String.format("%.1f MB", (float)m.cacheBytes() / 1048576.0F), 90.0F, y + 18.0F, current.onSurfaceVariant, 0);
+      this.button(current, "立即清理", 696.0F, y + 2.0F, 96.0F, 32.0F, false, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.cleanCacheNow();
+         }
+      });
+      y += 44.0F;
+      y = this.settingRowHeader(current, "账号", y);
+      boolean logged = m.profile() != null;
+      this.button(current, logged ? "退出登录" : "扫码登录", 78.0F, y + 6.0F, 132.0F, 38.0F, !logged, new Runnable() {
+         @Override
+         public void run() {
+            if (MusicScreen.this.manager.profile() != null) {
+               MusicScreen.this.manager.logout();
+            } else {
+               MusicScreen.this.qrOpen = true;
+               MusicScreen.this.manager.startQrLogin();
+            }
+         }
+      });
+      this.ui.text(MusicTypeface.BODY, logged ? "已登录：" + m.profile().nickname : "未登录，仅能播放试听/免费曲目", 226.0F, y + 25.0F, current.onSurfaceVariant, 0);
+      y += 56.0F;
+      this.ui.text(MusicTypeface.CAPTION, "音频输出：Java Sound（独立于游戏 OpenAL 混音）", 78.0F, y + 10.0F, Material.withAlpha(current.onSurfaceVariant, 0.7F), 0);
+      return y + 28.0F;
+   }
+
+   private float settingRowHeader(Scheme current, String title, float y) {
+      this.ui.text(MusicTypeface.LABEL, title, 78.0F, y + 12.0F, Material.withAlpha(current.primary, 0.95F), 0);
+      return y + 30.0F;
+   }
+
+   private float drawPlaylist(Scheme current) {
+      this.ui.scissorPush(70.0F, 56.0F, 750.0F, 380.0F);
+      float y = 62.0F;
+      this.ui.circle(94.0F, y + 14.0F, 16.0F, Material.withAlpha(current.onSurface, 0.08F));
+      this.ui.icon("\ue5c4", 94.0F, y + 14.0F, 16.0F, current.onSurface);
+      this.hits.add(new MusicScreen.Hit(74.0F, y - 2.0F, 40.0F, 32.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.playlistOpen = false;
+            MusicScreen.this.scroll.set(0.0F);
+         }
+      }));
+      this.ui
+         .text(
+            MusicTypeface.LABEL,
+            this.manager.playlistLoading() ? "加载中…" : this.manager.playlistTracks().size() + " 首",
+            118.0F,
+            y + 14.0F,
+            current.onSurfaceVariant,
+            0
+         );
+      y += 38.0F;
+      this.ui.scissorPush(70.0F, y, 750.0F, 436.0F - y);
+      float start = y - this.scroll.value();
+      float end = this.songList(current, this.manager.playlistTracks(), start, this.manager.playlistTitle());
+      this.ui.scissorPop();
+      this.contentHeight = end - start + 12.0F;
+      this.contentScrollable = this.contentHeight > 436.0F - y;
+      this.ui.scissorPop();
+      return 0.0F;
+   }
+
+   private float songList(Scheme current, List<Song> songs, float y, String header) {
+      if (songs.isEmpty()) {
+         this.ui.text(MusicTypeface.BODY, this.manager.playlistLoading() ? "正在加载曲目…" : "这里还没有歌曲", 78.0F, y + 16.0F, current.onSurfaceVariant, 0);
+         return y + 44.0F;
+      }
+
+      Song playing = this.manager.current();
+
+      for (int i = 0; i < songs.size(); i++) {
+         final Song song = songs.get(i);
+         float rowY = y + i * 64.0F;
+         if (!(rowY + 64.0F < 48.0F) && !(rowY > 444.0F)) {
+            boolean isCurrent = playing != null && playing.id == song.id && this.manager.isPlaying();
+            boolean hovered = this.inside(78.0F, rowY, 734.0F, 58.0F);
             if (hovered || isCurrent) {
-                ui.rounded(CT_X + 8.0F, rowY, CT_W - 16.0F, ROW_PITCH - 6.0F, 14.0F,
-                        Material.withAlpha(isCurrent ? current.primary : current.onSurface,
-                                isCurrent ? 0.16F : 0.06F));
+               this.ui
+                  .rounded(78.0F, rowY, 734.0F, 58.0F, 14.0F, Material.withAlpha(isCurrent ? current.primary : current.onSurface, isCurrent ? 0.16F : 0.06F));
             }
-            net.minecraft.util.ResourceLocation cover = CoverCache.get(song.cover(120));
-            float coverX = CT_X + 20.0F;
+
+            ResourceLocation cover = CoverCache.get(song.cover(120));
+            float coverX = 90.0F;
             float coverY = rowY + 6.0F;
             if (cover != null) {
-                ui.rounded(coverX, coverY, 44.0F, 44.0F, 10.0F, current.surfaceContainerHighest);
-                ui.imageRounded(cover, coverX, coverY, 44.0F, 44.0F, 10.0F, -1);
+               this.ui.rounded(coverX, coverY, 44.0F, 44.0F, 10.0F, current.surfaceContainerHighest);
+               this.ui.imageRounded(cover, coverX, coverY, 44.0F, 44.0F, 10.0F, -1);
             } else {
-                ui.rounded(coverX, coverY, 44.0F, 44.0F, 10.0F,
-                        Material.withAlpha(current.primaryContainer, 0.5F));
-                ui.icon(I_MUSIC, coverX + 22.0F, coverY + 22.0F, 18.0F,
-                        Material.withAlpha(current.onPrimaryContainer, 0.85F));
+               this.ui.rounded(coverX, coverY, 44.0F, 44.0F, 10.0F, Material.withAlpha(current.primaryContainer, 0.5F));
+               this.ui.icon("\ue405", coverX + 22.0F, coverY + 22.0F, 18.0F, Material.withAlpha(current.onPrimaryContainer, 0.85F));
             }
+
             int titleColor = isCurrent ? current.primary : current.onSurface;
-            ui.text(ROW, ui.truncate(ROW, song.name, CT_W - 220.0F), coverX + 60.0F, rowY + 20.0F,
-                    titleColor, UI.ALIGN_LEFT);
-            ui.text(ROW_SUB, ui.truncate(ROW_SUB, song.artist + "  ·  " + song.album, CT_W - 220.0F),
-                    coverX + 60.0F, rowY + 38.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-            ui.text(MusicTypeface.CAPTION, duration(song.durationMs), CT_X + CT_W - 24.0F, rowY + 29.0F,
-                    Material.withAlpha(current.onSurfaceVariant, 0.85F), UI.ALIGN_RIGHT);
-            hits.add(new Hit(CT_X + 8.0F, rowY, CT_W - 16.0F, ROW_PITCH - 6.0F, new Runnable() {
-                @Override
-                public void run() {
-                    manager.play(song, songs);
-                    lyricPanel.reset();
-                }
+            this.ui.text(ROW, this.ui.truncate(ROW, song.name, 530.0F), coverX + 60.0F, rowY + 20.0F, titleColor, 0);
+            this.ui
+               .text(ROW_SUB, this.ui.truncate(ROW_SUB, song.artist + "  ·  " + song.album, 530.0F), coverX + 60.0F, rowY + 38.0F, current.onSurfaceVariant, 0);
+            this.ui.text(MusicTypeface.CAPTION, duration(song.durationMs), 796.0F, rowY + 29.0F, Material.withAlpha(current.onSurfaceVariant, 0.85F), 2);
+            this.hits.add(new MusicScreen.Hit(78.0F, rowY, 734.0F, 58.0F, new Runnable() {
+               @Override
+               public void run() {
+                  MusicScreen.this.manager.play(song, songs);
+                  MusicScreen.this.lyricPanel.reset();
+               }
             }));
-        }
-        return y + songs.size() * ROW_PITCH;
-    }
+         }
+      }
 
-    private static String duration(long ms) {
-        if (ms <= 0L) {
-            return "--:--";
-        }
-        long seconds = ms / 1000L;
-        return String.format("%d:%02d", seconds / 60L, seconds % 60L);
-    }
+      return y + songs.size() * 64.0F;
+   }
 
-    /** {@code m:ss} for the transport clock, with a zero state instead of dashes. */
-    static String clock(long ms) {
-        long seconds = Math.max(0L, ms) / 1000L;
-        long remainder = seconds % 60L;
-        return seconds / 60L + (remainder < 10L ? ":0" : ":") + remainder;
-    }
+   private static String duration(long ms) {
+      if (ms <= 0L) {
+         return "--:--";
+      }
 
-    // ------------------------------------------------------------------ //
-    // Mini player
-    // ------------------------------------------------------------------ //
+      long seconds = ms / 1000L;
+      return String.format("%d:%02d", seconds / 60L, seconds % 60L);
+   }
 
-    private void drawMiniBar(Scheme current) {
-        float px = MINI_X + 4.0F;
-        float py = MINI_Y + 4.0F;
-        float pw = MINI_W - 8.0F;
-        float ph = MINI_H - 8.0F;
-        ui.shadow(px, py, pw, ph, 18.0F, 2);
-        ui.rounded(px, py, pw, ph, 18.0F, Material.withAlpha(current.surfaceContainerHigh, 0.97F));
-        if (Theme.frost() && Blur.ready()) {
-            ui.frost(px, py, pw, ph, 18.0F, current.surfaceContainerHigh, 0.82F);
-        }
+   static String clock(long ms) {
+      long seconds = Math.max(0L, ms) / 1000L;
+      long remainder = seconds % 60L;
+      return seconds / 60L + (remainder < 10L ? ":0" : ":") + remainder;
+   }
 
-        Song song = manager.current();
-        long duration = manager.durationMs();
-        float progress = duration > 0L ? Math.min(1.0F, manager.positionMs() / (float) duration) : 0.0F;
-        if (progressPreview >= 0.0F) {
-            progress = progressPreview;
-        }
+   private void drawMiniBar(Scheme current) {
+      float px = 62.0F;
+      float py = 440.0F;
+      float pw = 766.0F;
+      float ph = 76.0F;
+      this.ui.shadow(px, py, pw, ph, 18.0F, 2);
+      this.ui.rounded(px, py, pw, ph, 18.0F, Material.withAlpha(current.surfaceContainerHigh, 0.97F));
+      if (Theme.frost() && Blur.ready()) {
+         this.ui.frost(px, py, pw, ph, 18.0F, current.surfaceContainerHigh, 0.82F);
+      }
 
-        float trackX = px + 14.0F;
-        float trackW = pw - 28.0F - 104.0F;
-        float trackY = py + 9.0F;
-        if (song != null) {
-            WavyProgressIndicator.Style style = new WavyProgressIndicator.Style(40.0F, 0.42F, 28.0F,
-                    current.primary, Material.withAlpha(current.secondaryContainer, 0.9F));
-            WavyProgressIndicator.drawLinear(ui, trackX, trackY - 4.0F, trackW, 9.0F, progress, style);
-            hits.add(new ProgressHit(trackX, trackY - 12.0F, trackW, 26.0F, trackX, trackW));
+      Song song = this.manager.current();
+      long duration = this.manager.durationMs();
+      float progress = duration > 0L ? Math.min(1.0F, (float)this.manager.positionMs() / (float)duration) : 0.0F;
+      if (this.progressPreview >= 0.0F) {
+         progress = this.progressPreview;
+      }
 
-            long shownPosition = progressPreview >= 0.0F && duration > 0L
-                    ? (long) (duration * progressPreview) : manager.positionMs();
-            String time = clock(shownPosition) + " / " + clock(duration);
-            ui.text(MusicTypeface.CAPTION, time, px + pw - 14.0F, trackY,
-                    Material.withAlpha(current.onSurfaceVariant, 0.95F), UI.ALIGN_RIGHT);
-        }
+      float trackX = px + 14.0F;
+      float trackW = pw - 28.0F - 104.0F;
+      float trackY = py + 9.0F;
+      if (song != null) {
+         WavyProgressIndicator.Style style = new WavyProgressIndicator.Style(
+            40.0F, 0.42F, 28.0F, current.primary, Material.withAlpha(current.secondaryContainer, 0.9F)
+         );
+         WavyProgressIndicator.drawLinear(this.ui, trackX, trackY - 4.0F, trackW, 9.0F, progress, style);
+         this.hits.add(new MusicScreen.ProgressHit(trackX, trackY - 12.0F, trackW, 26.0F, trackX, trackW));
+         long shownPosition = this.progressPreview >= 0.0F && duration > 0L ? (long)((float)duration * this.progressPreview) : this.manager.positionMs();
+         String time = clock(shownPosition) + " / " + clock(duration);
+         this.ui.text(MusicTypeface.CAPTION, time, px + pw - 14.0F, trackY, Material.withAlpha(current.onSurfaceVariant, 0.95F), 2);
+      }
 
-        float coverSize = 52.0F;
-        float coverX = px + 14.0F;
-        float coverY = py + 18.0F;
-        ui.rounded(coverX, coverY, coverSize, coverSize, 12.0F, current.surfaceContainerHighest);
-        if (song != null) {
-            net.minecraft.util.ResourceLocation cover = CoverCache.get(song.cover(160));
-            if (cover != null) {
-                ui.imageRounded(cover, coverX, coverY, coverSize, coverSize, 12.0F, -1);
+      float coverSize = 52.0F;
+      float coverX = px + 14.0F;
+      float coverY = py + 18.0F;
+      this.ui.rounded(coverX, coverY, coverSize, coverSize, 12.0F, current.surfaceContainerHighest);
+      if (song != null) {
+         ResourceLocation cover = CoverCache.get(song.cover(160));
+         if (cover != null) {
+            this.ui.imageRounded(cover, coverX, coverY, coverSize, coverSize, 12.0F, -1);
+         } else {
+            this.ui.icon("\ue405", coverX + coverSize / 2.0F, coverY + coverSize / 2.0F, 20.0F, Material.withAlpha(current.onSurfaceVariant, 0.8F));
+         }
+      }
+
+      this.hits.add(new MusicScreen.Hit(coverX, coverY, coverSize, coverSize, new Runnable() {
+         @Override
+         public void run() {
+            if (MusicScreen.this.manager.current() != null) {
+               MusicScreen.this.lyricOpen = !MusicScreen.this.lyricOpen;
+               MusicScreen.this.lyricPanel.reset();
+            }
+         }
+      }));
+      float textX = coverX + coverSize + 14.0F;
+      float textW = 240.0F;
+      String title = song == null ? "未在播放" : song.name;
+      String artist = song == null ? "网易云音乐" : song.artist;
+      this.ui.text(ROW, this.ui.truncate(ROW, title, textW), textX, py + 30.0F, song == null ? current.onSurfaceVariant : current.onSurface, 0);
+      this.ui.text(ROW_SUB, this.ui.truncate(ROW_SUB, artist, textW), textX, py + 50.0F, Material.withAlpha(current.onSurfaceVariant, 0.9F), 0);
+      float centerX = px + pw / 2.0F;
+      float buttonY = py + ph / 2.0F;
+      this.transportButton(current, "\ue045", centerX - 84.0F, buttonY, 34.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.previous();
+            MusicScreen.this.lyricPanel.reset();
+         }
+      });
+      boolean playing = this.manager.isPlaying();
+      this.ui.shadow(centerX - 28.0F, buttonY - 17.0F, 56.0F, 34.0F, 17.0F, 1);
+      this.ui.rounded(centerX - 28.0F, buttonY - 17.0F, 56.0F, 34.0F, 17.0F, current.primary);
+      this.ui.icon(playing ? "\ue034" : "\ue037", centerX, buttonY, 20.0F, current.onPrimary);
+      this.hits.add(new MusicScreen.Hit(centerX - 28.0F, buttonY - 17.0F, 56.0F, 34.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.togglePlay();
+         }
+      }));
+      this.transportButton(current, "\ue044", centerX + 84.0F, buttonY, 34.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.next();
+            MusicScreen.this.lyricPanel.reset();
+         }
+      });
+      float rightX = px + pw - 34.0F;
+      boolean fullscreenHovered = this.inside(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F);
+      this.ui.rounded(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F, 12.0F, fullscreenHovered ? current.primary : current.secondaryContainer);
+      this.ui.icon("\ue5d0", rightX, buttonY, 21.0F, fullscreenHovered ? current.onPrimary : current.onSecondaryContainer);
+      this.hits
+         .add(new MusicScreen.Hit(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F, () -> this.field_146297_k.func_147108_a(new FullscreenLyricsScreen(this))));
+      if (fullscreenHovered) {
+         String label = UiLanguage.text("Fullscreen lyrics");
+         float labelW = this.ui.width(MusicTypeface.LABEL, label) + 18.0F;
+         float labelRight = rightX + 18.0F;
+         this.ui.rounded(labelRight - labelW, buttonY - 43.0F, labelW, 22.0F, 8.0F, current.inverseSurface);
+         this.ui.text(MusicTypeface.LABEL, label, labelRight - labelW / 2.0F, buttonY - 32.0F, current.inverseOnSurface, 1);
+      }
+
+      rightX -= 46.0F;
+      this.transportButton(current, "\ue8d2", rightX, buttonY, 30.0F, new Runnable() {
+         @Override
+         public void run() {
+            if (MusicScreen.this.manager.current() != null) {
+               MusicScreen.this.lyricOpen = !MusicScreen.this.lyricOpen;
+               MusicScreen.this.lyricPanel.reset();
+            }
+         }
+      });
+      rightX -= 42.0F;
+      String modeIcon = this.manager.repeat() == MusicManager.Repeat.ONE ? "\ue041" : "\ue040";
+      int modeColor = this.manager.repeat() == MusicManager.Repeat.OFF ? Material.withAlpha(current.onSurfaceVariant, 0.75F) : current.primary;
+      this.ui.icon(modeIcon, rightX, buttonY, 19.0F, this.manager.shuffle() ? current.primary : modeColor);
+      this.hits.add(new MusicScreen.Hit(rightX - 16.0F, buttonY - 16.0F, 32.0F, 32.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.cycleRepeat();
+         }
+      }));
+      rightX -= 42.0F;
+      this.ui
+         .icon(
+            this.manager.shuffle() ? "\ue043" : "\ue043",
+            rightX,
+            buttonY,
+            19.0F,
+            this.manager.shuffle() ? current.primary : Material.withAlpha(current.onSurfaceVariant, 0.75F)
+         );
+      this.hits.add(new MusicScreen.Hit(rightX - 16.0F, buttonY - 16.0F, 32.0F, 32.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.manager.toggleShuffle();
+         }
+      }));
+      rightX -= 44.0F;
+      this.ui.icon(this.manager.volume() <= 0.001F ? "\ue04f" : "\ue050", rightX, buttonY, 19.0F, Material.withAlpha(current.onSurfaceVariant, 0.9F));
+      this.hits.add(new MusicScreen.VolumeHit(rightX - 16.0F, buttonY - 16.0F, 32.0F, 32.0F, px + pw - 150.0F));
+      if (this.manager.isLoadingTrack() || this.manager.engine().isBuffering()) {
+         this.ui.text(MusicTypeface.CAPTION, this.manager.isLoadingTrack() ? "缓冲中…" : "解码中…", textX, py + 68.0F, Material.withAlpha(current.primary, 0.9F), 0);
+      } else if (this.manager.playbackError() != null) {
+         this.ui
+            .text(
+               MusicTypeface.CAPTION, this.ui.truncate(MusicTypeface.CAPTION, this.manager.playbackError(), textW + 40.0F), textX, py + 68.0F, current.error, 0
+            );
+      }
+   }
+
+   private void transportButton(Scheme current, String icon, float x, float y, float size, Runnable action) {
+      boolean hovered = this.inside(x - size / 2.0F, y - size / 2.0F, size, size);
+      if (hovered) {
+         this.ui.circle(x, y, size / 2.0F + 2.0F, Material.withAlpha(current.onSurface, 0.08F));
+      }
+
+      this.ui.icon(icon, x, y, size * 0.62F, current.onSurface);
+      this.hits.add(new MusicScreen.Hit(x - size / 2.0F, y - size / 2.0F, size, size, action));
+   }
+
+   private void drawQrOverlay(Scheme current) {
+      this.ui.rect(0.0F, 0.0F, 840.0F, 520.0F, Material.withAlpha(0, 0.55F));
+      float cardW = 340.0F;
+      float cardH = 420.0F;
+      float x = (840.0F - cardW) / 2.0F;
+      float y = (520.0F - cardH) / 2.0F;
+      this.ui.shadow(x, y, cardW, cardH, 24.0F, 3);
+      this.ui.rounded(x, y, cardW, cardH, 24.0F, current.surfaceContainerHigh);
+      this.ui.text(MusicTypeface.HEADLINE_LARGE, "扫码登录网易云", 420.0F, y + 30.0F, current.onSurface, 1);
+      this.ui.circle(x + cardW - 28.0F, y + 26.0F, 14.0F, Material.withAlpha(current.onSurface, 0.08F));
+      this.ui.icon("\ue5cd", x + cardW - 28.0F, y + 26.0F, 15.0F, current.onSurface);
+      this.hits.add(new MusicScreen.Hit(x + cardW - 42.0F, y + 12.0F, 28.0F, 28.0F, new Runnable() {
+         @Override
+         public void run() {
+            MusicScreen.this.qrOpen = false;
+            MusicScreen.this.manager.cancelQrLogin();
+         }
+      }));
+      float qrSize = 220.0F;
+      float qrX = 420.0F - qrSize / 2.0F;
+      float qrY = y + 70.0F;
+      this.ui.rounded(qrX - 10.0F, qrY - 10.0F, qrSize + 20.0F, qrSize + 20.0F, 16.0F, -1);
+      boolean[][] matrix = this.manager.qrMatrix();
+      if (matrix != null && matrix.length > 0) {
+         int modules = matrix.length;
+         float cell = qrSize / modules;
+         this.ui.push();
+         this.ui.scissorPush(qrX, qrY, qrSize, qrSize);
+
+         for (int row = 0; row < modules; row++) {
+            for (int col = 0; col < modules; col++) {
+               if (matrix[row][col]) {
+                  this.ui.rect(qrX + col * cell, qrY + row * cell, cell + 0.4F, cell + 0.4F, -15658735);
+               }
+            }
+         }
+
+         this.ui.scissorPop();
+         this.ui.pop();
+      } else {
+         this.ui.text(MusicTypeface.BODY, "二维码生成中…", 420.0F, qrY + qrSize / 2.0F, Material.withAlpha(current.onSurfaceVariant, 0.9F), 1);
+      }
+
+      MusicManager.QrState state = this.manager.qrState();
+      int color = current.onSurfaceVariant;
+      String status;
+      switch (state) {
+         case WAITING:
+            status = "打开网易云音乐 App 扫描二维码";
+            break;
+         case SCANNED:
+            status = "已扫码，请在手机上确认登录";
+            color = current.primary;
+            break;
+         case SUCCESS:
+            status = "登录成功";
+            color = current.primary;
+            break;
+         case EXPIRED:
+            status = "二维码已过期，请刷新";
+            color = current.error;
+            break;
+         case ERROR:
+            status = this.manager.qrError() == null ? "登录失败" : this.manager.qrError();
+            color = current.error;
+            break;
+         default:
+            status = "正在获取二维码…";
+      }
+
+      this.ui.text(MusicTypeface.BODY, status, 420.0F, qrY + qrSize + 30.0F, color, 1);
+      this.ui
+         .text(
+            MusicTypeface.CAPTION, "登录信息仅保存在 .minecraft/keystrokes/music/", 420.0F, qrY + qrSize + 50.0F, Material.withAlpha(current.onSurfaceVariant, 0.7F), 1
+         );
+      if (state == MusicManager.QrState.EXPIRED || state == MusicManager.QrState.ERROR) {
+         this.button(current, "刷新二维码", 360.0F, y + cardH - 52.0F, 120.0F, 36.0F, true, new Runnable() {
+            @Override
+            public void run() {
+               MusicScreen.this.manager.startQrLogin();
+            }
+         });
+      }
+   }
+
+   private void button(Scheme current, String label, float x, float y, float w, float h, boolean filled, Runnable action) {
+      boolean hovered = this.inside(x, y, w, h);
+      int background = filled
+         ? (hovered ? Material.mix(current.primary, -1, 0.1F) : current.primary)
+         : Material.withAlpha(current.onSurface, hovered ? 0.1F : 0.04F);
+      this.ui.rounded(x, y, w, h, h / 2.0F, background);
+      this.ui.text(MusicTypeface.LABEL_TIGHT, label, x + w / 2.0F, y + h / 2.0F, filled ? current.onPrimary : current.onSurface, 1);
+      this.hits.add(new MusicScreen.Hit(x, y, w, h, action));
+   }
+
+   private float switchRow(Scheme current, String title, String description, float y, boolean value, MusicScreen.BooleanSetter setter) {
+      float height = 56.0F;
+      boolean hovered = this.inside(78.0F, y, 734.0F, height);
+      if (hovered) {
+         this.ui.rounded(78.0F, y, 734.0F, height, 12.0F, Material.withAlpha(current.onSurface, 0.05F));
+      }
+
+      this.ui.text(MusicTypeface.HEADLINE, title, 90.0F, y + 20.0F, current.onSurface, 0);
+      this.ui.text(MusicTypeface.BODY, description, 90.0F, y + 40.0F, current.onSurfaceVariant, 0);
+      float trackW = 44.0F;
+      float trackH = 24.0F;
+      float trackX = 792.0F - trackW;
+      float trackY = y + height / 2.0F - trackH / 2.0F;
+      this.ui.rounded(trackX, trackY, trackW, trackH, trackH / 2.0F, value ? current.primary : current.surfaceContainerHighest);
+      if (!value) {
+         this.ui.outline(trackX, trackY, trackW, trackH, trackH / 2.0F, 1.5F, current.outline);
+      }
+
+      float knob = value ? trackW - trackH + 4.0F : 4.0F;
+      this.ui.circle(trackX + knob + trackH / 2.0F - 7.0F, trackY + trackH / 2.0F, 8.0F, value ? current.onPrimary : current.outline);
+      this.hits.add(new MusicScreen.Hit(78.0F, y, 734.0F, height, new Runnable() {
+         @Override
+         public void run() {
+            setter.set(!value);
+         }
+      }));
+      return y + height;
+   }
+
+   private float sliderRow(Scheme current, String title, String valueLabel, float y, float value, float min, float max, MusicScreen.FloatSetter setter) {
+      float height = 52.0F;
+      this.ui.text(MusicTypeface.HEADLINE, title, 90.0F, y + 18.0F, current.onSurface, 0);
+      this.ui.text(MusicTypeface.CAPTION, valueLabel, 792.0F, y + 18.0F, current.onSurfaceVariant, 2);
+      float trackX = 90.0F;
+      float trackW = 694.0F;
+      float trackY = y + 36.0F;
+      this.ui.rounded(trackX, trackY, trackW, 4.0F, 2.0F, current.surfaceContainerHighest);
+      this.ui.rounded(trackX, trackY, Math.max(4.0F, trackW * value), 4.0F, 2.0F, current.primary);
+      this.ui.circle(trackX + trackW * value, trackY + 2.0F, 7.0F, current.primary);
+      this.hits.add(new MusicScreen.SliderHit(trackX, y + 24.0F, trackW, 26.0F, min, max, setter));
+      return y + height;
+   }
+
+   private float chipRow(
+      Scheme current, String title, String[] labels, String[] values, String[] selected, int unused, float y, MusicScreen.StringSetter setter
+   ) {
+      float height = 52.0F;
+      this.ui.text(MusicTypeface.HEADLINE, title, 90.0F, y + 18.0F, current.onSurface, 0);
+      float x = 90.0F;
+      float chipY = y + 30.0F;
+
+      for (int i = 0; i < labels.length; i++) {
+         final String value = values[i];
+         float chipW = MusicTypeface.LABEL.width(labels[i]) + 26.0F;
+         boolean active = selected.length > 0 && value.equals(selected[0]);
+         boolean hovered = this.inside(x, chipY, chipW, 26.0F);
+         this.ui.rounded(x, chipY, chipW, 26.0F, 13.0F, active ? current.secondaryContainer : Material.withAlpha(current.onSurface, hovered ? 0.1F : 0.04F));
+         if (!active) {
+            this.ui.outline(x, chipY, chipW, 26.0F, 13.0F, 1.0F, current.outlineVariant);
+         }
+
+         this.ui
+            .text(MusicTypeface.LABEL_TIGHT, labels[i], x + chipW / 2.0F, chipY + 13.0F, active ? current.onSecondaryContainer : current.onSurfaceVariant, 1);
+         this.hits.add(new MusicScreen.Hit(x, chipY, chipW, 26.0F, new Runnable() {
+            @Override
+            public void run() {
+               setter.set(value);
+            }
+         }));
+         x += chipW + 8.0F;
+      }
+
+      return y + height + 8.0F;
+   }
+
+   private boolean inside(float x, float y, float w, float h) {
+      return this.mouseX >= x && this.mouseX < x + w && this.mouseY >= y && this.mouseY < y + h;
+   }
+
+   private void updateMouse(int guiX, int guiY) {
+      this.mouseX = (guiX - this.drawX) / Math.max(0.01F, this.drawScale);
+      this.mouseY = (guiY - this.drawY) / Math.max(0.01F, this.drawScale);
+      this.lastMouseX = this.mouseX;
+      this.lastMouseY = this.mouseY;
+   }
+
+   private float toLocalX(float guiX) {
+      return guiX / this.scale - this.gx;
+   }
+
+   private float toLocalY(float guiY) {
+      return guiY / this.scale - this.gy;
+   }
+
+   protected void func_73864_a(int guiX, int guiY, int button) throws IOException {
+      if (this.interactive()) {
+         super.func_73864_a(guiX, guiY, button);
+         this.updateMouse(guiX, guiY);
+         if (button == 0) {
+            if (this.overHomeCovers()) {
+               this.draggingHomeCovers = true;
+               this.homeCoverDragX = this.mouseX;
+               this.homeCoverPressX = this.mouseX;
+               this.homeCoverPressY = this.mouseY;
+               this.homeCoverDragStart = this.homeCoverTarget;
             } else {
-                ui.icon(I_MUSIC, coverX + coverSize / 2.0F, coverY + coverSize / 2.0F, 20.0F,
-                        Material.withAlpha(current.onSurfaceVariant, 0.8F));
-            }
-        }
-        hits.add(new Hit(coverX, coverY, coverSize, coverSize, new Runnable() {
-            @Override
-            public void run() {
-                if (manager.current() != null) {
-                    lyricOpen = !lyricOpen;
-                    lyricPanel.reset();
-                }
-            }
-        }));
-
-        float textX = coverX + coverSize + 14.0F;
-        float textW = 240.0F;
-        String title = song == null ? "未在播放" : song.name;
-        String artist = song == null ? "网易云音乐" : song.artist;
-        ui.text(ROW, ui.truncate(ROW, title, textW), textX, py + 30.0F,
-                song == null ? current.onSurfaceVariant : current.onSurface, UI.ALIGN_LEFT);
-        ui.text(ROW_SUB, ui.truncate(ROW_SUB, artist, textW), textX, py + 50.0F,
-                Material.withAlpha(current.onSurfaceVariant, 0.9F), UI.ALIGN_LEFT);
-
-        float centerX = px + pw / 2.0F;
-        float buttonY = py + ph / 2.0F;
-        transportButton(current, I_PREV, centerX - 84.0F, buttonY, 34.0F, new Runnable() {
-            @Override
-            public void run() {
-                manager.previous();
-                lyricPanel.reset();
-            }
-        });
-        boolean playing = manager.isPlaying();
-        ui.shadow(centerX - 28.0F, buttonY - 17.0F, 56.0F, 34.0F, 17.0F, 1);
-        ui.rounded(centerX - 28.0F, buttonY - 17.0F, 56.0F, 34.0F, 17.0F, current.primary);
-        ui.icon(playing ? I_PAUSE : I_PLAY, centerX, buttonY, 20.0F, current.onPrimary);
-        hits.add(new Hit(centerX - 28.0F, buttonY - 17.0F, 56.0F, 34.0F, new Runnable() {
-            @Override
-            public void run() {
-                manager.togglePlay();
-            }
-        }));
-        transportButton(current, I_NEXT, centerX + 84.0F, buttonY, 34.0F, new Runnable() {
-            @Override
-            public void run() {
-                manager.next();
-                lyricPanel.reset();
-            }
-        });
-
-        float rightX = px + pw - 34.0F;
-        boolean fullscreenHovered = inside(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F);
-        ui.rounded(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F, 12.0F,
-                fullscreenHovered ? current.primary : current.secondaryContainer);
-        ui.icon(I_FULLSCREEN, rightX, buttonY, 21.0F,
-                fullscreenHovered ? current.onPrimary : current.onSecondaryContainer);
-        hits.add(new Hit(rightX - 18.0F, buttonY - 16.0F, 36.0F, 32.0F,
-                () -> mc.displayGuiScreen(new FullscreenLyricsScreen(this))));
-        if (fullscreenHovered) {
-            String label = UiLanguage.text("Fullscreen lyrics");
-            float labelW = ui.width(MusicTypeface.LABEL, label) + 18.0F;
-            float labelRight = rightX + 18.0F;
-            ui.rounded(labelRight - labelW, buttonY - 43.0F, labelW, 22.0F, 8.0F, current.inverseSurface);
-            ui.text(MusicTypeface.LABEL, label, labelRight - labelW / 2.0F, buttonY - 32.0F,
-                    current.inverseOnSurface, UI.ALIGN_CENTER);
-        }
-        rightX -= 46.0F;
-        transportButton(current, I_LYRICS, rightX, buttonY, 30.0F, new Runnable() {
-            @Override
-            public void run() {
-                if (manager.current() != null) {
-                    lyricOpen = !lyricOpen;
-                    lyricPanel.reset();
-                }
-            }
-        });
-        rightX -= 42.0F;
-        String modeIcon = manager.repeat() == MusicManager.Repeat.ONE ? I_REPEAT_ONE : I_REPEAT;
-        int modeColor = manager.repeat() == MusicManager.Repeat.OFF
-                ? Material.withAlpha(current.onSurfaceVariant, 0.75F) : current.primary;
-        ui.icon(modeIcon, rightX, buttonY, 19.0F, manager.shuffle() ? current.primary : modeColor);
-        hits.add(new Hit(rightX - 16.0F, buttonY - 16.0F, 32.0F, 32.0F, new Runnable() {
-            @Override
-            public void run() {
-                manager.cycleRepeat();
-            }
-        }));
-        rightX -= 42.0F;
-        ui.icon(manager.shuffle() ? I_SHUFFLE : I_SHUFFLE, rightX, buttonY, 19.0F,
-                manager.shuffle() ? current.primary : Material.withAlpha(current.onSurfaceVariant, 0.75F));
-        hits.add(new Hit(rightX - 16.0F, buttonY - 16.0F, 32.0F, 32.0F, new Runnable() {
-            @Override
-            public void run() {
-                manager.toggleShuffle();
-            }
-        }));
-        rightX -= 44.0F;
-        ui.icon(manager.volume() <= 0.001F ? I_VOLUME_OFF : I_VOLUME, rightX, buttonY, 19.0F,
-                Material.withAlpha(current.onSurfaceVariant, 0.9F));
-        hits.add(new VolumeHit(rightX - 16.0F, buttonY - 16.0F, 32.0F, 32.0F, px + pw - 150.0F));
-
-        if (manager.isLoadingTrack() || manager.engine().isBuffering()) {
-            ui.text(MusicTypeface.CAPTION, manager.isLoadingTrack() ? "缓冲中…" : "解码中…",
-                    textX, py + 68.0F, Material.withAlpha(current.primary, 0.9F), UI.ALIGN_LEFT);
-        } else if (manager.playbackError() != null) {
-            ui.text(MusicTypeface.CAPTION, ui.truncate(MusicTypeface.CAPTION, manager.playbackError(), textW + 40.0F),
-                    textX, py + 68.0F, current.error, UI.ALIGN_LEFT);
-        }
-    }
-
-    private void transportButton(Scheme current, String icon, float x, float y, float size, Runnable action) {
-        boolean hovered = inside(x - size / 2.0F, y - size / 2.0F, size, size);
-        if (hovered) {
-            ui.circle(x, y, size / 2.0F + 2.0F, Material.withAlpha(current.onSurface, 0.08F));
-        }
-        ui.icon(icon, x, y, size * 0.62F, current.onSurface);
-        hits.add(new Hit(x - size / 2.0F, y - size / 2.0F, size, size, action));
-    }
-
-    // ------------------------------------------------------------------ //
-    // QR overlay
-    // ------------------------------------------------------------------ //
-
-    private void drawQrOverlay(Scheme current) {
-        ui.rect(0.0F, 0.0F, W, H, Material.withAlpha(0x000000, 0.55F));
-        float cardW = 340.0F;
-        float cardH = 420.0F;
-        float x = (W - cardW) / 2.0F;
-        float y = (H - cardH) / 2.0F;
-        ui.shadow(x, y, cardW, cardH, 24.0F, 3);
-        ui.rounded(x, y, cardW, cardH, 24.0F, current.surfaceContainerHigh);
-        ui.text(MusicTypeface.HEADLINE_LARGE, "扫码登录网易云", W / 2.0F, y + 30.0F,
-                current.onSurface, UI.ALIGN_CENTER);
-        ui.circle(x + cardW - 28.0F, y + 26.0F, 14.0F, Material.withAlpha(current.onSurface, 0.08F));
-        ui.icon(I_CLOSE, x + cardW - 28.0F, y + 26.0F, 15.0F, current.onSurface);
-        hits.add(new Hit(x + cardW - 42.0F, y + 12.0F, 28.0F, 28.0F, new Runnable() {
-            @Override
-            public void run() {
-                qrOpen = false;
-                manager.cancelQrLogin();
-            }
-        }));
-
-        float qrSize = 220.0F;
-        float qrX = W / 2.0F - qrSize / 2.0F;
-        float qrY = y + 70.0F;
-        ui.rounded(qrX - 10.0F, qrY - 10.0F, qrSize + 20.0F, qrSize + 20.0F, 16.0F, 0xFFFFFFFF);
-        boolean[][] matrix = manager.qrMatrix();
-        if (matrix != null && matrix.length > 0) {
-            int modules = matrix.length;
-            float cell = qrSize / modules;
-            ui.push();
-            ui.scissorPush(qrX, qrY, qrSize, qrSize);
-            for (int row = 0; row < modules; row++) {
-                for (int col = 0; col < modules; col++) {
-                    if (matrix[row][col]) {
-                        ui.rect(qrX + col * cell, qrY + row * cell, cell + 0.4F, cell + 0.4F, 0xFF111111);
-                    }
-                }
-            }
-            ui.scissorPop();
-            ui.pop();
-        } else {
-            ui.text(MusicTypeface.BODY, "二维码生成中…", W / 2.0F, qrY + qrSize / 2.0F,
-                    Material.withAlpha(current.onSurfaceVariant, 0.9F), UI.ALIGN_CENTER);
-        }
-
-        MusicManager.QrState state = manager.qrState();
-        String status;
-        int color = current.onSurfaceVariant;
-        switch (state) {
-            case WAITING:
-                status = "打开网易云音乐 App 扫描二维码";
-                break;
-            case SCANNED:
-                status = "已扫码，请在手机上确认登录";
-                color = current.primary;
-                break;
-            case SUCCESS:
-                status = "登录成功";
-                color = current.primary;
-                break;
-            case EXPIRED:
-                status = "二维码已过期，请刷新";
-                color = current.error;
-                break;
-            case ERROR:
-                status = manager.qrError() == null ? "登录失败" : manager.qrError();
-                color = current.error;
-                break;
-            default:
-                status = "正在获取二维码…";
-                break;
-        }
-        ui.text(MusicTypeface.BODY, status, W / 2.0F, qrY + qrSize + 30.0F, color, UI.ALIGN_CENTER);
-        ui.text(MusicTypeface.CAPTION, "登录信息仅保存在 .minecraft/keystrokes/music/",
-                W / 2.0F, qrY + qrSize + 50.0F,
-                Material.withAlpha(current.onSurfaceVariant, 0.7F), UI.ALIGN_CENTER);
-
-        if (state == MusicManager.QrState.EXPIRED || state == MusicManager.QrState.ERROR) {
-            button(current, "刷新二维码", W / 2.0F - 60.0F, y + cardH - 52.0F, 120.0F, 36.0F, true,
-                    new Runnable() {
-                        @Override
-                        public void run() {
-                            manager.startQrLogin();
+               for (int i = this.hits.size() - 1; i >= 0; i--) {
+                  MusicScreen.Hit hit = this.hits.get(i);
+                  if (hit.contains(this.mouseX, this.mouseY)) {
+                     if (hit instanceof MusicScreen.ProgressHit) {
+                        this.draggingProgress = true;
+                        this.progressPreview = ((MusicScreen.ProgressHit)hit).fraction(this.mouseX);
+                     } else if (hit instanceof MusicScreen.VolumeHit) {
+                        this.draggingVolume = true;
+                        this.manager.setVolume(((MusicScreen.VolumeHit)hit).fraction(this.mouseX));
+                     } else if (hit instanceof MusicScreen.SliderHit) {
+                        this.draggingSlider = (MusicScreen.SliderHit)hit;
+                        this.draggingSlider.apply(this.mouseX);
+                     } else {
+                        this.searchFocused = this.mouseX >= this.searchRectX
+                           && this.mouseX < this.searchRectX + this.searchRectW
+                           && this.mouseY >= this.searchRectY
+                           && this.mouseY < this.searchRectY + this.searchRectH;
+                        if (hit.action != null) {
+                           hit.action.run();
                         }
-                    });
-        }
-    }
+                     }
 
-    // ------------------------------------------------------------------ //
-    // Small controls
-    // ------------------------------------------------------------------ //
+                     return;
+                  }
+               }
 
-    private void button(Scheme current, String label, float x, float y, float w, float h, boolean filled,
-                        Runnable action) {
-        boolean hovered = inside(x, y, w, h);
-        int background = filled
-                ? (hovered ? Material.mix(current.primary, 0xFFFFFFFF, 0.10F) : current.primary)
-                : Material.withAlpha(current.onSurface, hovered ? 0.10F : 0.04F);
-        ui.rounded(x, y, w, h, h / 2.0F, background);
-        ui.text(MusicTypeface.LABEL_TIGHT, label, x + w / 2.0F, y + h / 2.0F,
-                filled ? current.onPrimary : current.onSurface, UI.ALIGN_CENTER);
-        hits.add(new Hit(x, y, w, h, action));
-    }
+               if (!this.lyricOpen || !this.lyricPanel.mouseClicked(this.mouseX, this.mouseY)) {
+                  if (this.searchFocused && !this.searchText.isEmpty()) {
+                     this.manager.rememberSearch(this.searchText);
+                  }
 
-    private float switchRow(Scheme current, String title, String description, float y, boolean value,
-                            final BooleanSetter setter) {
-        float height = 56.0F;
-        boolean hovered = inside(CT_X + 8.0F, y, CT_W - 16.0F, height);
-        if (hovered) {
-            ui.rounded(CT_X + 8.0F, y, CT_W - 16.0F, height, 12.0F,
-                    Material.withAlpha(current.onSurface, 0.05F));
-        }
-        ui.text(MusicTypeface.HEADLINE, title, CT_X + 20.0F, y + 20.0F, current.onSurface, UI.ALIGN_LEFT);
-        ui.text(MusicTypeface.BODY, description, CT_X + 20.0F, y + 40.0F, current.onSurfaceVariant, UI.ALIGN_LEFT);
-        float trackW = 44.0F;
-        float trackH = 24.0F;
-        float trackX = CT_X + CT_W - 28.0F - trackW;
-        float trackY = y + height / 2.0F - trackH / 2.0F;
-        ui.rounded(trackX, trackY, trackW, trackH, trackH / 2.0F,
-                value ? current.primary : current.surfaceContainerHighest);
-        if (!value) {
-            ui.outline(trackX, trackY, trackW, trackH, trackH / 2.0F, 1.5F, current.outline);
-        }
-        float knob = value ? trackW - trackH + 4.0F : 4.0F;
-        ui.circle(trackX + knob + trackH / 2.0F - 7.0F, trackY + trackH / 2.0F, 8.0F,
-                value ? current.onPrimary : current.outline);
-        hits.add(new Hit(CT_X + 8.0F, y, CT_W - 16.0F, height, new Runnable() {
-            @Override
-            public void run() {
-                setter.set(!value);
+                  this.searchFocused = false;
+               }
             }
-        }));
-        return y + height;
-    }
+         }
+      }
+   }
 
-    private float sliderRow(Scheme current, String title, String valueLabel, float y, final float value,
-                            float min, float max, final FloatSetter setter) {
-        float height = 52.0F;
-        ui.text(MusicTypeface.HEADLINE, title, CT_X + 20.0F, y + 18.0F, current.onSurface, UI.ALIGN_LEFT);
-        ui.text(MusicTypeface.CAPTION, valueLabel, CT_X + CT_W - 28.0F, y + 18.0F,
-                current.onSurfaceVariant, UI.ALIGN_RIGHT);
-        float trackX = CT_X + 20.0F;
-        float trackW = CT_W - 56.0F;
-        float trackY = y + 36.0F;
-        ui.rounded(trackX, trackY, trackW, 4.0F, 2.0F, current.surfaceContainerHighest);
-        ui.rounded(trackX, trackY, Math.max(4.0F, trackW * value), 4.0F, 2.0F, current.primary);
-        ui.circle(trackX + trackW * value, trackY + 2.0F, 7.0F, current.primary);
-        hits.add(new SliderHit(trackX, y + 24.0F, trackW, 26.0F, min, max, setter));
-        return y + height;
-    }
-
-    private float chipRow(Scheme current, String title, String[] labels, String[] values, String[] selected,
-                          int unused, float y, final StringSetter setter) {
-        float height = 52.0F;
-        ui.text(MusicTypeface.HEADLINE, title, CT_X + 20.0F, y + 18.0F, current.onSurface, UI.ALIGN_LEFT);
-        float x = CT_X + 20.0F;
-        float chipY = y + 30.0F;
-        for (int i = 0; i < labels.length; i++) {
-            final String value = values[i];
-            float chipW = MusicTypeface.LABEL.width(labels[i]) + 26.0F;
-            boolean active = selected.length > 0 && value.equals(selected[0]);
-            boolean hovered = inside(x, chipY, chipW, 26.0F);
-            ui.rounded(x, chipY, chipW, 26.0F, 13.0F,
-                    active ? current.secondaryContainer
-                            : Material.withAlpha(current.onSurface, hovered ? 0.10F : 0.04F));
-            if (!active) {
-                ui.outline(x, chipY, chipW, 26.0F, 13.0F, 1.0F, current.outlineVariant);
+   protected void func_146286_b(int guiX, int guiY, int button) {
+      this.updateMouse(guiX, guiY);
+      if (this.draggingHomeCovers) {
+         this.draggingHomeCovers = false;
+         if (Math.abs(this.mouseX - this.homeCoverPressX) < 6.0F && Math.abs(this.mouseY - this.homeCoverPressY) < 6.0F) {
+            for (int i = this.hits.size() - 1; i >= 0; i--) {
+               MusicScreen.Hit hit = this.hits.get(i);
+               if (hit.contains(this.mouseX, this.mouseY)) {
+                  if (hit.action != null) {
+                     hit.action.run();
+                  }
+                  break;
+               }
             }
-            ui.text(MusicTypeface.LABEL_TIGHT, labels[i], x + chipW / 2.0F, chipY + 13.0F,
-                    active ? current.onSecondaryContainer : current.onSurfaceVariant, UI.ALIGN_CENTER);
-            hits.add(new Hit(x, chipY, chipW, 26.0F, new Runnable() {
-                @Override
-                public void run() {
-                    setter.set(value);
-                }
-            }));
-            x += chipW + 8.0F;
-        }
-        return y + height + 8.0F;
-    }
+         }
+      }
 
-    // ------------------------------------------------------------------ //
-    // Input
-    // ------------------------------------------------------------------ //
+      if (this.draggingProgress && this.progressPreview >= 0.0F) {
+         long duration = this.manager.durationMs();
+         if (duration > 0L) {
+            this.manager.seek((long)((float)duration * this.progressPreview));
+         }
+      }
 
-    private boolean inside(float x, float y, float w, float h) {
-        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-    }
+      this.draggingProgress = false;
+      this.draggingVolume = false;
+      this.draggingSlider = null;
+      this.progressPreview = -1.0F;
+   }
 
-    private void updateMouse(int guiX, int guiY) {
-        this.mouseX = (guiX - drawX) / Math.max(0.01F, drawScale);
-        this.mouseY = (guiY - drawY) / Math.max(0.01F, drawScale);
-        this.lastMouseX = this.mouseX;
-        this.lastMouseY = this.mouseY;
-    }
-
-    private float toLocalX(float guiX) {
-        return guiX / scale - gx;
-    }
-
-    private float toLocalY(float guiY) {
-        return guiY / scale - gy;
-    }
-
-    @Override
-    protected void mouseClicked(int guiX, int guiY, int button) throws IOException {
-        if (!interactive()) return;
-        super.mouseClicked(guiX, guiY, button);
-        updateMouse(guiX, guiY);
-        if (button != 0) {
-            return;
-        }
-        if (overHomeCovers()) {
-            draggingHomeCovers = true;
-            homeCoverDragX = mouseX;
-            homeCoverPressX = mouseX;
-            homeCoverPressY = mouseY;
-            homeCoverDragStart = homeCoverTarget;
-            return;
-        }
-        for (int i = hits.size() - 1; i >= 0; i--) {
-            Hit hit = hits.get(i);
-            if (!hit.contains(mouseX, mouseY)) {
-                continue;
+   protected void func_146273_a(int guiX, int guiY, int button, long timeSinceLastClick) {
+      this.updateMouse(guiX, guiY);
+      if (this.draggingHomeCovers) {
+         this.homeCoverTarget = Material.clamp(
+            this.homeCoverDragStart + (this.homeCoverDragX - this.mouseX) / 168.0F, 0.0F, Math.max(0, this.manager.home().size() - 1)
+         );
+      } else if (this.draggingProgress) {
+         for (MusicScreen.Hit hit : this.hits) {
+            if (hit instanceof MusicScreen.ProgressHit) {
+               this.progressPreview = ((MusicScreen.ProgressHit)hit).fraction(this.mouseX);
+               break;
             }
-            if (hit instanceof ProgressHit) {
-                draggingProgress = true;
-                progressPreview = ((ProgressHit) hit).fraction(mouseX);
-            } else if (hit instanceof VolumeHit) {
-                draggingVolume = true;
-                manager.setVolume(((VolumeHit) hit).fraction(mouseX));
-            } else if (hit instanceof SliderHit) {
-                draggingSlider = (SliderHit) hit;
-                draggingSlider.apply(mouseX);
+         }
+      } else if (this.draggingVolume) {
+         for (MusicScreen.Hit hit : this.hits) {
+            if (hit instanceof MusicScreen.VolumeHit) {
+               this.manager.setVolume(((MusicScreen.VolumeHit)hit).fraction(this.mouseX));
+               break;
+            }
+         }
+      } else if (this.draggingSlider != null) {
+         this.draggingSlider.apply(this.mouseX);
+      }
+   }
+
+   public void func_146274_d() throws IOException {
+      if (this.interactive()) {
+         super.func_146274_d();
+         int wheel = Mouse.getEventDWheel();
+         if (wheel != 0) {
+            float guiX = (float)(Mouse.getEventX() * this.field_146294_l) / this.field_146297_k.field_71443_c;
+            float guiY = this.field_146295_m - (float)(Mouse.getEventY() * this.field_146295_m) / this.field_146297_k.field_71440_d - 1.0F;
+            this.updateMouse((int)guiX, (int)guiY);
+            if (this.overHomeCovers()) {
+               this.homeCoverTarget = Material.clamp(this.homeCoverTarget - wheel / 120.0F, 0.0F, Math.max(0, this.manager.home().size() - 1));
+            } else if (!this.lyricOpen) {
+               if (!(this.mouseX < 70.0F) && !(this.mouseX > 820.0F) && !(this.mouseY < 56.0F) && !(this.mouseY > 436.0F)) {
+                  if (this.contentScrollable) {
+                     float max = Math.max(0.0F, this.contentHeight - 380.0F);
+                     float target = this.scroll.target() - wheel / 120.0F * 48.0F;
+                     this.scroll.target(Material.clamp(target, 0.0F, max));
+                  }
+               }
             } else {
-                searchFocused = mouseX >= searchRectX && mouseX < searchRectX + searchRectW
-                        && mouseY >= searchRectY && mouseY < searchRectY + searchRectH;
-                if (hit.action != null) {
-                    hit.action.run();
-                }
+               float amount = wheel / 120.0F;
+               if (amount > 0.0F && this.mouseX > 70.0F && this.mouseX < 820.0F) {
+                  this.lyricPanel.nudge(-1.0F);
+               } else if (amount < 0.0F) {
+                  this.lyricPanel.nudge(1.0F);
+               }
             }
-            return;
-        }
-        if (lyricOpen && lyricPanel.mouseClicked(mouseX, mouseY)) {
-            return;
-        }
-        if (searchFocused && !searchText.isEmpty()) {
-            // Leaving the field keeps what was searched for in the history.
-            manager.rememberSearch(searchText);
-        }
-        searchFocused = false;
-    }
+         }
+      }
+   }
 
-    @Override
-    protected void mouseReleased(int guiX, int guiY, int button) {
-        updateMouse(guiX, guiY);
-        if (draggingHomeCovers) {
-            draggingHomeCovers = false;
-            if (Math.abs(mouseX - homeCoverPressX) < 6.0F && Math.abs(mouseY - homeCoverPressY) < 6.0F) {
-                for (int i = hits.size() - 1; i >= 0; i--) {
-                    Hit hit = hits.get(i);
-                    if (hit.contains(mouseX, mouseY)) {
-                        if (hit.action != null) hit.action.run();
-                        break;
-                    }
-                }
+   public boolean isImeTextInputFocused() {
+      return this.searchFocused && this.interactive();
+   }
+
+   protected void func_73869_a(char typed, int key) throws IOException {
+      if (!this.closing) {
+         if (key == 1) {
+            if (this.searchFocused) {
+               this.searchFocused = false;
+            } else if (this.qrOpen) {
+               this.qrOpen = false;
+               this.manager.cancelQrLogin();
+            } else if (this.lyricOpen) {
+               this.lyricOpen = false;
+            } else if (this.playlistOpen) {
+               this.playlistOpen = false;
+            } else {
+               this.field_146297_k.func_147108_a(null);
             }
-        }
-        if (draggingProgress && progressPreview >= 0.0F) {
-            long duration = manager.durationMs();
-            if (duration > 0L) {
-                manager.seek((long) (duration * progressPreview));
+         } else if (this.interactive()) {
+            if (this.searchFocused) {
+               if (key == 14) {
+                  if (!this.searchText.isEmpty()) {
+                     this.searchText = this.searchText.substring(0, this.searchText.length() - 1);
+                     this.searchTypedAt = System.currentTimeMillis();
+                  }
+
+                  return;
+               }
+
+               if (key == 28) {
+                  this.manager.search(this.searchText);
+                  this.manager.rememberSearch(this.searchText);
+                  this.page = MusicScreen.Page.SEARCH;
+                  return;
+               }
+
+               if (key == 47 && GuiScreen.func_146271_m()) {
+                  String clipboard = GuiScreen.func_146277_j();
+                  if (clipboard != null) {
+                     this.searchText = this.searchText + clipboard.replace('\n', ' ');
+                     this.searchTypedAt = System.currentTimeMillis();
+                  }
+
+                  return;
+               }
+
+               if (typed >= ' ' && typed != 127) {
+                  if (this.searchText.length() < 48) {
+                     this.searchText = this.searchText + typed;
+                     this.searchTypedAt = System.currentTimeMillis();
+                     this.page = MusicScreen.Page.SEARCH;
+                  }
+
+                  return;
+               }
             }
-        }
-        draggingProgress = false;
-        draggingVolume = false;
-        draggingSlider = null;
-        progressPreview = -1.0F;
-    }
 
-    @Override
-    protected void mouseClickMove(int guiX, int guiY, int button, long timeSinceLastClick) {
-        updateMouse(guiX, guiY);
-        if (draggingHomeCovers) {
-            homeCoverTarget = Material.clamp(homeCoverDragStart + (homeCoverDragX - mouseX) / 168.0F,
-                    0.0F, (float) Math.max(0, manager.home().size() - 1));
-        } else if (draggingProgress) {
-            for (Hit hit : hits) {
-                if (hit instanceof ProgressHit) {
-                    progressPreview = ((ProgressHit) hit).fraction(mouseX);
-                    break;
-                }
+            if (key == 57) {
+               this.manager.togglePlay();
+            } else if (key == 200) {
+               this.manager.setVolume(Math.min(1.0F, this.manager.volume() + 0.05F));
+            } else if (key == 208) {
+               this.manager.setVolume(Math.max(0.0F, this.manager.volume() - 0.05F));
+            } else if (key == 203) {
+               this.manager.previous();
+            } else if (key == 205) {
+               this.manager.next();
+            } else if (key == 211) {
+               this.manager.togglePlay();
+            } else {
+               if (key == 209) {
+                  this.lyricOpen = !this.lyricOpen && this.manager.current() != null;
+                  this.lyricPanel.reset();
+               }
             }
-        } else if (draggingVolume) {
-            for (Hit hit : hits) {
-                if (hit instanceof VolumeHit) {
-                    manager.setVolume(((VolumeHit) hit).fraction(mouseX));
-                    break;
-                }
-            }
-        } else if (draggingSlider != null) {
-            draggingSlider.apply(mouseX);
-        }
-    }
+         }
+      }
+   }
 
-    @Override
-    public void handleMouseInput() throws IOException {
-        if (!interactive()) return;
-        super.handleMouseInput();
-        int wheel = Mouse.getEventDWheel();
-        if (wheel == 0) {
-            return;
-        }
-        float guiX = Mouse.getEventX() * this.width / (float) this.mc.displayWidth;
-        float guiY = this.height - Mouse.getEventY() * this.height / (float) this.mc.displayHeight - 1.0F;
-        updateMouse((int) guiX, (int) guiY);
-        if (overHomeCovers()) {
-            homeCoverTarget = Material.clamp(homeCoverTarget - wheel / 120.0F,
-                    0.0F, (float) Math.max(0, manager.home().size() - 1));
-            return;
-        }
-        if (lyricOpen) {
-            float amount = wheel / 120.0F;
-            if (amount > 0.0F && mouseX > CT_X && mouseX < CT_X + CT_W) {
-                // Wheel up scrolls the lyric view back towards the current line.
-                lyricPanel.nudge(-1.0F);
-            } else if (amount < 0.0F) {
-                lyricPanel.nudge(1.0F);
-            }
-            return;
-        }
-        if (mouseX < CT_X || mouseX > CT_X + CT_W || mouseY < CT_Y || mouseY > CT_Y + CT_H) {
-            return;
-        }
-        if (!contentScrollable) {
-            return;
-        }
-        float max = Math.max(0.0F, contentHeight - CT_H);
-        float target = scroll.target() - wheel / 120.0F * 48.0F;
-        scroll.target(Material.clamp(target, 0.0F, max));
-    }
+   public void func_146281_b() {
+      Blur.request();
+      this.manager.saveSettings();
+   }
 
-    public boolean isImeTextInputFocused() { return searchFocused && interactive(); }
+   interface BooleanSetter {
+      void set(boolean var1);
+   }
 
-    @Override
-    protected void keyTyped(char typed, int key) throws IOException {
-        if (closing) return;
-        if (key == 1) {
-            if (searchFocused) {
-                searchFocused = false;
-                return;
-            }
-            if (qrOpen) {
-                qrOpen = false;
-                manager.cancelQrLogin();
-                return;
-            }
-            if (lyricOpen) {
-                lyricOpen = false;
-                return;
-            }
-            if (playlistOpen) {
-                playlistOpen = false;
-                return;
-            }
-            mc.displayGuiScreen(null);
-            return;
-        }
-        if (!interactive()) return;
-        if (searchFocused) {
-            if (key == 14) {
-                if (!searchText.isEmpty()) {
-                    searchText = searchText.substring(0, searchText.length() - 1);
-                    searchTypedAt = System.currentTimeMillis();
-                }
-                return;
-            }
-            if (key == 28) {
-                manager.search(searchText);
-                manager.rememberSearch(searchText);
-                page = Page.SEARCH;
-                return;
-            }
-            if (key == 47 && GuiScreen.isCtrlKeyDown()) {
-                String clipboard = GuiScreen.getClipboardString();
-                if (clipboard != null) {
-                    searchText += clipboard.replace('\n', ' ');
-                    searchTypedAt = System.currentTimeMillis();
-                }
-                return;
-            }
-            if (typed >= 32 && typed != 127) {
-                if (searchText.length() < 48) {
-                    searchText += typed;
-                    searchTypedAt = System.currentTimeMillis();
-                    page = Page.SEARCH;
-                }
-                return;
-            }
-        }
-        if (key == 57) {
-            manager.togglePlay();
-            return;
-        }
-        if (key == 200) {
-            manager.setVolume(Math.min(1.0F, manager.volume() + 0.05F));
-            return;
-        }
-        if (key == 208) {
-            manager.setVolume(Math.max(0.0F, manager.volume() - 0.05F));
-            return;
-        }
-        if (key == 203) {
-            manager.previous();
-            return;
-        }
-        if (key == 205) {
-            manager.next();
-            return;
-        }
-        if (key == 211) {
-            manager.togglePlay();
-            return;
-        }
-        if (key == 209) {
-            lyricOpen = !lyricOpen && manager.current() != null;
-            lyricPanel.reset();
-        }
-    }
+   interface FloatSetter {
+      void set(float var1);
+   }
 
-    @Override
-    public void onGuiClosed() {
-        Blur.request();
-        manager.saveSettings();
-    }
+   private static class Hit {
+      final float x;
+      final float y;
+      final float w;
+      final float h;
+      final Runnable action;
 
-    // ------------------------------------------------------------------ //
-    // Hit helpers
-    // ------------------------------------------------------------------ //
+      Hit(float x, float y, float w, float h, Runnable action) {
+         this.x = x;
+         this.y = y;
+         this.w = w;
+         this.h = h;
+         this.action = action;
+      }
 
-    interface FloatSetter {
-        void set(float value);
-    }
+      boolean contains(float mx, float my) {
+         return mx >= this.x && mx < this.x + this.w && my >= this.y && my < this.y + this.h;
+      }
+   }
 
-    interface BooleanSetter {
-        void set(boolean value);
-    }
+   private enum Page {
+      HOME,
+      SEARCH,
+      MINE,
+      SETTINGS;
+   }
 
-    interface StringSetter {
-        void set(String value);
-    }
+   private static final class ProgressHit extends MusicScreen.Hit {
+      private final float trackX;
+      private final float trackW;
 
-    private static final class ProgressHit extends Hit {
-        private final float trackX;
-        private final float trackW;
+      ProgressHit(float x, float y, float w, float h, float trackX, float trackW) {
+         super(x, y, w, h, null);
+         this.trackX = trackX;
+         this.trackW = trackW;
+      }
 
-        ProgressHit(float x, float y, float w, float h, float trackX, float trackW) {
-            super(x, y, w, h, null);
-            this.trackX = trackX;
-            this.trackW = trackW;
-        }
+      float fraction(float mouseX) {
+         return Material.clamp((mouseX - this.trackX) / this.trackW, 0.0F, 1.0F);
+      }
+   }
 
-        float fraction(float mouseX) {
-            return Material.clamp((mouseX - trackX) / trackW, 0.0F, 1.0F);
-        }
-    }
+   private static final class SliderHit extends MusicScreen.Hit {
+      private final float min;
+      private final float max;
+      private final MusicScreen.FloatSetter setter;
 
-    private static final class VolumeHit extends Hit {
-        private final float startX;
+      SliderHit(float x, float y, float w, float h, float min, float max, MusicScreen.FloatSetter setter) {
+         super(x, y, w, h, null);
+         this.min = min;
+         this.max = max;
+         this.setter = setter;
+      }
 
-        VolumeHit(float x, float y, float w, float h, float startX) {
-            super(x, y, w, h, null);
-            this.startX = startX;
-        }
+      void apply(float mouseX) {
+         float t = Material.clamp((mouseX - this.x) / this.w, 0.0F, 1.0F);
+         this.setter.set(this.min + (this.max - this.min) * t);
+      }
+   }
 
-        float fraction(float mouseX) {
-            return Material.clamp((mouseX - startX) / 120.0F, 0.0F, 1.0F);
-        }
-    }
+   interface StringSetter {
+      void set(String var1);
+   }
 
-    private static final class SliderHit extends Hit {
-        private final float min;
-        private final float max;
-        private final FloatSetter setter;
+   private static final class VolumeHit extends MusicScreen.Hit {
+      private final float startX;
 
-        SliderHit(float x, float y, float w, float h, float min, float max, FloatSetter setter) {
-            super(x, y, w, h, null);
-            this.min = min;
-            this.max = max;
-            this.setter = setter;
-        }
+      VolumeHit(float x, float y, float w, float h, float startX) {
+         super(x, y, w, h, null);
+         this.startX = startX;
+      }
 
-        void apply(float mouseX) {
-            float t = Material.clamp((mouseX - x) / w, 0.0F, 1.0F);
-            setter.set(min + (max - min) * t);
-        }
-    }
+      float fraction(float mouseX) {
+         return Material.clamp((mouseX - this.startX) / 120.0F, 0.0F, 1.0F);
+      }
+   }
 }

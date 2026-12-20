@@ -51,40 +51,40 @@ public final class OptiFineCompat {
    public static boolean shadersActive() {
       if (shadersForTest != null) {
          return shadersForTest;
-      } else {
-         long now = System.currentTimeMillis();
-         if (now - shadersCheckedAt < 1000L) {
-            return shadersOn;
-         } else {
-            shadersCheckedAt = now;
-            lookUp();
-
-            try {
-               shadersOn = shaderPackLoaded != null && shaderPackLoaded.getBoolean(null);
-            } catch (Throwable var3) {
-               shadersOn = false;
-            }
-
-            return shadersOn;
-         }
       }
+
+      long now = System.currentTimeMillis();
+      if (now - shadersCheckedAt < 1000L) {
+         return shadersOn;
+      }
+
+      shadersCheckedAt = now;
+      lookUp();
+
+      try {
+         shadersOn = shaderPackLoaded != null && shaderPackLoaded.getBoolean(null);
+      } catch (Throwable var3) {
+         shadersOn = false;
+      }
+
+      return shadersOn;
    }
 
    public static boolean customSkyActive(World world) {
       long now = System.currentTimeMillis();
       if (now - skyCheckedAt < 1000L) {
          return customSkyOn;
-      } else {
-         skyCheckedAt = now;
-         lookUp();
-
-         try {
-            customSkyOn = hasSkyLayers != null && world != null && Boolean.TRUE.equals(hasSkyLayers.invoke(null, world));
-         } catch (Throwable var4) {
-            customSkyOn = false;
-         }
-
-         return customSkyOn;
       }
+
+      skyCheckedAt = now;
+      lookUp();
+
+      try {
+         customSkyOn = hasSkyLayers != null && world != null && Boolean.TRUE.equals(hasSkyLayers.invoke(null, world));
+      } catch (Throwable var4) {
+         customSkyOn = false;
+      }
+
+      return customSkyOn;
    }
 }

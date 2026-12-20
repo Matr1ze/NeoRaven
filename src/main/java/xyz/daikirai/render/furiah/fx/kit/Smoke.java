@@ -32,10 +32,10 @@ public final class Smoke {
       float f = keep.darkFront(x - cam.rightX * shift, y, z - cam.rightZ * shift);
       if (f <= 0.0F) {
          return a;
-      } else {
-         float layer = 1.0F - (float)Math.pow(1.0F - keep.darkCap(), 1.0 / stack);
-         return a > layer ? a + (layer - a) * f : a;
       }
+
+      float layer = 1.0F - (float)Math.pow(1.0F - keep.darkCap(), 1.0 / stack);
+      return a > layer ? a + (layer - a) * f : a;
    }
 
    public static void mist(double cx, double y, double cz, double half, double turn, int cell, int col) {
@@ -290,7 +290,7 @@ public final class Smoke {
       return new KitTextures.Image[]{KitTextures.Image.argb(px, w, cell, true, false)};
    }
 
-   public static enum EdgeLight implements Displayable {
+   public enum EdgeLight implements Displayable {
       AUTO("Auto", "When it is dark round the target (Night Visibility)"),
       ON("On", "Always"),
       OFF("Off", "Never");
@@ -298,7 +298,7 @@ public final class Smoke {
       private final String displayName;
       private final String description;
 
-      private EdgeLight(String displayName, String description) {
+      EdgeLight(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

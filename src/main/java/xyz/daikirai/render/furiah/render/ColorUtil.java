@@ -49,31 +49,35 @@ public final class ColorUtil {
    public static int lerp(int c1, int c2, float t) {
       if (t <= 0.0F) {
          return c1;
-      } else if (t >= 1.0F) {
-         return c2;
-      } else {
-         int a = (int)(alpha(c1) + (alpha(c2) - alpha(c1)) * t + 0.5F);
-         int r = (int)(red(c1) + (red(c2) - red(c1)) * t + 0.5F);
-         int g = (int)(green(c1) + (green(c2) - green(c1)) * t + 0.5F);
-         int b = (int)(blue(c1) + (blue(c2) - blue(c1)) * t + 0.5F);
-         return argb(a, r, g, b);
       }
+
+      if (t >= 1.0F) {
+         return c2;
+      }
+
+      int a = (int)(alpha(c1) + (alpha(c2) - alpha(c1)) * t + 0.5F);
+      int r = (int)(red(c1) + (red(c2) - red(c1)) * t + 0.5F);
+      int g = (int)(green(c1) + (green(c2) - green(c1)) * t + 0.5F);
+      int b = (int)(blue(c1) + (blue(c2) - blue(c1)) * t + 0.5F);
+      return argb(a, r, g, b);
    }
 
    public static int lerpOklab(int c1, int c2, float t) {
       if (t <= 0.0F) {
          return c1;
-      } else if (t >= 1.0F) {
-         return c2;
-      } else {
-         double[] a = toOklab(c1);
-         double[] b = toOklab(c2);
-         double l = a[0] + (b[0] - a[0]) * t;
-         double ca = a[1] + (b[1] - a[1]) * t;
-         double cb = a[2] + (b[2] - a[2]) * t;
-         int alpha = (int)(alpha(c1) + (alpha(c2) - alpha(c1)) * t + 0.5F);
-         return fromOklab(l, ca, cb, alpha);
       }
+
+      if (t >= 1.0F) {
+         return c2;
+      }
+
+      double[] a = toOklab(c1);
+      double[] b = toOklab(c2);
+      double l = a[0] + (b[0] - a[0]) * t;
+      double ca = a[1] + (b[1] - a[1]) * t;
+      double cb = a[2] + (b[2] - a[2]) * t;
+      int alpha = (int)(alpha(c1) + (alpha(c2) - alpha(c1)) * t + 0.5F);
+      return fromOklab(l, ca, cb, alpha);
    }
 
    private static double[] toOklab(int c) {
@@ -211,34 +215,34 @@ public final class ColorUtil {
    public static int parseHex(String text, int fallback) {
       if (text == null) {
          return fallback;
-      } else {
-         String s = text.trim();
-         if (s.startsWith("#")) {
-            s = s.substring(1);
-         } else if (s.startsWith("0x") || s.startsWith("0X")) {
-            s = s.substring(2);
-         }
-
-         try {
-            if (s.length() == 3) {
-               int r = Integer.parseInt(s.substring(0, 1), 16);
-               int g = Integer.parseInt(s.substring(1, 2), 16);
-               int b = Integer.parseInt(s.substring(2, 3), 16);
-               return argb(255, r * 17, g * 17, b * 17);
-            }
-
-            if (s.length() == 6) {
-               return 0xFF000000 | Integer.parseInt(s, 16);
-            }
-
-            if (s.length() == 8) {
-               return (int)Long.parseLong(s, 16);
-            }
-         } catch (NumberFormatException var6) {
-         }
-
-         return fallback;
       }
+
+      String s = text.trim();
+      if (s.startsWith("#")) {
+         s = s.substring(1);
+      } else if (s.startsWith("0x") || s.startsWith("0X")) {
+         s = s.substring(2);
+      }
+
+      try {
+         if (s.length() == 3) {
+            int r = Integer.parseInt(s.substring(0, 1), 16);
+            int g = Integer.parseInt(s.substring(1, 2), 16);
+            int b = Integer.parseInt(s.substring(2, 3), 16);
+            return argb(255, r * 17, g * 17, b * 17);
+         }
+
+         if (s.length() == 6) {
+            return 0xFF000000 | Integer.parseInt(s, 16);
+         }
+
+         if (s.length() == 8) {
+            return (int)Long.parseLong(s, 16);
+         }
+      } catch (NumberFormatException var6) {
+      }
+
+      return fallback;
    }
 
    private static int clamp255(int v) {

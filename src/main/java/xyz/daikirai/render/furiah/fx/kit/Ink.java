@@ -436,7 +436,7 @@ public final class Ink {
       }
    }
 
-   public static enum SealDesign implements Displayable {
+   public enum SealDesign implements Displayable {
       SUN("Sun", "A sun over a horizon"),
       WAVES("Waves", "Three rolling waves"),
       PINE("Pine", "A pine of stacked boughs"),
@@ -445,7 +445,7 @@ public final class Ink {
       private final String displayName;
       private final String description;
 
-      private SealDesign(String displayName, String description) {
+      SealDesign(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

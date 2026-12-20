@@ -1,8 +1,8 @@
 package xyz.daikirai.render.furiah.fx;
 
+import net.minecraft.world.World;
 import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.Easing;
-import net.minecraft.world.World;
 
 public final class FxFrame {
    private static long frameCounter;
@@ -51,9 +51,9 @@ public final class FxFrame {
    public float nearCameraFade(double x, double y, double z, float inner, float outer) {
       if (!this.firstPerson) {
          return 1.0F;
-      } else {
-         float d = (float)Math.sqrt(this.distanceSqToEye(x, y, z));
-         return Easing.smoothstep(inner, outer, d);
       }
+
+      float d = (float)Math.sqrt(this.distanceSqToEye(x, y, z));
+      return Easing.smoothstep(inner, outer, d);
    }
 }

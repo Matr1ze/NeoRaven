@@ -14,19 +14,23 @@ import xyz.daikirai.gui.onyx.render.VanillaButtons;
 
 @Mixin(GuiOptions.class)
 public abstract class MixinGuiOptions extends GuiScreen {
-    @Shadow private GuiButton field_175357_i;
-    @Shadow private GuiLockIconButton field_175356_r;
+   @Shadow
+   private GuiButton field_175357_i;
+   @Shadow
+   private GuiLockIconButton field_175356_r;
 
-    @Inject(method = "initGui", at = @At("TAIL"))
-    private void onyx$groupDifficulty(CallbackInfo ci) {
-        if (field_175357_i != null && field_175356_r != null
-                && buttonList.contains(field_175357_i) && buttonList.contains(field_175356_r)) {
-            VanillaButtons.groupDifficulty(field_175357_i, field_175356_r);
-        }
-    }
+   @Inject(method = "initGui", at = @At("TAIL"))
+   private void onyx$groupDifficulty(CallbackInfo ci) {
+      if (this.field_175357_i != null
+         && this.field_175356_r != null
+         && this.field_146292_n.contains(this.field_175357_i)
+         && this.field_146292_n.contains(this.field_175356_r)) {
+         VanillaButtons.groupDifficulty(this.field_175357_i, this.field_175356_r);
+      }
+   }
 
-    @Inject(method = "drawScreen(IIF)V", at = @At("TAIL"))
-    private void onyx$drawStyleButton(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
-        SettingsStyle.drawOverVanilla((GuiOptions) (Object) this, mouseX, mouseY);
-    }
+   @Inject(method = "drawScreen(IIF)V", at = @At("TAIL"))
+   private void onyx$drawStyleButton(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+      SettingsStyle.drawOverVanilla((GuiOptions)(Object)this, mouseX, mouseY);
+   }
 }

@@ -8,10 +8,10 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class NeonIconEffect extends AuraEffect {
    private static final int POWER_ON = 873;
@@ -83,24 +83,26 @@ public final class NeonIconEffect extends AuraEffect {
          int step = (int)(t / 0.045);
          boolean on = (873 >> 9 - Math.min(9, step) & 1) == 1;
          return on ? 1.0F : 0.12F;
-      } else if (amount <= 0.0F) {
-         return 1.0F;
-      } else {
-         float hum = 0.93F + 0.07F * (float)Math.sin(t * 60.0 + channel * 2.1);
-         int slot = (int)Math.floor(t * 11.0);
-         float roll = hash(c.seed + channel * 7919, slot);
-         float dip = roll > 1.0F - 0.14F * amount ? 0.2F + 0.5F * hash(c.seed + 31 + channel, slot) : 1.0F;
-         return 1.0F - amount + amount * hum * dip;
       }
+
+      if (amount <= 0.0F) {
+         return 1.0F;
+      }
+
+      float hum = 0.93F + 0.07F * (float)Math.sin(t * 60.0 + channel * 2.1);
+      int slot = (int)Math.floor(t * 11.0);
+      float roll = hash(c.seed + channel * 7919, slot);
+      float dip = roll > 1.0F - 0.14F * amount ? 0.2F + 0.5F * hash(c.seed + 31 + channel, slot) : 1.0F;
+      return 1.0F - amount + amount * hum * dip;
    }
 
-   public static enum Placement implements Displayable {
+   public enum Placement implements Displayable {
       ABOVE("Above"),
       FRONT("In Front");
 
       private final String displayName;
 
-      private Placement(String displayName) {
+      Placement(String displayName) {
          this.displayName = displayName;
       }
 
@@ -115,7 +117,7 @@ public final class NeonIconEffect extends AuraEffect {
       }
    }
 
-   public static enum Symbol implements Displayable {
+   public enum Symbol implements Displayable {
       DOLLAR("$"),
       HEART("Heart"),
       SKULL("Skull"),
@@ -124,7 +126,7 @@ public final class NeonIconEffect extends AuraEffect {
 
       private final String displayName;
 
-      private Symbol(String displayName) {
+      Symbol(String displayName) {
          this.displayName = displayName;
       }
 

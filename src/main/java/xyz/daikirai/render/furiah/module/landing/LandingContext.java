@@ -1,7 +1,7 @@
 package xyz.daikirai.render.furiah.module.landing;
 
-import xyz.daikirai.render.furiah.render.PoseSnapshot;
 import net.minecraft.entity.player.EntityPlayer;
+import xyz.daikirai.render.furiah.render.PoseSnapshot;
 
 public final class LandingContext {
    public boolean jump;

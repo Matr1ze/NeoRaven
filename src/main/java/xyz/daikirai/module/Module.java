@@ -1,466 +1,477 @@
 package xyz.daikirai.module;
 
+import java.util.ArrayList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.INetHandler;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S12PacketEntityVelocity;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.common.MinecraftForge;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import xyz.daikirai.client.Chat;
+import xyz.daikirai.client.Profile;
+import xyz.daikirai.client.Profiles;
+import xyz.daikirai.client.Sounds;
+import xyz.daikirai.event.MotionEvent;
+import xyz.daikirai.gui.ColorEditor;
 import xyz.daikirai.gui.onyx.hud.KeybindsHidden;
 import xyz.daikirai.module.setting.ButtonSetting;
+import xyz.daikirai.module.setting.ColorSetting;
 import xyz.daikirai.module.setting.Setting;
-import net.minecraft.client.Minecraft;
-import net.minecraftforge.common.MinecraftForge;
-
-import java.util.ArrayList;
+import xyz.daikirai.script.Script;
+import xyz.daikirai.script.ScriptManager;
+import xyz.daikirai.util.FakeRotation;
 
 public class Module {
-    protected static final Minecraft mc = Minecraft.getMinecraft();
+   protected static final Minecraft mc = Minecraft.func_71410_x();
+   public String name;
+   public Category category;
+   public int keycode;
+   public boolean enabled;
+   public boolean noToggle;
+   public boolean hidden;
+   public boolean lite;
+   public long enabledAt;
+   public long disabledAt;
+   public long hudEnabledAt;
+   public long hudDisabledAt;
+   public boolean queueAfterDisable;
+   public ArrayList<Setting> settings = new ArrayList<>();
+   public Script script;
+   public Profile profile;
+   private boolean bindHeld;
+   private boolean holdBind;
+   private boolean bindOwned;
 
-    public String name;
-    public Category category;
-    public int keycode;
-    public boolean enabled;
-    public boolean noToggle;
-    public boolean hidden;
-    public boolean lite;
-    public long enabledAt;
-    public long disabledAt;
-    public long hudEnabledAt;
-    public long hudDisabledAt;
-    public boolean queueAfterDisable;
-    public ArrayList<Setting> settings = new ArrayList<Setting>();
+   public Module(String name, Category category, int keycode) {
+      this.name = name;
+      this.category = category;
+      this.keycode = keycode;
+   }
 
-    public xyz.daikirai.script.Script script;
+   public Module(Script script, int keycode) {
+      this.script = script;
+      this.name = script.name;
+      this.category = Category.scripts;
+      this.keycode = keycode;
+      this.lite = true;
+   }
 
-    public Module(String name, Category category, int keycode) {
-        this.name = name;
-        this.category = category;
-        this.keycode = keycode;
-    }
+   public Module(Profile profile, int keycode) {
+      this.profile = profile;
+      this.name = profile.name;
+      this.category = Category.profiles;
+      this.keycode = keycode;
+      this.lite = true;
+   }
 
-    public Module(xyz.daikirai.script.Script script, int keycode) {
-        this.script = script;
-        this.name = script.name;
-        this.category = Category.scripts;
-        this.keycode = keycode;
-        this.lite = true;
-    }
+   public boolean isScript() {
+      return this.script != null;
+   }
 
-    public xyz.daikirai.client.Profile profile;
+   public boolean isProfile() {
+      return this.profile != null;
+   }
 
-    public Module(xyz.daikirai.client.Profile profile, int keycode) {
-        this.profile = profile;
-        this.name = profile.name;
-        this.category = Category.profiles;
-        this.keycode = keycode;
-        this.lite = true;
-    }
+   public String saveName() {
+      return this.isScript() ? "sc-" + this.name : this.name;
+   }
 
-    public boolean isScript() {
-        return this.script != null;
-    }
+   public String getName() {
+      return this.name;
+   }
 
-    public boolean isProfile() {
-        return this.profile != null;
-    }
+   public Category moduleCategory() {
+      return this.category;
+   }
 
-    public String saveName() {
-        return this.isScript() ? "sc-" + this.name : this.name;
-    }
+   public ArrayList<Setting> getSettings() {
+      return this.settings;
+   }
 
-    public String getName() {
-        return this.name;
-    }
+   public ArrayList<Setting> persistedSettings() {
+      return this.getSettings();
+   }
 
-    public Category moduleCategory() {
-        return this.category;
-    }
+   public void registerSetting(Setting s) {
+      this.settings.add(s);
+   }
 
-    public ArrayList<Setting> getSettings() {
-        return this.settings;
-    }
+   public boolean isEnabled() {
+      return this.enabled;
+   }
 
-    /**
-     * Settings that are written to / read from profiles. Modules that hide rows from the GUI (for
-     * example Watermark's debug sub-toggles) override this so the hidden values still persist.
-     */
-    public ArrayList<Setting> persistedSettings() {
-        return getSettings();
-    }
+   public boolean persistsEnabledState() {
+      return true;
+   }
 
-    public void registerSetting(Setting s) {
-        this.settings.add(s);
-    }
+   public boolean canBeEnabled() {
+      return true;
+   }
 
-    public boolean isEnabled() {
-        return this.enabled;
-    }
-
-    public boolean persistsEnabledState() {
-        return true;
-    }
-
-    public boolean canBeEnabled() {
-        return true;
-    }
-
-    public void enable() {
-        if (!this.canBeEnabled() || this.noToggle || this.isEnabled()) {
-            return;
-        }
-        if (this.isScript()) {
+   public void enable() {
+      if (this.canBeEnabled() && !this.noToggle && !this.isEnabled()) {
+         if (this.isScript()) {
             if (this.script.failed) {
-                return;
+               return;
             }
-            if (xyz.daikirai.script.ScriptManager.loading) {
-                xyz.daikirai.client.Chat.print("&cScripts are still loading...");
-                return;
-            }
-        }
-        if (this.isProfile()) {
-            xyz.daikirai.client.Profiles.enable(this.profile, false);
-            return;
-        }
-        long now = System.currentTimeMillis();
-        this.enabledAt = now;
-        float f = HudModule.visibility(this, now);
-        long l;
-        if ((double) f <= 0.1) {
-            l = 0L;
-        } else if (f >= 1.0f) {
-            l = 135;
-        } else {
-            l = (long) (((double) f - 0.1) / 0.9 * (double) 135);
-            if (l < 0L) {
-                l = 0L;
-            } else if (l > (long) 135) {
-                l = 135;
-            }
-        }
-        this.hudEnabledAt = now - l;
-        this.enabled = true;
-        ModuleManager.enabledModules.add(this);
-        if (!this.isScript()) {
-            MinecraftForge.EVENT_BUS.register(this);
-            this.onEnable();
-        } else {
-            xyz.daikirai.script.ScriptManager.onEnable(this.script);
-        }
-        if (!KeybindsHidden.isHidden(this)) {
-            xyz.daikirai.client.Sounds.toggle(true);
-        }
-    }
 
-    public void disable() {
-        if (!this.isEnabled()) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        this.disabledAt = now;
-        float f = HudModule.visibility(this, now);
-        long l;
-        if (f >= 1.0f) {
+            if (ScriptManager.loading) {
+               Chat.print("&cScripts are still loading...");
+               return;
+            }
+         }
+
+         if (this.isProfile()) {
+            Profiles.enable(this.profile, false);
+         } else {
+            long now = System.currentTimeMillis();
+            this.enabledAt = now;
+            float f = HudModule.visibility(this, now);
+            long l;
+            if (f <= 0.1) {
+               l = 0L;
+            } else if (f >= 1.0F) {
+               l = 135L;
+            } else {
+               l = (long)((f - 0.1) / 0.9 * 135.0);
+               if (l < 0L) {
+                  l = 0L;
+               } else if (l > 135L) {
+                  l = 135L;
+               }
+            }
+
+            this.hudEnabledAt = now - l;
+            this.enabled = true;
+            ModuleManager.enabledModules.add(this);
+            if (!this.isScript()) {
+               MinecraftForge.EVENT_BUS.register(this);
+               this.onEnable();
+            } else {
+               ScriptManager.onEnable(this.script);
+            }
+
+            if (!KeybindsHidden.isHidden(this)) {
+               Sounds.toggle(true);
+            }
+         }
+      }
+   }
+
+   public void disable() {
+      if (this.isEnabled()) {
+         long now = System.currentTimeMillis();
+         this.disabledAt = now;
+         float f = HudModule.visibility(this, now);
+         long l;
+         if (f >= 1.0F) {
             l = 0L;
-        } else if ((double) f <= 0.1) {
-            l = 135;
-        } else {
-            l = (long) ((double) (1.0f - f) / 0.9 * (double) 135);
+         } else if (f <= 0.1) {
+            l = 135L;
+         } else {
+            l = (long)((1.0F - f) / 0.9 * 135.0);
             if (l < 0L) {
-                l = 0L;
+               l = 0L;
             }
-            if (l > (long) 135) {
-                l = 135;
+
+            if (l > 135L) {
+               l = 135L;
             }
-        }
-        this.hudDisabledAt = now - l;
-        this.enabled = false;
-        ModuleManager.enabledModules.remove(this);
-        if (!this.isScript()) {
+         }
+
+         this.hudDisabledAt = now - l;
+         this.enabled = false;
+         ModuleManager.enabledModules.remove(this);
+         if (!this.isScript()) {
             MinecraftForge.EVENT_BUS.unregister(this);
             this.onDisable();
             if (this.queueAfterDisable) {
-                ModuleManager.afterDisableQueue.add(this);
+               ModuleManager.afterDisableQueue.add(this);
             }
-        } else {
-            xyz.daikirai.script.ScriptManager.onDisable(this.script);
-        }
-        if (!KeybindsHidden.isHidden(this)) {
-            xyz.daikirai.client.Sounds.toggle(false);
-        }
-    }
+         } else {
+            ScriptManager.onDisable(this.script);
+         }
 
-    public void link() {
-    }
+         if (!KeybindsHidden.isHidden(this)) {
+            Sounds.toggle(false);
+         }
+      }
+   }
 
-    public void onUpdate() {
-    }
+   public void link() {
+   }
 
-    public void afterDisable() {
-    }
+   public void onUpdate() {
+   }
 
-    public String getInfo() {
-        return InfoSuffix.get(this);
-    }
+   public void afterDisable() {
+   }
 
-    public String getDisplayName() {
-        return this.displayName(this.name);
-    }
+   public String getInfo() {
+      return InfoSuffix.get(this);
+   }
 
-    public String displayName(String s) {
-        String info;
-        if (HudModule.showModuleInfo.isToggled() && (info = this.getInfo()) != null) {
-            s = s + HudModule.INFO_SEPARATOR + info;
-        }
-        return HudModule.lowercase.isToggled() ? s.toLowerCase() : s;
-    }
+   public String getDisplayName() {
+      return this.displayName(this.name);
+   }
 
-    public boolean isCloset() {
-        return ModuleManager.closet.contains(this);
-    }
+   public String displayName(String s) {
+      String info;
+      if (HudModule.showModuleInfo.isToggled() && (info = this.getInfo()) != null) {
+         s = s + "§7 " + info;
+      }
 
-    private boolean bindHeld;
-    private boolean holdBind;
-    private boolean bindOwned;
+      return HudModule.lowercase.isToggled() ? s.toLowerCase() : s;
+   }
 
-    public boolean isHoldBind() { return holdBind; }
+   public boolean isCloset() {
+      return ModuleManager.closet.contains(this);
+   }
 
-    public boolean supportsHoldBind() { return !isProfile() && !noToggle; }
+   public boolean isHoldBind() {
+      return this.holdBind;
+   }
 
-    public synchronized void setHoldBind(boolean hold) {
-        hold = hold && supportsHoldBind();
-        if (holdBind == hold) return;
-        releaseBind();
-        holdBind = hold;
-        xyz.daikirai.client.Profiles.markModified();
-    }
+   public boolean supportsHoldBind() {
+      return !this.isProfile() && !this.noToggle;
+   }
 
-    public synchronized void releaseBind() {
-        if (bindOwned) {
-            bindOwned = false;
-            disable();
-        }
-        bindHeld = false;
-    }
+   public synchronized void setHoldBind(boolean hold) {
+      hold = hold && this.supportsHoldBind();
+      if (this.holdBind != hold) {
+         this.releaseBind();
+         this.holdBind = hold;
+         Profiles.markModified();
+      }
+   }
 
-    public boolean pollBind() {
-        int key = this.getKeycode();
-        boolean down = key != 0 && key != -1 && key >= -100 && key < 256
-                && (key < 0 ? org.lwjgl.input.Mouse.isButtonDown(key + 100) : org.lwjgl.input.Keyboard.isKeyDown(key));
-        return updateBind(down, mc.currentScreen == null && mc.theWorld != null && mc.thePlayer != null);
-    }
+   public synchronized void releaseBind() {
+      if (this.bindOwned) {
+         this.bindOwned = false;
+         this.disable();
+      }
 
-    public synchronized boolean updateBind(boolean down, boolean allowed) {
-        if (holdBind) {
-            if (allowed && down && canBeBound()) {
-                bindOwned = true;
-                enable();
-            } else if (bindOwned) {
-                bindOwned = false;
-                disable();
-            }
-        } else if (allowed && down && !bindHeld && canBeBound()) {
-            toggle();
-        }
-        // Consume presses while a screen is open so closing it cannot toggle a module.
-        bindHeld = down;
-        return allowed && bindHeld;
-    }
+      this.bindHeld = false;
+   }
 
-    public void toggle() {
-        if (this.isEnabled()) {
-            this.disable();
-        } else {
+   public boolean pollBind() {
+      int key = this.getKeycode();
+      boolean down = key != 0 && key != -1 && key >= -100 && key < 256 && (key < 0 ? Mouse.isButtonDown(key + 100) : Keyboard.isKeyDown(key));
+      return this.updateBind(down, mc.field_71462_r == null && mc.field_71441_e != null && mc.field_71439_g != null);
+   }
+
+   public synchronized boolean updateBind(boolean down, boolean allowed) {
+      if (this.holdBind) {
+         if (allowed && down && this.canBeBound()) {
+            this.bindOwned = true;
             this.enable();
-        }
-    }
+         } else if (this.bindOwned) {
+            this.bindOwned = false;
+            this.disable();
+         }
+      } else if (allowed && down && !this.bindHeld && this.canBeBound()) {
+         this.toggle();
+      }
 
-    public void onEnable() {
-    }
+      this.bindHeld = down;
+      return allowed && this.bindHeld;
+   }
 
-    public void onDisable() {
-    }
+   public void toggle() {
+      if (this.isEnabled()) {
+         this.disable();
+      } else {
+         this.enable();
+      }
+   }
 
-    /**
-     * Default ClickGUI reaction: a colour row opens the Material colour sheet, so every module that
-     * owns a {@link xyz.daikirai.module.setting.ColorSetting} gets a working palette without its own
-     * override. Modules that use method buttons for other things override this.
-     */
-    public void guiButtonToggled(ButtonSetting b) {
-        if (b instanceof xyz.daikirai.module.setting.ColorSetting) {
-            mc.displayGuiScreen(new xyz.daikirai.gui.ColorEditor(mc.currentScreen,
-                    (xyz.daikirai.module.setting.ColorSetting) b));
-        }
-    }
+   public void onEnable() {
+   }
 
-    public void guiUpdate() {
-    }
+   public void onDisable() {
+   }
 
-    public boolean canBeBound() {
-        return !this.noToggle && this != ModuleManager.commandLine;
-    }
+   public void guiButtonToggled(ButtonSetting b) {
+      if (b instanceof ColorSetting) {
+         mc.func_147108_a(new ColorEditor(mc.field_71462_r, (ColorSetting)b));
+      }
+   }
 
-    public int getKeycode() {
-        return this.keycode;
-    }
+   public void guiUpdate() {
+   }
 
-    public void setBind(int n) {
-        if (n >= 256) {
-            return;
-        }
-        if (this.keycode == n) {
-            return;
-        }
-        releaseBind();
-        this.keycode = n;
-        if (this.category != Category.profiles) {
-            xyz.daikirai.client.Profiles.markModified();
-        }
-    }
+   public boolean canBeBound() {
+      return !this.noToggle && this != ModuleManager.commandLine;
+   }
 
-    public boolean isHidden() {
-        return this.hidden;
-    }
+   public int getKeycode() {
+      return this.keycode;
+   }
 
-    public void toggleHidden() {
-        if (this == ModuleManager.hud || this == ModuleManager.gui || this == ModuleManager.commandLine || this.isProfile()) {
-            return;
-        }
-        this.hidden = !this.hidden;
-        xyz.daikirai.client.Profiles.markModified();
-    }
+   public void setBind(int n) {
+      if (n < 256) {
+         if (this.keycode != n) {
+            this.releaseBind();
+            this.keycode = n;
+            if (this.category != Category.profiles) {
+               Profiles.markModified();
+            }
+         }
+      }
+   }
 
-    public void onPreUpdate() {
-    }
+   public boolean isHidden() {
+      return this.hidden;
+   }
 
-    public void onPreUpdateAlways() {
-    }
+   public void toggleHidden() {
+      if (this != ModuleManager.hud && this != ModuleManager.gui && this != ModuleManager.commandLine && !this.isProfile()) {
+         this.hidden = !this.hidden;
+         Profiles.markModified();
+      }
+   }
 
-    public void onPreMotion(xyz.daikirai.event.MotionEvent e) {
-    }
+   public void onPreUpdate() {
+   }
 
-    public void onPreMotionAlways(xyz.daikirai.event.MotionEvent e) {
-    }
+   public void onPreUpdateAlways() {
+   }
 
-    public void onPostMotion() {
-    }
+   public void onPreMotion(MotionEvent e) {
+   }
 
-    public void onPostPlayerInput() {
-    }
+   public void onPreMotionAlways(MotionEvent e) {
+   }
 
-    public void onPostPlayerInputAlways() {
-    }
+   public void onPostMotion() {
+   }
 
-    public float[] getRotations(float yaw, float pitch) {
-        return null;
-    }
+   public void onPostPlayerInput() {
+   }
 
-    public Float getMovementYaw() {
-        return null;
-    }
+   public void onPostPlayerInputAlways() {
+   }
 
-    public boolean onPlayerSlowdown() {
-        return false;
-    }
+   public float[] getRotations(float yaw, float pitch) {
+      return null;
+   }
 
-    public void onUpdateEntityActionState() {
-    }
+   public Float getMovementYaw() {
+      return null;
+   }
 
-    public boolean allowsSafeWalk() {
-        return true;
-    }
+   public boolean onPlayerSlowdown() {
+      return false;
+   }
 
-    public boolean stopsOnEdge() {
-        return false;
-    }
+   public void onUpdateEntityActionState() {
+   }
 
-    public boolean isFakeBlocking() {
-        return false;
-    }
+   public boolean allowsSafeWalk() {
+      return true;
+   }
 
-    public void onAttackSlowdown(net.minecraft.entity.Entity target) {
-    }
+   public boolean stopsOnEdge() {
+      return false;
+   }
 
-    public boolean overrideMouseOver() {
-        return false;
-    }
+   public boolean isFakeBlocking() {
+      return false;
+   }
 
-    public boolean isClickingForReach() {
-        return false;
-    }
+   public void onAttackSlowdown(Entity target) {
+   }
 
-    public int spoofedSlot() {
-        return -1;
-    }
+   public boolean overrideMouseOver() {
+      return false;
+   }
 
-    public boolean onSendPacket(net.minecraft.network.Packet<?> packet) {
-        return true;
-    }
+   public boolean isClickingForReach() {
+      return false;
+   }
 
-    public boolean onSendPacketAlways(net.minecraft.network.Packet<?> packet) {
-        return true;
-    }
+   public int spoofedSlot() {
+      return -1;
+   }
 
-    public boolean allowHeldItemPacket() {
-        return true;
-    }
+   public boolean onSendPacket(Packet<?> packet) {
+      return true;
+   }
 
-    public void onPacketReceivedAlways() {
-    }
+   public boolean onSendPacketAlways(Packet<?> packet) {
+      return true;
+   }
 
-    public boolean onReceivePacket(net.minecraft.network.Packet packet, net.minecraft.network.INetHandler handler) {
-        return true;
-    }
+   public boolean allowHeldItemPacket() {
+      return true;
+   }
 
-    public boolean onReceivePacketAlways(net.minecraft.network.Packet packet, net.minecraft.network.INetHandler handler) {
-        return true;
-    }
+   public void onPacketReceivedAlways() {
+   }
 
-    public void onVelocityAlways() {
-    }
+   public boolean onReceivePacket(Packet packet, INetHandler handler) {
+      return true;
+   }
 
-    public void onKnockback(net.minecraft.network.play.server.S12PacketEntityVelocity packet, long sinceLast) {
-    }
+   public boolean onReceivePacketAlways(Packet packet, INetHandler handler) {
+      return true;
+   }
 
-    public boolean isScaffolding() {
-        return false;
-    }
+   public void onVelocityAlways() {
+   }
 
-    public boolean isTowering() {
-        return false;
-    }
+   public void onKnockback(S12PacketEntityVelocity packet, long sinceLast) {
+   }
 
-    public boolean isBlinking() {
-        return false;
-    }
+   public boolean isScaffolding() {
+      return false;
+   }
 
-    public boolean isFreecamActive() {
-        return false;
-    }
+   public boolean isTowering() {
+      return false;
+   }
 
-    public xyz.daikirai.util.FakeRotation fakeRotation() {
-        return xyz.daikirai.util.FakeRotation.None;
-    }
+   public boolean isBlinking() {
+      return false;
+   }
 
-    public long fakeRotationStart() {
-        return 0L;
-    }
+   public boolean isFreecamActive() {
+      return false;
+   }
 
-    public float fakeRotationStartPitch() {
-        return 0.0f;
-    }
+   public FakeRotation fakeRotation() {
+      return FakeRotation.None;
+   }
 
-    public void onPacketQueueTick() {
-    }
+   public long fakeRotationStart() {
+      return 0L;
+   }
 
-    public void onPacketHeld(net.minecraft.network.Packet<?> packet) {
-    }
+   public float fakeRotationStartPitch() {
+      return 0.0F;
+   }
 
-    public net.minecraft.entity.Entity getTarget() {
-        return null;
-    }
+   public void onPacketQueueTick() {
+   }
 
-    public boolean consumeSlotResync() {
-        return false;
-    }
+   public void onPacketHeld(Packet<?> packet) {
+   }
 
-    public void onChat(net.minecraftforge.client.event.ClientChatReceivedEvent e, String s) {
-    }
+   public Entity getTarget() {
+      return null;
+   }
 
-    public void onPearlThrown(net.minecraft.item.ItemStack stack) {
-    }
+   public boolean consumeSlotResync() {
+      return false;
+   }
+
+   public void onChat(ClientChatReceivedEvent e, String s) {
+   }
+
+   public void onPearlThrown(ItemStack stack) {
+   }
 }

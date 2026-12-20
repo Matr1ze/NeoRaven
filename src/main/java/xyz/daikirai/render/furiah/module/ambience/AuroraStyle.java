@@ -1,5 +1,6 @@
 package xyz.daikirai.render.furiah.module.ambience;
 
+import net.minecraft.client.Minecraft;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
@@ -9,7 +10,6 @@ import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.client.Minecraft;
 
 final class AuroraStyle extends AmbientStyleBase {
    private static final int COLUMNS = 56;
@@ -59,35 +59,35 @@ final class AuroraStyle extends AmbientStyleBase {
 
    @Override
    void drawSky(AmbientEnv env) {
-      if (!(this.presence <= 0.0F) && (env.preview || env.world != null)) {
-         if (env.preview || !this.overworldOnly.get() || env.world.provider.getDimensionId() == 0) {
-            float night = this.time.get() == AmbientStyleBase.TimeRule.NIGHT
-               ? 1.0F - Easing.smoothstep(0.1F, 0.6F, env.daylight)
-               : (this.time.get() == AmbientStyleBase.TimeRule.DAY ? Easing.smoothstep(0.4F, 0.9F, env.daylight) : 1.0F);
-            float rain = env.preview ? 1.0F : 1.0F - env.world.getRainStrength(env.partialTicks) * 0.85F;
-            float a = this.presence * env.globalAlpha * this.opacity.getFloat() / 100.0F * this.brightness.getFloat() / 100.0F * night * rain;
-            if (!(a <= 0.003F)) {
-               float far = env.preview ? env.previewFar : Math.max(64.0F, Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0F);
-               float clip = env.skyPass ? far * 2.0F : far * 1.41F;
-               double topMax = 1.4 * this.altitude.getFloat();
-               double dist = Math.min(far * 1.1, clip * 0.9 / Math.sqrt(1.0 + topMax * topMax));
-               double t = env.time * this.speed.getFloat();
-               float glowK = this.glowK();
-               RenderState.additive();
-               int n = this.curtains.getInt();
+      if (!(this.presence <= 0.0F)
+         && (env.preview || env.world != null)
+         && (env.preview || !this.overworldOnly.get() || env.world.field_73011_w.func_177502_q() == 0)) {
+         float night = this.time.get() == AmbientStyleBase.TimeRule.NIGHT
+            ? 1.0F - Easing.smoothstep(0.1F, 0.6F, env.daylight)
+            : (this.time.get() == AmbientStyleBase.TimeRule.DAY ? Easing.smoothstep(0.4F, 0.9F, env.daylight) : 1.0F);
+         float rain = env.preview ? 1.0F : 1.0F - env.world.func_72867_j(env.partialTicks) * 0.85F;
+         float a = this.presence * env.globalAlpha * this.opacity.getFloat() / 100.0F * this.brightness.getFloat() / 100.0F * night * rain;
+         if (!(a <= 0.003F)) {
+            float far = env.preview ? env.previewFar : Math.max(64.0F, Minecraft.func_71410_x().field_71474_y.field_151451_c * 16.0F);
+            float clip = env.skyPass ? far * 2.0F : far * 1.41F;
+            double topMax = 1.4 * this.altitude.getFloat();
+            double dist = Math.min(far * 1.1, clip * 0.9 / Math.sqrt(1.0 + topMax * topMax));
+            double t = env.time * this.speed.getFloat();
+            float glowK = this.glowK();
+            RenderState.additive();
+            int n = this.curtains.getInt();
 
-               for (int k = 0; k < n; k++) {
-                  this.curtain(k, dist, t, a, glowK, false);
+            for (int k = 0; k < n; k++) {
+               this.curtain(k, dist, t, a, glowK, false);
+            }
+
+            Vfx.flush();
+            if (glowK > 0.0F) {
+               for (int var16 = 0; var16 < n; var16++) {
+                  this.curtain(var16, dist, t, a, glowK, true);
                }
 
                Vfx.flush();
-               if (glowK > 0.0F) {
-                  for (int var16 = 0; var16 < n; var16++) {
-                     this.curtain(var16, dist, t, a, glowK, true);
-                  }
-
-                  Vfx.flush();
-               }
             }
          }
       }

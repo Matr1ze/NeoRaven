@@ -1,5 +1,6 @@
 package xyz.daikirai.mixin;
 
+import java.util.List;
 import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
@@ -12,35 +13,38 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.daikirai.gui.CreativeCatalog;
 
-import java.util.List;
-
 @Mixin(targets = "net.minecraft.client.gui.inventory.GuiContainerCreative$ContainerCreative")
 public abstract class MixinCreativeCatalog implements CreativeCatalog {
-    @Shadow public List<ItemStack> itemList;
-    @Shadow public abstract void scrollTo(float position);
+   @Shadow
+   public List<ItemStack> field_148330_a;
 
-    @Override
-    public int clickgui$catalogSize() {
-        return itemList.size();
-    }
+   @Shadow
+   public abstract void func_148329_a(float var1);
 
-    @Override
-    public void clickgui$fillCreativeRows(float position) {
-        scrollTo(position);
-    }
+   @Override
+   public int clickgui$catalogSize() {
+      return this.field_148330_a.size();
+   }
 
-    @ModifyConstant(method = "<init>", constant = @Constant(intValue = 5), require = 1)
-    private int clickgui$addClippedCatalogRow(int rows) {
-        return rows + 1;
-    }
+   @Override
+   public void clickgui$fillCreativeRows(float position) {
+      this.func_148329_a(position);
+   }
 
-    @ModifyConstant(method = "scrollTo", constant = @Constant(intValue = 5, ordinal = 1), require = 1)
-    private int clickgui$populateClippedCatalogRow(int rows) {
-        return rows + 1;
-    }
+   @ModifyConstant(method = "<init>", constant = @Constant(intValue = 5), require = 1)
+   private int clickgui$addClippedCatalogRow(int rows) {
+      return rows + 1;
+   }
 
-    @Inject(method = "canMergeSlot", at = @At("HEAD"), cancellable = true)
-    private void clickgui$keepExtraRowReadOnly(ItemStack stack, Slot slot, CallbackInfoReturnable<Boolean> cir) {
-        if (slot.inventory instanceof InventoryBasic && slot.getSlotIndex() >= 45) cir.setReturnValue(false);
-    }
+   @ModifyConstant(method = "scrollTo", constant = @Constant(intValue = 5, ordinal = 1), require = 1)
+   private int clickgui$populateClippedCatalogRow(int rows) {
+      return rows + 1;
+   }
+
+   @Inject(method = "canMergeSlot", at = @At("HEAD"), cancellable = true)
+   private void clickgui$keepExtraRowReadOnly(ItemStack stack, Slot slot, CallbackInfoReturnable<Boolean> cir) {
+      if (slot.field_75224_c instanceof InventoryBasic && slot.getSlotIndex() >= 45) {
+         cir.setReturnValue(false);
+      }
+   }
 }

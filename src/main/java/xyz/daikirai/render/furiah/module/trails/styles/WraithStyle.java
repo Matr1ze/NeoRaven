@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import net.minecraft.client.Minecraft;
 import xyz.daikirai.render.furiah.fx.FxParticles;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.kit.Smoke;
@@ -14,21 +15,19 @@ import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
 import xyz.daikirai.render.furiah.fx.trail.TrailStrip;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.client.Minecraft;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class WraithStyle extends TrailStyleBase {
    private static final int MAX_TENDRILS = 5;
@@ -56,14 +55,10 @@ public final class WraithStyle extends TrailStyleBase {
    private static final double[] FLOW_Z = new double[258];
 
    public WraithStyle(FuriahTrails module) {
-      super(
-         module,
-         TrailStyle.WRAITH,
-         spec().length(1.4).anchor(TrailAnchor.BACK, false).animated().fade(TrailStyleBase.FadeCurve.LATE)
-      );
+      super(module, TrailStyle.WRAITH, spec().length(1.4).anchor(TrailAnchor.BACK, false).animated().fade(TrailStyleBase.FadeCurve.LATE));
       this.edgeColor = this.signatureColor("edgeColor", "Edge Light", "The faint light round the smoke's edges.", -4124129, -38339);
       this.embersColor = this.signatureColor("embersColor", "Embers", "The glowing cracks and the embers drifting up.", -45778, -15811);
-      this.doesNotApply(new Setting[]{this.size, this.taper});
+      this.doesNotApply(this.size, this.taper);
       this.tendrils = this.setting(new SliderSetting("wraith.tendrils", "Tendrils", "How many smoke tendrils stream from your back.", 2.0, 5.0, 3.0, 1.0));
       this.width = this.setting(new SliderSetting("wraith.width", "Width", "How wide the tendrils are.", 50.0, 150.0, 100.0, 5.0).unit("%"));
       this.curl = this.setting(new SliderSetting("wraith.curl", "Curl", "How much the smoke curls toward the tail.", 0.0, 100.0, 50.0, 1.0).unit("%"));
@@ -166,91 +161,91 @@ public final class WraithStyle extends TrailStyleBase {
       int n = this.fill(p, f, k, 1.0F, 0.0F, 0.0F);
       if (n < 2) {
          return false;
-      } else {
-         TrailShape s = p.shape;
-         int from = s.runStart[k];
-         float total = Math.max(0.001F, s.length);
-         int count = p.reduced ? 2 : this.tendrils.getInt();
-         t.ensure(n);
-         t.count = count;
-         t.points = n;
-         t.stamp = f.now;
-         boolean mine = p.self && !f.preview && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0;
-         float w0 = (float)(0.3 * this.width.getFloat() / 100.0) * (p.reduced ? 1.35F : 1.0F);
-         float curlAmt = this.curl.getFloat() / 100.0F;
-         double time = f.now * (this.animSpeed == null ? 1.0 : this.animSpeed.getFloat() / 100.0);
-         float[] air = this.breeze(f, p.headX, p.headY, p.headZ, 0.35F);
-         double windX = air[0];
-         double windY = air[1];
-         double windZ = air[2];
+      }
+
+      TrailShape s = p.shape;
+      int from = s.runStart[k];
+      float total = Math.max(0.001F, s.length);
+      int count = p.reduced ? 2 : this.tendrils.getInt();
+      t.ensure(n);
+      t.count = count;
+      t.points = n;
+      t.stamp = f.now;
+      boolean mine = p.self && !f.preview && Minecraft.func_71410_x().field_71474_y.field_74320_O == 0;
+      float w0 = (float)(0.3 * this.width.getFloat() / 100.0) * (p.reduced ? 1.35F : 1.0F);
+      float curlAmt = this.curl.getFloat() / 100.0F;
+      double time = f.now * (this.animSpeed == null ? 1.0 : this.animSpeed.getFloat() / 100.0);
+      float[] air = this.breeze(f, p.headX, p.headY, p.headZ, 0.35F);
+      double windX = air[0];
+      double windY = air[1];
+      double windZ = air[2];
+
+      for (int j = 0; j < n; j++) {
+         t.u[j] = Math.min(1.0F, s.along[from + j] / total);
+         t.c[j] = Vfx.C[j] | 0xFF000000;
+      }
+
+      t.length = total;
+      int samples = (n - 1) / 4 + 2;
+
+      for (int c = 0; c < count; c++) {
+         double across = count == 1 ? 0.0 : ((double)c / (count - 1) - 0.5) * 0.46;
+         double lift = (0.5 - Math.abs((double)c / Math.max(1, count - 1) - 0.5)) * -0.08 + Math.abs(across) * 0.25;
+         int base = c * n;
+         if (curlAmt > 0.0F) {
+            for (int i = 0; i < samples; i++) {
+               int j = Math.min(n - 1, i * 4);
+               Smoke.curl(Vfx.X[j] + f.viewX + c * 7.3, Vfx.Y[j] + f.viewY, Vfx.Z[j] + f.viewZ - c * 4.1, time, 0.7, this.flow);
+               FLOW_X[i] = this.flow[0];
+               FLOW_Y[i] = this.flow[1];
+               FLOW_Z[i] = this.flow[2];
+            }
+         }
 
          for (int j = 0; j < n; j++) {
-            t.u[j] = Math.min(1.0F, s.along[from + j] / total);
-            t.c[j] = Vfx.C[j] | 0xFF000000;
-         }
-
-         t.length = total;
-         int samples = (n - 1) / 4 + 2;
-
-         for (int c = 0; c < count; c++) {
-            double across = count == 1 ? 0.0 : ((double)c / (count - 1) - 0.5) * 0.46;
-            double lift = (0.5 - Math.abs((double)c / Math.max(1, count - 1) - 0.5)) * -0.08 + Math.abs(across) * 0.25;
-            int base = c * n;
+            float u = t.u[j];
+            int ja = Math.max(0, j - 1);
+            int jb = Math.min(n - 1, j + 1);
+            double tx = Vfx.X[jb] - Vfx.X[ja];
+            double tz;
+            double tl = Math.sqrt(tx * tx + (tz = Vfx.Z[jb] - Vfx.Z[ja]) * tz);
+            double sx = tl < 1.0E-6 ? 1.0 : -tz / tl;
+            double sz = tl < 1.0E-6 ? 0.0 : tx / tl;
+            double spread = across * (1.0 + 1.2 * u);
+            double ox = 0.0;
+            double oy = 0.0;
+            double oz = 0.0;
             if (curlAmt > 0.0F) {
-               for (int i = 0; i < samples; i++) {
-                  int j = Math.min(n - 1, i * 4);
-                  Smoke.curl(Vfx.X[j] + f.viewX + c * 7.3, Vfx.Y[j] + f.viewY, Vfx.Z[j] + f.viewZ - c * 4.1, time, 0.7, this.flow);
-                  FLOW_X[i] = this.flow[0];
-                  FLOW_Y[i] = this.flow[1];
-                  FLOW_Z[i] = this.flow[2];
-               }
+               int i0 = j / 4;
+               int i1 = Math.min(samples - 1, i0 + 1);
+               int j0 = Math.min(n - 1, i0 * 4);
+               int j1 = Math.min(n - 1, i1 * 4);
+               double b = j1 > j0 ? (double)(j - j0) / (j1 - j0) : 0.0;
+               double amp = curlAmt * 0.85 * Math.pow(u, 1.5);
+               ox = (FLOW_X[i0] + (FLOW_X[i1] - FLOW_X[i0]) * b) * amp;
+               oy = (FLOW_Y[i0] + (FLOW_Y[i1] - FLOW_Y[i0]) * b) * amp * 0.6;
+               oz = (FLOW_Z[i0] + (FLOW_Z[i1] - FLOW_Z[i0]) * b) * amp;
             }
 
-            for (int j = 0; j < n; j++) {
-               float u = t.u[j];
-               int ja = Math.max(0, j - 1);
-               int jb = Math.min(n - 1, j + 1);
-               double tx = Vfx.X[jb] - Vfx.X[ja];
-               double tz;
-               double tl = Math.sqrt(tx * tx + (tz = Vfx.Z[jb] - Vfx.Z[ja]) * tz);
-               double sx = tl < 1.0E-6 ? 1.0 : -tz / tl;
-               double sz = tl < 1.0E-6 ? 0.0 : tx / tl;
-               double spread = across * (1.0 + 1.2 * u);
-               double ox = 0.0;
-               double oy = 0.0;
-               double oz = 0.0;
-               if (curlAmt > 0.0F) {
-                  int i0 = j / 4;
-                  int i1 = Math.min(samples - 1, i0 + 1);
-                  int j0 = Math.min(n - 1, i0 * 4);
-                  int j1 = Math.min(n - 1, i1 * 4);
-                  double b = j1 > j0 ? (double)(j - j0) / (j1 - j0) : 0.0;
-                  double amp = curlAmt * 0.85 * Math.pow(u, 1.5);
-                  ox = (FLOW_X[i0] + (FLOW_X[i1] - FLOW_X[i0]) * b) * amp;
-                  oy = (FLOW_Y[i0] + (FLOW_Y[i1] - FLOW_Y[i0]) * b) * amp * 0.6;
-                  oz = (FLOW_Z[i0] + (FLOW_Z[i1] - FLOW_Z[i0]) * b) * amp;
-               }
-
-               double drift = Math.min(1.5, (double)s.age[from + j]);
-               double x = Vfx.X[j] + sx * spread + ox + windX * drift;
-               double y = Vfx.Y[j] + lift * (1.0 - u) + oy + windY * drift;
-               double z = Vfx.Z[j] + sz * spread + oz + windZ * drift;
-               t.x[base + j] = (float)x;
-               t.y[base + j] = (float)y;
-               t.z[base + j] = (float)z;
-               t.w[base + j] = w0 * (0.8F + 1.9F * u) * (float)Math.sqrt(Math.max(0.25F, 1.0F + this.speedBoost(s.speed[from + j]))) * p.widthScale;
-               float torn = 1.0F - Easing.smoothstep(0.5F, 1.0F, u) * 0.7F * Easing.smoothstep(0.35F, 0.75F, (float)noise(u * 9.0 - time * 0.7 + c * 3.1));
-               float a = POINT_ALPHA[j] * torn;
-               if (mine) {
-                  a = NearCamera.dark(Vfx.camera(), x, y, z, a);
-               }
-
-               t.a[base + j] = a;
+            double drift = Math.min(1.5, s.age[from + j]);
+            double x = Vfx.X[j] + sx * spread + ox + windX * drift;
+            double y = Vfx.Y[j] + lift * (1.0 - u) + oy + windY * drift;
+            double z = Vfx.Z[j] + sz * spread + oz + windZ * drift;
+            t.x[base + j] = (float)x;
+            t.y[base + j] = (float)y;
+            t.z[base + j] = (float)z;
+            t.w[base + j] = w0 * (0.8F + 1.9F * u) * (float)Math.sqrt(Math.max(0.25F, 1.0F + this.speedBoost(s.speed[from + j]))) * p.widthScale;
+            float torn = 1.0F - Easing.smoothstep(0.5F, 1.0F, u) * 0.7F * Easing.smoothstep(0.35F, 0.75F, (float)noise(u * 9.0 - time * 0.7 + c * 3.1));
+            float a = POINT_ALPHA[j] * torn;
+            if (mine) {
+               a = NearCamera.dark(Vfx.camera(), x, y, z, a);
             }
+
+            t.a[base + j] = a;
          }
-
-         return true;
       }
+
+      return true;
    }
 
    private void smoke(TrailFrame f, WraithStyle.Tendrils t) {

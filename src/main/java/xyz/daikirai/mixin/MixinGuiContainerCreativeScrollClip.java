@@ -15,41 +15,48 @@ import xyz.daikirai.gui.onyx.render.UI;
 
 @Mixin(GuiContainer.class)
 public abstract class MixinGuiContainerCreativeScrollClip {
-    @Shadow protected int guiTop;
+   @Shadow
+   protected int field_147009_r;
+   @Unique
+   private boolean clickgui$catalogClip;
 
-    @Shadow
-    private void drawSlot(Slot slot) {
-        throw new AssertionError();
-    }
+   @Shadow
+   private void func_146977_a(Slot slot) {
+      throw new AssertionError();
+   }
 
-    @Unique private boolean clickgui$catalogClip;
+   @Redirect(
+      method = "drawScreen",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/inventory/GuiContainer;drawSlot(Lnet/minecraft/inventory/Slot;)V")
+   )
+   private void clickgui$drawClippedCatalog(GuiContainer gui, Slot slot) {
+      boolean catalog = this.clickgui$isCatalogSlot(slot);
+      if (catalog && !this.clickgui$catalogClip) {
+         UI.pushVanillaClip(8.0F, 17.0F, 170.0F, 107.0F);
+         this.clickgui$catalogClip = true;
+      } else if (!catalog && this.clickgui$catalogClip) {
+         UI.popVanillaClip();
+         this.clickgui$catalogClip = false;
+      }
 
-    @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/inventory/GuiContainer;drawSlot(Lnet/minecraft/inventory/Slot;)V"))
-    private void clickgui$drawClippedCatalog(GuiContainer gui, Slot slot) {
-        boolean catalog = clickgui$isCatalogSlot(slot);
-        if (catalog && !clickgui$catalogClip) {
-            UI.pushVanillaClip(8, 17, 170, 107);
-            clickgui$catalogClip = true;
-        } else if (!catalog && clickgui$catalogClip) {
-            UI.popVanillaClip();
-            clickgui$catalogClip = false;
-        }
-        if (!catalog || (slot.yDisplayPosition < 107 && slot.yDisplayPosition + 16 > 17)) drawSlot(slot);
-    }
+      if (!catalog || slot.field_75221_f < 107 && slot.field_75221_f + 16 > 17) {
+         this.func_146977_a(slot);
+      }
+   }
 
-    @Inject(method = "isMouseOverSlot", at = @At("HEAD"), cancellable = true)
-    private void clickgui$onlyHitVisibleCatalog(Slot slot, int mouseX, int mouseY, CallbackInfoReturnable<Boolean> cir) {
-        int y = mouseY - guiTop;
-        if (clickgui$isCatalogSlot(slot) && (y < 17 || y >= 107 || slot.yDisplayPosition >= 107)) {
-            cir.setReturnValue(false);
-        }
-    }
+   @Inject(method = "isMouseOverSlot", at = @At("HEAD"), cancellable = true)
+   private void clickgui$onlyHitVisibleCatalog(Slot slot, int mouseX, int mouseY, CallbackInfoReturnable<Boolean> cir) {
+      int y = mouseY - this.field_147009_r;
+      if (this.clickgui$isCatalogSlot(slot) && (y < 17 || y >= 107 || slot.field_75221_f >= 107)) {
+         cir.setReturnValue(false);
+      }
+   }
 
-    @Unique
-    private boolean clickgui$isCatalogSlot(Slot slot) {
-        Object screen = this;
-        return screen instanceof GuiContainerCreative && slot.slotNumber < 54
-                && ((GuiContainerCreative) screen).getSelectedTabIndex() != CreativeTabs.tabInventory.getTabIndex();
-    }
+   @Unique
+   private boolean clickgui$isCatalogSlot(Slot slot) {
+      Object screen = this;
+      return screen instanceof GuiContainerCreative
+         && slot.field_75222_d < 54
+         && ((GuiContainerCreative)screen).func_147056_g() != CreativeTabs.field_78036_m.func_78021_a();
+   }
 }

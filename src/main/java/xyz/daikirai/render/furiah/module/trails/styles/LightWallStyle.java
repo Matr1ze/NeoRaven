@@ -5,11 +5,11 @@ import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
 import xyz.daikirai.render.furiah.fx.trail.TrailStrip;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
@@ -212,7 +212,7 @@ public final class LightWallStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Variant implements Displayable {
+   public enum Variant implements Displayable {
       WALL("Wall", "A standing sheet of light"),
       LINE("Ground line", "A flat glowing line on the ground"),
       BOTH("Both", "The wall and the line");
@@ -220,7 +220,7 @@ public final class LightWallStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Variant(String name, String description) {
+      Variant(String name, String description) {
          this.name = name;
          this.description = description;
       }

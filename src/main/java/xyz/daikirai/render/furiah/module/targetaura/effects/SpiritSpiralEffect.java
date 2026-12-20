@@ -10,10 +10,10 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class SpiritSpiralEffect extends AuraEffect {
    private static final int SAMPLES = 56;
@@ -32,11 +32,7 @@ public final class SpiritSpiralEffect extends AuraEffect {
    );
 
    public SpiritSpiralEffect() {
-      super(
-         EffectType.SPIRIT_SPIRAL,
-         "spiral",
-         new ThemeTint()
-      );
+      super(EffectType.SPIRIT_SPIRAL, "spiral", new ThemeTint());
    }
 
    private static void path(EffectContext c, int j, int n, double tau, double radiusScale, float spd, int idx) {
@@ -151,14 +147,14 @@ public final class SpiritSpiralEffect extends AuraEffect {
       }
    }
 
-   public static enum Particles implements Displayable {
+   public enum Particles implements Displayable {
       NONE("None"),
       HEARTS("Hearts"),
       STARS("Stars");
 
       private final String displayName;
 
-      private Particles(String displayName) {
+      Particles(String displayName) {
          this.displayName = displayName;
       }
 

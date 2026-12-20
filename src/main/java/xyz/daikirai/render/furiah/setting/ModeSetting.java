@@ -61,22 +61,22 @@ public class ModeSetting<E extends Enum<E>> extends Setting {
    public static String displayName(Enum<?> constant) {
       if (constant instanceof Displayable) {
          return ((Displayable)constant).displayName();
-      } else {
-         String[] words = constant.name().toLowerCase().split("_");
-         StringBuilder sb = new StringBuilder();
-
-         for (String word : words) {
-            if (!word.isEmpty()) {
-               if (sb.length() > 0) {
-                  sb.append(' ');
-               }
-
-               sb.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
-            }
-         }
-
-         return sb.toString();
       }
+
+      String[] words = constant.name().toLowerCase().split("_");
+      StringBuilder sb = new StringBuilder();
+
+      for (String word : words) {
+         if (!word.isEmpty()) {
+            if (sb.length() > 0) {
+               sb.append(' ');
+            }
+
+            sb.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+         }
+      }
+
+      return sb.toString();
    }
 
    public static String description(Enum<?> constant) {
@@ -111,7 +111,7 @@ public class ModeSetting<E extends Enum<E>> extends Setting {
       return this.type;
    }
 
-   public static enum Style {
+   public enum Style {
       SEGMENTED,
       CARDS,
       CHIPS;

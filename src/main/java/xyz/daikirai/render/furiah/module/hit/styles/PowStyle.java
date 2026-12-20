@@ -16,12 +16,12 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.EnumSetSetting;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
 import xyz.daikirai.render.furiah.setting.TextSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class PowStyle extends HitStyleBase {
    private static final float POP = 0.14545454F;
@@ -46,11 +46,7 @@ public final class PowStyle extends HitStyleBase {
    private String poolCustom = null;
 
    public PowStyle() {
-      super(
-         HitStyle.POW,
-         0.55F,
-         new ThemeTint()
-      );
+      super(HitStyle.POW, 0.55F, new ThemeTint());
       this.lettering = ThemeTint.detail(-1689274);
       this.outline = ThemeTint.detail(-15658735);
       this.words = this.setting(
@@ -63,7 +59,11 @@ public final class PowStyle extends HitStyleBase {
             "The words it says.",
             PowStyle.Word.class,
             false,
-            new PowStyle.Word[]{PowStyle.Word.POW, PowStyle.Word.BAM, PowStyle.Word.WHAM, PowStyle.Word.SMACK, PowStyle.Word.BONK}
+            PowStyle.Word.POW,
+            PowStyle.Word.BAM,
+            PowStyle.Word.WHAM,
+            PowStyle.Word.SMACK,
+            PowStyle.Word.BONK
          )
       );
       this.custom = this.setting(
@@ -113,10 +113,10 @@ public final class PowStyle extends HitStyleBase {
    private String wordOf(HitFx fx) {
       if (fx.crit) {
          return CRIT_WORDS[(int)(hash(fx.seed, 3) * CRIT_WORDS.length) % CRIT_WORDS.length];
-      } else {
-         List<String> list = this.pool();
-         return this.words.get() == PowStyle.Words.ONE ? list.get(0) : list.get((int)(hash(fx.seed, 5) * list.size()) % list.size());
       }
+
+      List<String> list = this.pool();
+      return this.words.get() == PowStyle.Words.ONE ? list.get(0) : list.get((int)(hash(fx.seed, 5) * list.size()) % list.size());
    }
 
    @Override
@@ -216,7 +216,7 @@ public final class PowStyle extends HitStyleBase {
                Comic.Word word = Comic.word((String)fx.data);
                float slam = Easing.clamp01((p - 0.087272726F) / 0.16727272F);
                double grow = 1.0 + 1.2 * (1.0 - Easing.outCubic(slam));
-               double shake = p < 0.5272727F ? 0.035 * s * Math.exp(-(p - 0.25454545F) * 9.0) * Math.max(0.0, (double)Math.signum(p - 0.25454545F)) : 0.0;
+               double shake = p < 0.5272727F ? 0.035 * s * Math.exp(-(p - 0.25454545F) * 9.0) * Math.max(0.0, Math.signum(p - 0.25454545F)) : 0.0;
                double sx = shake * Math.sin(p * 210.0 + fx.seed);
                double sy = shake * Math.cos(p * 170.0 + fx.seed * 0.7);
                double wordH = 0.3 * s * grow * Math.min(bx, 1.2) * Math.min(by * 1.2, 1.0);
@@ -314,7 +314,7 @@ public final class PowStyle extends HitStyleBase {
       return (h >>> 8 & 16777215) / 1.6777216E7;
    }
 
-   public static enum Shape implements Displayable {
+   public enum Shape implements Displayable {
       SPIKY("Spiky", "A jagged starburst", 0),
       CLOUD("Cloud", "A puffy cloud", 1),
       ROUND("Round", "A round balloon", 2);
@@ -323,7 +323,7 @@ public final class PowStyle extends HitStyleBase {
       private final String description;
       final int kit;
 
-      private Shape(String displayName, String description, int kit) {
+      Shape(String displayName, String description, int kit) {
          this.displayName = displayName;
          this.description = description;
          this.kit = kit;
@@ -340,7 +340,7 @@ public final class PowStyle extends HitStyleBase {
       }
    }
 
-   public static enum Word implements Displayable {
+   public enum Word implements Displayable {
       POW("POW!"),
       BAM("BAM!"),
       WHAM("WHAM!"),
@@ -349,7 +349,7 @@ public final class PowStyle extends HitStyleBase {
 
       final String text;
 
-      private Word(String text) {
+      Word(String text) {
          this.text = text;
       }
 
@@ -364,14 +364,14 @@ public final class PowStyle extends HitStyleBase {
       }
    }
 
-   public static enum Words implements Displayable {
+   public enum Words implements Displayable {
       RANDOM("Random from the list", "A word from the list each hit"),
       ONE("One word", "Always the list's first word");
 
       private final String displayName;
       private final String description;
 
-      private Words(String displayName, String description) {
+      Words(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

@@ -7,11 +7,11 @@ import xyz.daikirai.render.furiah.fx.kit.Surface;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
@@ -21,7 +21,6 @@ import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 
 public final class PaperTrailStyle extends TrailStyleBase {
    private static final int MAX_PIECES = 160;
@@ -54,11 +53,7 @@ public final class PaperTrailStyle extends TrailStyleBase {
    private static final double[] TMP = new double[3];
 
    public PaperTrailStyle(FuriahTrails module) {
-      super(
-         module,
-         TrailStyle.PAPER_TRAIL,
-         spec().size(0.08, 0.3, 0.18, 0.01).length(2.2).anchor(TrailAnchor.BACK, false).windy()
-      );
+      super(module, TrailStyle.PAPER_TRAIL, spec().size(0.08, 0.3, 0.18, 0.01).length(2.2).anchor(TrailAnchor.BACK, false).windy());
       this.paperColors = this.setting(
          new ModeSetting<>(
             "paper_trail.paperColors",
@@ -68,7 +63,7 @@ public final class PaperTrailStyle extends TrailStyleBase {
             PaperTrailStyle.PaperColors.PASTEL
          )
       );
-      this.doesNotApply(new Setting[]{this.glow});
+      this.doesNotApply(this.glow);
       this.shapes = this.setting(
          new ModeSetting<>("paper_trail.shapes", "Shapes", "What flutters off behind you.", PaperTrailStyle.Shapes.class, PaperTrailStyle.Shapes.MIXED)
             .style(ModeSetting.Style.CHIPS)
@@ -197,7 +192,7 @@ public final class PaperTrailStyle extends TrailStyleBase {
                return;
             default:
                d.color[k] = 0;
-               switch ((TrailStyleBase.ColorAlong)this.colorAlong) {
+               switch (this.colorAlong) {
                   case BY_AGE:
                      d.spot[k] = -1.0F;
                      break;
@@ -396,14 +391,14 @@ public final class PaperTrailStyle extends TrailStyleBase {
       );
    }
 
-   public static enum Flight implements Displayable {
+   public enum Flight implements Displayable {
       GLIDE("Glide", "Planes and cranes glide; stars and confetti tumble"),
       TUMBLE("Tumble", "Every piece tumbles down");
 
       private final String displayName;
       private final String description;
 
-      private Flight(String displayName, String description) {
+      Flight(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -419,7 +414,7 @@ public final class PaperTrailStyle extends TrailStyleBase {
       }
    }
 
-   public static enum PaperColors implements Displayable {
+   public enum PaperColors implements Displayable {
       PASTEL("Pastel set", "Each piece a different pastel"),
       ONE("One color", "Every piece the Paper color (Color Along the Trail)"),
       GRADIENT("Gradient", "The Paper color, its hue turning piece by piece");
@@ -427,7 +422,7 @@ public final class PaperTrailStyle extends TrailStyleBase {
       private final String displayName;
       private final String description;
 
-      private PaperColors(String displayName, String description) {
+      PaperColors(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -479,11 +474,11 @@ public final class PaperTrailStyle extends TrailStyleBase {
       int add() {
          if (this.n < 160) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 160;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 160;
+         return i;
       }
 
       @Override
@@ -555,7 +550,7 @@ public final class PaperTrailStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Shapes implements Displayable {
+   public enum Shapes implements Displayable {
       MIXED("Mixed", "Planes, cranes, stars and confetti"),
       PLANES("Planes", "Paper planes that glide and bank"),
       CRANES("Cranes", "Paper cranes that flap once and glide"),
@@ -565,7 +560,7 @@ public final class PaperTrailStyle extends TrailStyleBase {
       private final String displayName;
       private final String description;
 
-      private Shapes(String displayName, String description) {
+      Shapes(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

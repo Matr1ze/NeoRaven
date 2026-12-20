@@ -2,6 +2,7 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.kit.Sketch;
 import xyz.daikirai.render.furiah.fx.look.NearCamera;
@@ -9,20 +10,18 @@ import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.client.Minecraft;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class DoodleLineStyle extends TrailStyleBase {
    private static final double WOBBLE = 0.1;
@@ -57,17 +56,9 @@ public final class DoodleLineStyle extends TrailStyleBase {
    private static float PA_AGE;
 
    public DoodleLineStyle(FuriahTrails module) {
-      super(
-         module,
-         TrailStyle.DOODLE_LINE,
-         spec()
-            .size(0.03, 0.2, 0.09, 0.005)
-            .taper(30.0)
-            .length(1.4)
-            .anchor(TrailAnchor.WAIST, false)
-      );
+      super(module, TrailStyle.DOODLE_LINE, spec().size(0.03, 0.2, 0.09, 0.005).taper(30.0).length(1.4).anchor(TrailAnchor.WAIST, false));
       this.highlights = this.signatureColor("highlightsColor", "Highlights", "The doodles along the line.", -14020, -37986);
-      this.doesNotApply(new Setting[]{this.glow});
+      this.doesNotApply(this.glow);
       this.orientation = this.setting(
          new ModeSetting<>(
                "doodle_line.orientation",
@@ -133,7 +124,7 @@ public final class DoodleLineStyle extends TrailStyleBase {
       TrailShape s = p.shape;
       if (p.shape != null && s.runs != 0) {
          boolean pencil = this.tool.get() == Sketch.Tool.PENCIL;
-         boolean mine = pencil && p.self && !f.preview && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0;
+         boolean mine = pencil && p.self && !f.preview && Minecraft.func_71410_x().field_71474_y.field_74320_O == 0;
          double head = traveledAtHead(p);
          int seed = !p.reduced && !(this.boil.getFloat() <= 0.0F) ? (int)Math.floor(f.now * this.boil.getFloat()) : 0;
          if (this.counting) {
@@ -416,12 +407,12 @@ public final class DoodleLineStyle extends TrailStyleBase {
       DoodleLineStyle.Doodles d = this.doodles.get();
       if (d != DoodleLineStyle.Doodles.MIXED) {
          return d;
-      } else {
-         int k = qi + (int)(Rng.hash(qi, 11) * 2.0F) & 3;
-         return k == 0
-            ? DoodleLineStyle.Doodles.STARS
-            : (k == 1 ? DoodleLineStyle.Doodles.SPIRALS : (k == 2 ? DoodleLineStyle.Doodles.LOOPS : DoodleLineStyle.Doodles.HEARTS));
       }
+
+      int k = qi + (int)(Rng.hash(qi, 11) * 2.0F) & 3;
+      return k == 0
+         ? DoodleLineStyle.Doodles.STARS
+         : (k == 1 ? DoodleLineStyle.Doodles.SPIRALS : (k == 2 ? DoodleLineStyle.Doodles.LOOPS : DoodleLineStyle.Doodles.HEARTS));
    }
 
    private static boolean pointAt(TrailShape s, double along) {
@@ -469,7 +460,7 @@ public final class DoodleLineStyle extends TrailStyleBase {
       );
    }
 
-   public static enum Doodles implements Displayable {
+   public enum Doodles implements Displayable {
       MIXED("Mixed", "Stars, spirals, loops and hearts"),
       STARS("Stars", "Five-pointed stars"),
       SPIRALS("Spirals", "Little spirals"),
@@ -480,7 +471,7 @@ public final class DoodleLineStyle extends TrailStyleBase {
       private final String displayName;
       private final String description;
 
-      private Doodles(String displayName, String description) {
+      Doodles(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }
@@ -496,14 +487,14 @@ public final class DoodleLineStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Orientation implements Displayable {
+   public enum Orientation implements Displayable {
       FACING("Facing camera", "The line faces you"),
       GROUND("On the ground", "Drawn on the ground, like chalk on pavement");
 
       private final String displayName;
       private final String description;
 
-      private Orientation(String displayName, String description) {
+      Orientation(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

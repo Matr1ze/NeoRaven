@@ -39,24 +39,24 @@ final class GroundMistStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         double g = p.ground[i];
-         if (!Double.isNaN(g) && !(g < 2.0)) {
-            if (this.skipWater.get() && env.liquidAt(p.x[i], g - 0.5, p.z[i])) {
-               return false;
-            } else {
-               p.d[i] = this.rng.nextInt(4);
-               p.a[i] = this.rng.next() * 6.283F;
-               p.b[i] = this.rng.signed() * 0.08F;
-               p.c[i] = this.rng.next() * 6.283F;
-               p.e[i] = (float)(p.y[i] - g);
-               p.size[i] = this.rng.range(0.75F, 1.3F);
-               return true;
-            }
-         } else {
+      }
+
+      AmbientPool p = this.pool;
+      double g = p.ground[i];
+      if (!Double.isNaN(g) && !(g < 2.0)) {
+         if (this.skipWater.get() && env.liquidAt(p.x[i], g - 0.5, p.z[i])) {
             return false;
          }
+
+         p.d[i] = this.rng.nextInt(4);
+         p.a[i] = this.rng.next() * 6.283F;
+         p.b[i] = this.rng.signed() * 0.08F;
+         p.c[i] = this.rng.next() * 6.283F;
+         p.e[i] = (float)(p.y[i] - g);
+         p.size[i] = this.rng.range(0.75F, 1.3F);
+         return true;
+      } else {
+         return false;
       }
    }
 
@@ -69,17 +69,17 @@ final class GroundMistStyle extends AmbientStyleBase {
       double nz = p.z[i] + this.flow[2] * 0.55F * sp * dt;
       double ny = p.y[i];
       double g = env.outdoorsOnly ? env.groundAt(nx, nz) : p.ground[i];
-      if (!Double.isNaN(g) && !(g < 2.0) && (!this.skipWater.get() || !env.outdoorsOnly || (env.tickCount + i) % 10L != 0L || !env.liquidAt(nx, g - 0.5, nz))) {
-         ny += (g + p.e[i] - ny) * Math.min(1.0, dt * 1.5);
-         p.ground[i] = g;
-         p.x[i] = nx;
-         p.y[i] = ny;
-         p.z[i] = nz;
-         p.a[i] = p.a[i] + p.b[i] * sp * dt;
-         return true;
-      } else {
+      if (Double.isNaN(g) || g < 2.0 || this.skipWater.get() && env.outdoorsOnly && (env.tickCount + i) % 10L == 0L && env.liquidAt(nx, g - 0.5, nz)) {
          return false;
       }
+
+      ny += (g + p.e[i] - ny) * Math.min(1.0, dt * 1.5);
+      p.ground[i] = g;
+      p.x[i] = nx;
+      p.y[i] = ny;
+      p.z[i] = nz;
+      p.a[i] = p.a[i] + p.b[i] * sp * dt;
+      return true;
    }
 
    @Override

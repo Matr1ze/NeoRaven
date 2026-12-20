@@ -1,6 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
 import xyz.daikirai.render.furiah.fx.Breeze;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
@@ -17,9 +16,9 @@ import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ShadowPoolStyle extends LandingStyleBase {
    private static final int MAX_PUFFS = 44;
@@ -39,12 +38,7 @@ public final class ShadowPoolStyle extends LandingStyleBase {
    private final double[] flow = new double[3];
 
    public ShadowPoolStyle() {
-      super(
-         LandingStyle.SHADOW_POOL,
-         1.6F,
-         3.4F,
-         ThemeTint.detail(-15593964)
-      );
+      super(LandingStyle.SHADOW_POOL, 1.6F, 3.4F, ThemeTint.detail(-15593964));
       this.embers = ThemeTint.detail(-45778);
       this.edgeColor = ThemeTint.detail(-4124129);
       this.ringSize = this.look(
@@ -142,43 +136,43 @@ public final class ShadowPoolStyle extends LandingStyleBase {
       float th = thin(fx);
       if (th <= 0.003F) {
          return false;
-      } else {
-         double r = 0.15 * s.reach + (s.far[i] - 0.15 * s.reach) * o;
-         double a = s.angle[i];
-         double x = fx.x() + Math.cos(a) * r + driftX(fx, s);
-         double z = fx.z() + Math.sin(a) * r + driftZ(fx, s);
-         double age = fx.styleTime();
-         Smoke.curl(x, fx.y(), z, age, 1.3, this.flow);
-         double size = s.size[i] * (0.6 + 0.7 * o);
-         double var36;
-         double var37;
-         double ground = Ground.y(fx.ground, var36 = x + this.flow[0] * 0.18 * o, var37 = z + this.flow[2] * 0.18 * o);
-         if (!Ground.lastValid()) {
-            return false;
-         } else {
-            double y = ground + Math.max(0.08, size * 0.22 + this.flow[1] * 0.05);
-            double rx = f.rx(var36);
-            double ry = f.ry(y);
-            double rz = f.rz(var37);
-            float a8 = NearCamera.dark(cam, rx, ry, rz, 0.74F * th);
-            double close = Math.sqrt(cam.distanceSq(rx, ry, rz));
-            if (close < 2.0) {
-               double cap = f.ry(fx.y() + 0.45);
-               ry = Math.min(ry, cap);
-               size *= 0.6 + 0.4 * Easing.smoothstep(0.8F, 2.0F, (float)close);
-            }
-
-            Smoke.Puffs p = s.puffs;
-            p.x[k] = rx;
-            p.y[k] = ry;
-            p.z[k] = rz;
-            p.size[k] = (float)size;
-            p.alpha[k] = a8;
-            p.turn[k] = (float)(s.spin[i] + o * 3.0);
-            p.cell[k] = i % 4;
-            return true;
-         }
       }
+
+      double r = 0.15 * s.reach + (s.far[i] - 0.15 * s.reach) * o;
+      double a = s.angle[i];
+      double x = fx.x() + Math.cos(a) * r + driftX(fx, s);
+      double z = fx.z() + Math.sin(a) * r + driftZ(fx, s);
+      double age = fx.styleTime();
+      Smoke.curl(x, fx.y(), z, age, 1.3, this.flow);
+      double size = s.size[i] * (0.6 + 0.7 * o);
+      double var36;
+      double var37;
+      double ground = Ground.y(fx.ground, var36 = x + this.flow[0] * 0.18 * o, var37 = z + this.flow[2] * 0.18 * o);
+      if (!Ground.lastValid()) {
+         return false;
+      }
+
+      double y = ground + Math.max(0.08, size * 0.22 + this.flow[1] * 0.05);
+      double rx = f.rx(var36);
+      double ry = f.ry(y);
+      double rz = f.rz(var37);
+      float a8 = NearCamera.dark(cam, rx, ry, rz, 0.74F * th);
+      double close = Math.sqrt(cam.distanceSq(rx, ry, rz));
+      if (close < 2.0) {
+         double cap = f.ry(fx.y() + 0.45);
+         ry = Math.min(ry, cap);
+         size *= 0.6 + 0.4 * Easing.smoothstep(0.8F, 2.0F, (float)close);
+      }
+
+      Smoke.Puffs p = s.puffs;
+      p.x[k] = rx;
+      p.y[k] = ry;
+      p.z[k] = rz;
+      p.size[k] = (float)size;
+      p.alpha[k] = a8;
+      p.turn[k] = (float)(s.spin[i] + o * 3.0);
+      p.cell[k] = i % 4;
+      return true;
    }
 
    private void ring(LandingFx fx, FxFrame f, ShadowPoolStyle.State s, Camera cam) {

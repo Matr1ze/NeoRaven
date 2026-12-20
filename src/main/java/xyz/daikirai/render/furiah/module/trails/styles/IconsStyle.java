@@ -1,14 +1,13 @@
 package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.List;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
@@ -33,22 +32,11 @@ public final class IconsStyle extends TrailStyleBase {
       super(
          module,
          TrailStyle.ICONS,
-         spec()
-            .size(0.1, 0.8, 0.3, 0.01)
-            .length(1.6)
-            .anchor(TrailAnchor.BACK, false)
-            .animated()
-            .windy()
-            .along(TrailStyleBase.ColorAlong.HEAD_TO_TAIL)
+         spec().size(0.1, 0.8, 0.3, 0.01).length(1.6).anchor(TrailAnchor.BACK, false).animated().windy().along(TrailStyleBase.ColorAlong.HEAD_TO_TAIL)
       );
       this.icons = this.setting(
          new EnumSetSetting<>(
-            "icons.set",
-            "Icon Set",
-            "Which icons pop out (each is a random one of these).",
-            IconsStyle.Icon.class,
-            true,
-            new IconsStyle.Icon[]{IconsStyle.Icon.HEARTS}
+            "icons.set", "Icon Set", "Which icons pop out (each is a random one of these).", IconsStyle.Icon.class, true, IconsStyle.Icon.HEARTS
          )
       );
       this.floatUp = this.setting(new SliderSetting("icons.floatUp", "Float Up", "How fast the icons float up.", 0.0, 100.0, 50.0, 1.0).unit("%"));
@@ -237,7 +225,7 @@ public final class IconsStyle extends TrailStyleBase {
       return ic.size[i] * Math.max(0.0F, s);
    }
 
-   public static enum Icon implements Displayable {
+   public enum Icon implements Displayable {
       HEARTS("Hearts", "Hearts"),
       STARS("Stars", "Five-point stars"),
       SPARKLES("Sparkles", "Four-point sparkles"),
@@ -250,7 +238,7 @@ public final class IconsStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Icon(String name, String description) {
+      Icon(String name, String description) {
          this.name = name;
          this.description = description;
       }
@@ -295,11 +283,11 @@ public final class IconsStyle extends TrailStyleBase {
       int add() {
          if (this.n < 200) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 200;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 200;
+         return i;
       }
 
       @Override

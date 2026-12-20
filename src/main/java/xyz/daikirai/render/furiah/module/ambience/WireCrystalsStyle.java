@@ -51,18 +51,18 @@ final class WireCrystalsStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         p.a[i] = this.rng.next() * 6.283F;
-         p.b[i] = this.rng.range(0.25F, 0.7F) * (this.rng.next() < 0.5F ? -1 : 1);
-         p.c[i] = this.rng.next() * 6.283F;
-         WireCrystalsStyle.Shapes sh = this.shapes.get();
-         p.d[i] = sh == WireCrystalsStyle.Shapes.MIXED ? this.rng.nextInt(3) : sh.ordinal();
-         p.size[i] = this.rng.range(0.7F, 1.3F);
-         p.life[i] = this.rng.range(9.0F, 20.0F);
-         p.age[i] = fresh ? this.rng.next() * p.life[i] * 0.6F : 0.0F;
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      p.a[i] = this.rng.next() * 6.283F;
+      p.b[i] = this.rng.range(0.25F, 0.7F) * (this.rng.next() < 0.5F ? -1 : 1);
+      p.c[i] = this.rng.next() * 6.283F;
+      WireCrystalsStyle.Shapes sh = this.shapes.get();
+      p.d[i] = sh == WireCrystalsStyle.Shapes.MIXED ? this.rng.nextInt(3) : sh.ordinal();
+      p.size[i] = this.rng.range(0.7F, 1.3F);
+      p.life[i] = this.rng.range(9.0F, 20.0F);
+      p.age[i] = fresh ? this.rng.next() * p.life[i] * 0.6F : 0.0F;
+      return true;
    }
 
    @Override
@@ -70,23 +70,23 @@ final class WireCrystalsStyle extends AmbientStyleBase {
       AmbientPool p = this.pool;
       if (p.age[i] >= p.life[i]) {
          return false;
-      } else {
-         float sp = this.speed.getFloat();
-         this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
-         float bob = 0.18F * (float)Math.cos(p.age[i] * 0.8F * sp + p.c[i]);
-         double nx = p.x[i] + this.flow[0] * 0.35F * sp * dt;
-         double nz = p.z[i] + this.flow[2] * 0.35F * sp * dt;
-         double ny = p.y[i] + (bob + this.flow[1] * 0.2F) * sp * dt;
-         if (env.solidAt(nx, ny, nz)) {
-            return true;
-         } else {
-            p.x[i] = nx;
-            p.y[i] = ny;
-            p.z[i] = nz;
-            p.a[i] = p.a[i] + p.b[i] * this.spin.getFloat() * sp * dt;
-            return true;
-         }
       }
+
+      float sp = this.speed.getFloat();
+      this.windAt(env, i, this.followWind.getFloat() / 100.0F, this.flow);
+      float bob = 0.18F * (float)Math.cos(p.age[i] * 0.8F * sp + p.c[i]);
+      double nx = p.x[i] + this.flow[0] * 0.35F * sp * dt;
+      double nz = p.z[i] + this.flow[2] * 0.35F * sp * dt;
+      double ny = p.y[i] + (bob + this.flow[1] * 0.2F) * sp * dt;
+      if (env.solidAt(nx, ny, nz)) {
+         return true;
+      }
+
+      p.x[i] = nx;
+      p.y[i] = ny;
+      p.z[i] = nz;
+      p.a[i] = p.a[i] + p.b[i] * this.spin.getFloat() * sp * dt;
+      return true;
    }
 
    @Override
@@ -168,20 +168,20 @@ final class WireCrystalsStyle extends AmbientStyleBase {
          float a = this.fade(env, i, r) * life;
          if (a <= 0.004F) {
             return 0.0F;
-         } else {
-            float ax = this.hash(i, 1) * 2.0F - 1.0F;
-            float ay = this.hash(i, 2) * 2.0F - 1.0F + 0.4F;
-            float az = this.hash(i, 3) * 2.0F - 1.0F;
-            float angle = p.a[i] - p.b[i] * this.spin.getFloat() * this.speed.getFloat() * 0.05F * (1.0F - env.partialTicks);
-            MiniMesh.rotation(ax, ay, az, angle);
-            return a;
          }
+
+         float ax = this.hash(i, 1) * 2.0F - 1.0F;
+         float ay = this.hash(i, 2) * 2.0F - 1.0F + 0.4F;
+         float az = this.hash(i, 3) * 2.0F - 1.0F;
+         float angle = p.a[i] - p.b[i] * this.spin.getFloat() * this.speed.getFloat() * 0.05F * (1.0F - env.partialTicks);
+         MiniMesh.rotation(ax, ay, az, angle);
+         return a;
       } else {
          return 0.0F;
       }
    }
 
-   static enum Shapes implements Displayable {
+   enum Shapes implements Displayable {
       CUBE("Cube", "Cubes"),
       OCTAHEDRON("Octahedron", "Eight-sided diamonds"),
       ICOSAHEDRON("Icosahedron", "Twenty-sided gems"),
@@ -190,7 +190,7 @@ final class WireCrystalsStyle extends AmbientStyleBase {
       private final String displayName;
       private final String description;
 
-      private Shapes(String displayName, String description) {
+      Shapes(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

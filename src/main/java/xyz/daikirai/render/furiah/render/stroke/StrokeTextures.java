@@ -1,11 +1,13 @@
 package xyz.daikirai.render.furiah.render.stroke;
 
 import java.util.Random;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import xyz.daikirai.render.furiah.fx.kit.KitTextures;
 import xyz.daikirai.render.furiah.render.Textures;
 
 public final class StrokeTextures {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    public static int BRUSH;
    public static int BRUSH_SOFT;
    public static int PENCIL;

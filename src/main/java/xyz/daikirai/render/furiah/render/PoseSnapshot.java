@@ -28,34 +28,34 @@ public final class PoseSnapshot {
    public boolean valid;
 
    public PoseSnapshot capture(EntityLivingBase e, float pt) {
-      this.x = e.lastTickPosX + (e.posX - e.lastTickPosX) * pt;
-      this.y = e.lastTickPosY + (e.posY - e.lastTickPosY) * pt;
-      this.z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * pt;
-      this.bodyYaw = interpolateRotation(e.prevRenderYawOffset, e.renderYawOffset, pt);
-      float headYaw = interpolateRotation(e.prevRotationYawHead, e.rotationYawHead, pt);
+      this.x = e.field_70142_S + (e.field_70165_t - e.field_70142_S) * pt;
+      this.y = e.field_70137_T + (e.field_70163_u - e.field_70137_T) * pt;
+      this.z = e.field_70136_U + (e.field_70161_v - e.field_70136_U) * pt;
+      this.bodyYaw = interpolateRotation(e.field_70760_ar, e.field_70761_aq, pt);
+      float headYaw = interpolateRotation(e.field_70758_at, e.field_70759_as, pt);
       this.netHeadYaw = headYaw - this.bodyYaw;
-      this.headPitch = e.prevRotationPitch + (e.rotationPitch - e.prevRotationPitch) * pt;
-      this.ageInTicks = e.ticksExisted + pt;
-      this.limbSwingAmount = Math.min(1.0F, e.prevLimbSwingAmount + (e.limbSwingAmount - e.prevLimbSwingAmount) * pt);
-      this.limbSwing = e.limbSwing - e.limbSwingAmount * (1.0F - pt);
-      this.swingProgress = e.getSwingProgress(pt);
-      this.sneaking = e.isSneaking();
-      if (e.deathTime > 0) {
-         float f = (float)Math.sqrt((e.deathTime + pt - 1.0F) / 20.0F * 1.6F);
+      this.headPitch = e.field_70127_C + (e.field_70125_A - e.field_70127_C) * pt;
+      this.ageInTicks = e.field_70173_aa + pt;
+      this.limbSwingAmount = Math.min(1.0F, e.field_70722_aY + (e.field_70721_aZ - e.field_70722_aY) * pt);
+      this.limbSwing = e.field_70754_ba - e.field_70721_aZ * (1.0F - pt);
+      this.swingProgress = e.func_70678_g(pt);
+      this.sneaking = e.func_70093_af();
+      if (e.field_70725_aQ > 0) {
+         float f = (float)Math.sqrt((e.field_70725_aQ + pt - 1.0F) / 20.0F * 1.6F);
          this.deathAngle = Math.min(1.0F, f) * 90.0F;
       } else {
          this.deathAngle = 0.0F;
       }
 
-      this.slim = e instanceof AbstractClientPlayer && "slim".equals(((AbstractClientPlayer)e).getSkinType());
+      this.slim = e instanceof AbstractClientPlayer && "slim".equals(((AbstractClientPlayer)e).func_175154_l());
       this.heldItemRight = 0;
       this.aimedBow = false;
       if (e instanceof EntityPlayer) {
          EntityPlayer p = (EntityPlayer)e;
-         ItemStack held = p.inventory.getCurrentItem();
+         ItemStack held = p.field_71071_by.func_70448_g();
          int n = this.heldItemRight = held == null ? 0 : 1;
-         if (held != null && p.getItemInUseCount() > 0) {
-            EnumAction action = held.getItemUseAction();
+         if (held != null && p.func_71052_bv() > 0) {
+            EnumAction action = held.func_77975_n();
             if (action == EnumAction.BLOCK) {
                this.heldItemRight = 3;
             } else if (action == EnumAction.BOW) {
@@ -67,7 +67,7 @@ public final class PoseSnapshot {
             this.y -= 0.125;
          }
       } else {
-         ItemStack heldx = e.getHeldItem();
+         ItemStack heldx = e.func_70694_bm();
          this.heldItemRight = heldx == null ? 0 : 1;
       }
 

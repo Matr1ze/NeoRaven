@@ -11,6 +11,7 @@ import javax.vecmath.Matrix4f;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ModelBlock;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexFormat;
@@ -21,59 +22,92 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.IFlexibleBakedModel;
 import net.minecraftforge.client.model.IPerspectiveAwareModel;
+import net.minecraftforge.client.model.IPerspectiveAwareModel.MapWrapper;
 import org.apache.commons.lang3.tuple.Pair;
 
-/** Keeps modern weapon display data alongside Forge's generated perspective model. */
 final class ViaModernWeaponModel implements IPerspectiveAwareModel {
-    private final IBakedModel source;
-    private final ItemCameraTransforms transforms;
+   private final IBakedModel source;
+   private final ItemCameraTransforms transforms;
 
-    private ViaModernWeaponModel(IBakedModel source,ItemCameraTransforms transforms) {
-        this.source=source;
-        this.transforms=transforms;
-    }
+   private ViaModernWeaponModel(IBakedModel source, ItemCameraTransforms transforms) {
+      this.source = source;
+      this.transforms = transforms;
+   }
 
-    static IBakedModel wrap(ModelResourceLocation location,IBakedModel model,IResourceManager resources) throws IOException {
-        if(model==null||!"boop".equals(location.getResourceDomain()))return model;
-        String name=location.getResourcePath();
-        if(!name.startsWith("modern/crossbow")&&!name.endsWith("_spear_in_hand"))return model;
-        ResourceLocation path=new ResourceLocation(location.getResourceDomain(),"item/"+name);
-        ModelBlock parsed=read(resources,path,new HashSet<ResourceLocation>());
-        return new ViaModernWeaponModel(model,parsed.getAllTransforms());
-    }
+   static IBakedModel wrap(ModelResourceLocation location, IBakedModel model, IResourceManager resources) throws IOException {
+      if (model != null && "boop".equals(location.func_110624_b())) {
+         String name = location.func_110623_a();
+         if (!name.startsWith("modern/crossbow") && !name.endsWith("_spear_in_hand")) {
+            return model;
+         }
 
-    private static ModelBlock read(IResourceManager resources,ResourceLocation path,Set<ResourceLocation> parents) throws IOException {
-        if(parents.size()>=32||!parents.add(path))throw new IOException("Cyclic weapon model parent: "+path);
-        ResourceLocation file=new ResourceLocation(path.getResourceDomain(),"models/"+path.getResourcePath()+".json");
-        ModelBlock model;
-        try(Reader reader=new InputStreamReader(resources.getResource(file).getInputStream(),StandardCharsets.UTF_8)) {
-            model=ModelBlock.deserialize(reader);
-        }
-        ResourceLocation parent=model.getParentLocation();
-        if(parent!=null&&!parent.getResourcePath().startsWith("builtin/"))model.parent=read(resources,parent,parents);
-        return model;
-    }
+         ResourceLocation path = new ResourceLocation(location.func_110624_b(), "item/" + name);
+         ModelBlock parsed = read(resources, path, new HashSet<>());
+         return new ViaModernWeaponModel(model, parsed.func_181682_g());
+      } else {
+         return model;
+      }
+   }
 
-    // ItemLayerModel.BakedItemModel returns DEFAULT here. Its perspective matrix alone
-    // has already combined legacy YXZ rotations, losing the original modern XYZ pose.
-    // Read raw display values once per resource bake so custom first-person rendering
-    // applies the active pack's authored rotation, translation and scale exactly once.
-    public ItemCameraTransforms getItemCameraTransforms(){return transforms;}
-    public List<BakedQuad> getGeneralQuads(){return source.getGeneralQuads();}
-    public List<BakedQuad> getFaceQuads(EnumFacing face){return source.getFaceQuads(face);}
-    public boolean isAmbientOcclusion(){return source.isAmbientOcclusion();}
-    public boolean isGui3d(){return source.isGui3d();}
-    public boolean isBuiltInRenderer(){return source.isBuiltInRenderer();}
-    public TextureAtlasSprite getParticleTexture(){return source.getParticleTexture();}
-    public VertexFormat getFormat(){return source instanceof IFlexibleBakedModel?((IFlexibleBakedModel)source).getFormat():DefaultVertexFormats.ITEM;}
+   private static ModelBlock read(IResourceManager resources, ResourceLocation path, Set<ResourceLocation> parents) throws IOException {
+      if (parents.size() < 32 && parents.add(path)) {
+         ResourceLocation file = new ResourceLocation(path.func_110624_b(), "models/" + path.func_110623_a() + ".json");
 
-    public Pair<? extends IFlexibleBakedModel,Matrix4f> handlePerspective(ItemCameraTransforms.TransformType type) {
-        if(source instanceof IPerspectiveAwareModel) {
-            Pair<? extends IFlexibleBakedModel,Matrix4f> selected=((IPerspectiveAwareModel)source).handlePerspective(type);
-            IBakedModel mesh=selected.getLeft();
-            return Pair.of(mesh==source?this:mesh==null?null:new ViaModernWeaponModel(mesh,transforms),selected.getRight());
-        }
-        return IPerspectiveAwareModel.MapWrapper.handlePerspective(this,
-                IPerspectiveAwareModel.MapWrapper.getTransforms(transforms),type);
-    }
+         ModelBlock model;
+         try (Reader reader = new InputStreamReader(resources.func_110536_a(file).func_110527_b(), StandardCharsets.UTF_8)) {
+            model = ModelBlock.func_178307_a(reader);
+         }
+
+         ResourceLocation parent = model.func_178305_e();
+         if (parent != null && !parent.func_110623_a().startsWith("builtin/")) {
+            model.field_178315_d = read(resources, parent, parents);
+         }
+
+         return model;
+      } else {
+         throw new IOException("Cyclic weapon model parent: " + path);
+      }
+   }
+
+   public ItemCameraTransforms func_177552_f() {
+      return this.transforms;
+   }
+
+   public List<BakedQuad> func_177550_a() {
+      return this.source.func_177550_a();
+   }
+
+   public List<BakedQuad> func_177551_a(EnumFacing face) {
+      return this.source.func_177551_a(face);
+   }
+
+   public boolean func_177555_b() {
+      return this.source.func_177555_b();
+   }
+
+   public boolean func_177556_c() {
+      return this.source.func_177556_c();
+   }
+
+   public boolean func_177553_d() {
+      return this.source.func_177553_d();
+   }
+
+   public TextureAtlasSprite func_177554_e() {
+      return this.source.func_177554_e();
+   }
+
+   public VertexFormat getFormat() {
+      return this.source instanceof IFlexibleBakedModel ? ((IFlexibleBakedModel)this.source).getFormat() : DefaultVertexFormats.field_176599_b;
+   }
+
+   public Pair<? extends IFlexibleBakedModel, Matrix4f> handlePerspective(TransformType type) {
+      if (this.source instanceof IPerspectiveAwareModel) {
+         Pair<? extends IFlexibleBakedModel, Matrix4f> selected = ((IPerspectiveAwareModel)this.source).handlePerspective(type);
+         IBakedModel mesh = (IBakedModel)selected.getLeft();
+         return Pair.of(mesh == this.source ? this : (mesh == null ? null : new ViaModernWeaponModel(mesh, this.transforms)), selected.getRight());
+      } else {
+         return MapWrapper.handlePerspective(this, MapWrapper.getTransforms(this.transforms), type);
+      }
+   }
 }

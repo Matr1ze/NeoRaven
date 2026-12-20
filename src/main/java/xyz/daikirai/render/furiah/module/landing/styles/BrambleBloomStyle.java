@@ -1,6 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Ground;
 import xyz.daikirai.render.furiah.fx.Terrain;
@@ -19,8 +18,8 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class BrambleBloomStyle extends LandingStyleBase {
    private static final float GROW = 0.25F;
@@ -49,12 +48,7 @@ public final class BrambleBloomStyle extends LandingStyleBase {
    private final BrambleBloomStyle.Floor floor = new BrambleBloomStyle.Floor();
 
    public BrambleBloomStyle() {
-      super(
-         LandingStyle.BRAMBLE_BLOOM,
-         1.5F,
-         4.3F,
-         new ThemeTint()
-      );
+      super(LandingStyle.BRAMBLE_BLOOM, 1.5F, 4.3F, new ThemeTint());
       this.tipColor = ThemeTint.detail(-1452088);
       this.roseColor = ThemeTint.detail(-5041618);
       this.runners = this.look(this.setting(new SliderSetting("bramblebloom.runners", "Runners", "How many vines burst out.", 3.0, 10.0, 6.0, 1.0)));

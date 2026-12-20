@@ -1,5 +1,6 @@
 package xyz.daikirai.module.render;
 
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.Vec3;
@@ -12,148 +13,124 @@ import xyz.daikirai.module.setting.SliderSetting;
 import xyz.daikirai.render.HaloSprites;
 import xyz.daikirai.render.WorldRenderState;
 
-import java.util.List;
-
-/**
- * Blue Archive style halo above the player's head, ported from {@code blue-archive-halo}
- * (IzumiiKonata's Opai extension).
- *
- * <p>Each style is a stack of glowing ring sprites: the first layer lies flat over the head, the
- * spiked layers are stacked above it with a fixed spacing and rotated ninety degrees so the whole
- * stack reads as one ring assembly. The assembly floats up and down by 0.1 blocks on a two second
- * ease-in-out-cubic ping-pong, which is upstream's {@code floatingAnimation}.</p>
- *
- * <p>Upstream rendered in third person by default ("Render In First Person" opt-in), let the halo
- * follow the head pitch on demand, and exposed two extra tilt axes; all of that is preserved. The
- * only translation is that this client has to move the matrix to the player itself, because
- * {@code RenderWorldLastEvent} hands over a camera-relative matrix instead of a player-local one.</p>
- */
 public final class HaloModule extends VisualModule {
+   private static final double HEAD_HEIGHT = 1.4;
+   private static final double FLOAT_HEIGHT = 0.1;
+   private static final long FLOAT_MS = 2000L;
+   private final SliderSetting style = this.mode("Style", 0, "Shiroko", "Serika", "Hoshino");
+   private final SliderSetting size = this.slider("Size", 1.5, 0.1, 3.0, 0.1, "");
+   private final SliderSetting spacing = this.slider("Spacing", 0.65, 0.5, 2.0, 0.05, "");
+   private final SliderSetting xRot = this.slider("X Rot", 0.0, -90.0, 90.0, 1.0, " deg");
+   private final SliderSetting yRot = this.slider("Y Rot", 0.0, -90.0, 90.0, 1.0, " deg");
+   private final ButtonSetting inFirstPerson = this.toggle("Render In First Person", false);
+   private final ButtonSetting followPitch = this.toggle("Follow Pitch", false);
 
-    /** Height of the head anchor above the player's feet, then the configurable spacing on top. */
-    private static final double HEAD_HEIGHT = 1.4D;
-    /** Upstream's float: 0.1 blocks over two seconds, reversed at both ends. */
-    private static final double FLOAT_HEIGHT = 0.1D;
-    private static final long FLOAT_MS = 2000L;
+   public HaloModule(int key) {
+      super("Halo", key);
+   }
 
-    private final SliderSetting style = mode("Style", 0, "Shiroko", "Serika", "Hoshino");
-    private final SliderSetting size = slider("Size", 1.5D, 0.1D, 3.0D, 0.1D, "");
-    private final SliderSetting spacing = slider("Spacing", 0.65D, 0.5D, 2.0D, 0.05D, "");
-    private final SliderSetting xRot = slider("X Rot", 0.0D, -90.0D, 90.0D, 1.0D, " deg");
-    private final SliderSetting yRot = slider("Y Rot", 0.0D, -90.0D, 90.0D, 1.0D, " deg");
-    private final ButtonSetting inFirstPerson = toggle("Render In First Person", false);
-    private final ButtonSetting followPitch = toggle("Follow Pitch", false);
+   private double floatOffset() {
+      long period = 4000L;
+      long phase = System.currentTimeMillis() % period;
+      double t = phase < 2000L ? phase / 2000.0 : (period - phase) / 2000.0;
+      double eased = t < 0.5 ? 4.0 * t * t * t : 1.0 - Math.pow(-2.0 * t + 2.0, 3.0) / 2.0;
+      return 0.1 * eased;
+   }
 
-    public HaloModule(int key) {
-        super("Halo", key);
-    }
+   private String styleName() {
+      switch ((int)Math.round(this.style.getInput())) {
+         case 1:
+            return "serika";
+         case 2:
+            return "hoshino";
+         default:
+            return "shiroko";
+      }
+   }
 
-    /** Upstream's ping-pong: 0 -> 0.1 -> 0, eased in and out over two seconds each way. */
-    private double floatOffset() {
-        long period = FLOAT_MS * 2L;
-        long phase = System.currentTimeMillis() % period;
-        double t = phase < FLOAT_MS ? phase / (double) FLOAT_MS : (period - phase) / (double) FLOAT_MS;
-        double eased = t < 0.5D ? 4.0D * t * t * t : 1.0D - Math.pow(-2.0D * t + 2.0D, 3.0D) / 2.0D;
-        return FLOAT_HEIGHT * eased;
-    }
+   @SubscribeEvent
+   public void render(RenderWorldLastEvent event) {
+      Minecraft mc = Minecraft.func_71410_x();
+      EntityPlayer player = mc.field_71439_g;
+      if (player != null && mc.field_71441_e != null && Overlay.canRender()) {
+         if (mc.field_71474_y.field_74320_O != 0 || this.inFirstPerson.isToggled()) {
+            String style = this.styleName();
+            List<Integer> layers = HaloSprites.layers(style);
+            if (!layers.isEmpty()) {
+               float partial = event.partialTicks;
+               double x = player.field_70142_S + (player.field_70165_t - player.field_70142_S) * partial;
+               double y = player.field_70137_T + (player.field_70163_u - player.field_70137_T) * partial;
+               double z = player.field_70136_U + (player.field_70161_v - player.field_70136_U) * partial;
+               Vec3 camera = WorldRenderState.camera(partial);
+               float yaw = player.field_70126_B + (player.field_70177_z - player.field_70126_B) * partial;
+               float pitch = player.field_70127_C + (player.field_70125_A - player.field_70127_C) * partial;
+               float width = (float)this.size.getInput();
+               double layerSpacing = 0.08 * (width / 1.5) * (style.equals("hoshino") ? 0.75 : 1.0);
+               GL11.glPushAttrib(1048575);
+               HaloModule.GlStateManagerShim.begin();
+               GL11.glMatrixMode(5888);
+               GL11.glPushMatrix();
 
-    private String styleName() {
-        switch ((int) Math.round(style.getInput())) {
-            case 1: return "serika";
-            case 2: return "hoshino";
-            default: return "shiroko";
-        }
-    }
+               try {
+                  GL11.glTranslated(x - camera.field_72450_a, y + 1.4 - camera.field_72448_b, z - camera.field_72449_c);
+                  GL11.glRotated(-yaw, 0.0, 1.0, 0.0);
+                  if (this.followPitch.isToggled()) {
+                     GL11.glRotated(pitch, 1.0, 0.0, 0.0);
+                  }
 
-    @SubscribeEvent
-    public void render(RenderWorldLastEvent event) {
-        Minecraft mc = Minecraft.getMinecraft();
-        EntityPlayer player = mc.thePlayer;
-        if (player == null || mc.theWorld == null || !Overlay.canRender()) {
-            return;
-        }
-        if (mc.gameSettings.thirdPersonView == 0 && !inFirstPerson.isToggled()) {
-            return;
-        }
-        String style = styleName();
-        List<Integer> layers = HaloSprites.layers(style);
-        if (layers.isEmpty()) {
-            return;
-        }
+                  GL11.glRotated(this.xRot.getInput(), 0.0, 0.0, 1.0);
+                  GL11.glRotated(this.yRot.getInput(), 1.0, 0.0, 0.0);
+                  GL11.glTranslated(0.0, this.spacing.getInput(), 0.0);
+                  GL11.glRotated(-90.0, 1.0, 0.0, 0.0);
+                  GL11.glTranslated(0.0, this.floatOffset(), 0.0);
+                  GL11.glRotated(90.0, 1.0, 0.0, 0.0);
 
-        float partial = event.partialTicks;
-        double x = player.lastTickPosX + (player.posX - player.lastTickPosX) * partial;
-        double y = player.lastTickPosY + (player.posY - player.lastTickPosY) * partial;
-        double z = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partial;
-        Vec3 camera = WorldRenderState.camera(partial);
-        float yaw = player.prevRotationYaw + (player.rotationYaw - player.prevRotationYaw) * partial;
-        float pitch = player.prevRotationPitch + (player.rotationPitch - player.prevRotationPitch) * partial;
-        float width = (float) size.getInput();
-        double layerSpacing = HaloSprites.LAYER_SPACING * (width / 1.5D)
-                * (style.equals("hoshino") ? HaloSprites.LAYER_SPACING_NARROW / HaloSprites.LAYER_SPACING : 1.0D);
-
-        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
-        GlStateManagerShim.begin();
-        GL11.glMatrixMode(GL11.GL_MODELVIEW);
-        GL11.glPushMatrix();
-        try {
-            GL11.glTranslated(x - camera.xCoord, y + HEAD_HEIGHT - camera.yCoord, z - camera.zCoord);
-            GL11.glRotated(-yaw, 0.0D, 1.0D, 0.0D);
-            if (followPitch.isToggled()) {
-                GL11.glRotated(pitch, 1.0D, 0.0D, 0.0D);
+                  for (int texture : layers) {
+                     GL11.glBindTexture(3553, texture);
+                     quad(-width * 0.5F, -width * 0.5F, width, width);
+                     GL11.glRotated(-90.0, 1.0, 0.0, 0.0);
+                     GL11.glTranslated(0.0, layerSpacing, 0.0);
+                     GL11.glRotated(90.0, 1.0, 0.0, 0.0);
+                  }
+               } finally {
+                  GL11.glPopMatrix();
+                  HaloModule.GlStateManagerShim.end();
+                  GL11.glPopAttrib();
+               }
             }
-            GL11.glRotated(xRot.getInput(), 0.0D, 0.0D, 1.0D);
-            GL11.glRotated(yRot.getInput(), 1.0D, 0.0D, 0.0D);
-            GL11.glTranslated(0.0D, spacing.getInput(), 0.0D);
-            // The halo floats: the same lift upstream applies around the lay-flat rotation.
-            GL11.glRotated(-90.0D, 1.0D, 0.0D, 0.0D);
-            GL11.glTranslated(0.0D, floatOffset(), 0.0D);
-            GL11.glRotated(90.0D, 1.0D, 0.0D, 0.0D);
+         }
+      }
+   }
 
-            for (int texture : layers) {
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-                quad(-width * 0.5F, -width * 0.5F, width, width);
-                GL11.glRotated(-90.0D, 1.0D, 0.0D, 0.0D);
-                GL11.glTranslated(0.0D, layerSpacing, 0.0D);
-                GL11.glRotated(90.0D, 1.0D, 0.0D, 0.0D);
-            }
-        } finally {
-            GL11.glPopMatrix();
-            GlStateManagerShim.end();
-            GL11.glPopAttrib();
-        }
-    }
+   private static void quad(float x, float y, float width, float height) {
+      GL11.glBegin(7);
+      GL11.glTexCoord2f(0.0F, 1.0F);
+      GL11.glVertex2f(x, y + height);
+      GL11.glTexCoord2f(1.0F, 1.0F);
+      GL11.glVertex2f(x + width, y + height);
+      GL11.glTexCoord2f(1.0F, 0.0F);
+      GL11.glVertex2f(x + width, y);
+      GL11.glTexCoord2f(0.0F, 0.0F);
+      GL11.glVertex2f(x, y);
+      GL11.glEnd();
+   }
 
-    private static void quad(float x, float y, float width, float height) {
-        GL11.glBegin(GL11.GL_QUADS);
-        GL11.glTexCoord2f(0.0F, 1.0F);
-        GL11.glVertex2f(x, y + height);
-        GL11.glTexCoord2f(1.0F, 1.0F);
-        GL11.glVertex2f(x + width, y + height);
-        GL11.glTexCoord2f(1.0F, 0.0F);
-        GL11.glVertex2f(x + width, y);
-        GL11.glTexCoord2f(0.0F, 0.0F);
-        GL11.glVertex2f(x, y);
-        GL11.glEnd();
-    }
+   private static final class GlStateManagerShim {
+      static void begin() {
+         GL11.glDisable(2896);
+         GL11.glDisable(2912);
+         GL11.glDisable(2884);
+         GL11.glDisable(3008);
+         GL11.glEnable(3042);
+         GL11.glBlendFunc(770, 771);
+         GL11.glDepthMask(false);
+         GL11.glEnable(3553);
+         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+      }
 
-    /** Raw state setup/teardown for the sprite pass (attrib push/pop restores it anyway). */
-    private static final class GlStateManagerShim {
-        static void begin() {
-            GL11.glDisable(GL11.GL_LIGHTING);
-            GL11.glDisable(GL11.GL_FOG);
-            GL11.glDisable(GL11.GL_CULL_FACE);
-            GL11.glDisable(GL11.GL_ALPHA_TEST);
-            GL11.glEnable(GL11.GL_BLEND);
-            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GL11.glDepthMask(false);
-            GL11.glEnable(GL11.GL_TEXTURE_2D);
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        }
-
-        static void end() {
-            GL11.glDepthMask(true);
-            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        }
-    }
+      static void end() {
+         GL11.glDepthMask(true);
+         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+      }
+   }
 }

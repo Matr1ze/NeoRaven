@@ -144,19 +144,19 @@ public final class Glitch {
    private static int index(char ch) {
       if (ch >= ' ' && ch < 127) {
          return ch - 32;
-      } else {
-         switch (ch) {
-            case '█':
-               return 98;
-            case '░':
-               return 95;
-            case '▒':
-               return 96;
-            case '▓':
-               return 97;
-            default:
-               return 31;
-         }
+      }
+
+      switch (ch) {
+         case '█':
+            return 98;
+         case '░':
+            return 95;
+         case '▒':
+            return 96;
+         case '▓':
+            return 97;
+         default:
+            return 31;
       }
    }
 
@@ -179,7 +179,7 @@ public final class Glitch {
       g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
       g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
       g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-      Font font = new Font("SansSerif", Font.BOLD, 46);
+      Font font = new Font("SansSerif", 1, 46);
       g.setFont(font);
       g.setColor(Color.WHITE);
       FontMetrics fm = g.getFontMetrics();

@@ -1,14 +1,16 @@
 package xyz.daikirai.render.furiah.fx.kit;
 
+import net.minecraft.client.renderer.OpenGlHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GL20;
 import xyz.daikirai.render.furiah.asset.AssetSource;
 import xyz.daikirai.render.furiah.asset.ShaderFiles;
 import xyz.daikirai.render.furiah.render.GlSave;
 import xyz.daikirai.render.furiah.render.OptiFineCompat;
-import net.minecraft.client.renderer.OpenGlHelper;
-import org.lwjgl.opengl.GL20;
 
 public final class Halftone {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static final String VERT = "kit/halftone.vsh";
    private static final String FRAG = "kit/halftone.fsh";
    private static boolean compiled;
@@ -57,7 +59,7 @@ public final class Halftone {
       }
 
       broken = false;
-      if (!OpenGlHelper.shadersSupported) {
+      if (!OpenGlHelper.field_148824_g) {
          broken = true;
       } else {
          String vertex = ShaderFiles.text("kit/halftone.vsh");
@@ -77,18 +79,18 @@ public final class Halftone {
                GL20.glAttachShader(p, vs);
                GL20.glAttachShader(p, fs);
                GL20.glLinkProgram(p);
-               if (GL20.glGetProgrami(p, 35714) != 0) {
-                  program = p;
-                  uPeriod = GL20.glGetUniformLocation(p, "uPeriod");
-                  uDot = GL20.glGetUniformLocation(p, "uDot");
-                  uAmount = GL20.glGetUniformLocation(p, "uAmount");
-                  GL20.glUseProgram(p);
-                  GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
+               if (GL20.glGetProgrami(p, 35714) == 0) {
+                  LOG.warn("Halftone shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
+                  fail("the shader did not link");
                   return;
                }
 
-               LOG.warn("Halftone shader failed to link: {}", new Object[]{GL20.glGetProgramInfoLog(p, 2048)});
-               fail("the shader did not link");
+               program = p;
+               uPeriod = GL20.glGetUniformLocation(p, "uPeriod");
+               uDot = GL20.glGetUniformLocation(p, "uDot");
+               uAmount = GL20.glGetUniformLocation(p, "uAmount");
+               GL20.glUseProgram(p);
+               GL20.glUniform1i(GL20.glGetUniformLocation(p, "uTex"), 0);
             } catch (RuntimeException | LinkageError var9) {
                LOG.warn("Halftone shader setup failed", var9);
                fail("shader setup failed");
@@ -96,6 +98,8 @@ public final class Halftone {
             } finally {
                GL20.glUseProgram(before);
             }
+
+            return;
          }
       }
    }
@@ -123,15 +127,17 @@ public final class Halftone {
    public static String stateForTest() {
       if (forceFallback) {
          return "fallback (asked)";
-      } else if (OptiFineCompat.shadersActive()) {
-         return "fallback (shader pack)";
-      } else {
-         if (!compiled || filesGeneration != AssetSource.generation()) {
-            compile();
-         }
-
-         return program != 0 && !broken ? "shader" : "fallback (no shader)";
       }
+
+      if (OptiFineCompat.shadersActive()) {
+         return "fallback (shader pack)";
+      }
+
+      if (!compiled || filesGeneration != AssetSource.generation()) {
+         compile();
+      }
+
+      return program != 0 && !broken ? "shader" : "fallback (no shader)";
    }
 
    public static void forceFallbackForTest(boolean on) {

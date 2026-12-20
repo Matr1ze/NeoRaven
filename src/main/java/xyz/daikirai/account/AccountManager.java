@@ -1,111 +1,208 @@
 package xyz.daikirai.account;
 
-import com.google.gson.*;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Session;
+import xyz.daikirai.account.fisproxy.FisProxySession;
+import xyz.daikirai.client.ClientConfig;
 import xyz.daikirai.mixin.IMinecraft;
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
-import java.util.*;
-import java.util.concurrent.*;
 
 public final class AccountManager {
-    private static final AccountManager INSTANCE = new AccountManager(new File(xyz.daikirai.client.ClientConfig.DIR,"accounts.json").toPath());
-    public static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r,"Raven accounts"); t.setDaemon(true); return t;
-    });
-    private final Path file;
-    private final List<AltAccount> accounts = new ArrayList<AltAccount>();
-    private volatile ProxyConfig proxy = ProxyConfig.direct();
-    private Session launcher;
-    private AltAccount active;
-    private boolean loaded, writable = true;
-    private String loadError;
+   private static final AccountManager INSTANCE = new AccountManager(new File(ClientConfig.DIR, "accounts.json").toPath());
+   public static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
+      Thread t = new Thread(r, "Raven accounts");
+      t.setDaemon(true);
+      return t;
+   });
+   private final Path file;
+   private final List<AltAccount> accounts = new ArrayList<>();
+   private volatile ProxyConfig proxy = ProxyConfig.direct();
+   private Session launcher;
+   private AltAccount active;
+   private boolean loaded;
+   private boolean writable = true;
+   private String loadError;
 
-    public AccountManager(Path file) { this.file = file; }
-    public static AccountManager instance() { return INSTANCE; }
-    public ProxyConfig proxy() { return proxy; }
-    public synchronized ProxyConfig connectionProxy() {
-        if (!writable) throw new IllegalStateException(loadError);
-        return proxy;
-    }
-    public synchronized AltAccount active() { return active; }
-    public synchronized List<AltAccount> accounts() { return new ArrayList<AltAccount>(accounts); }
-    public synchronized String loadError() { return loadError; }
+   public AccountManager(Path file) {
+      this.file = file;
+   }
 
-    public synchronized void load() {
-        if (loaded) return;
-        loaded = true;
-        if (!Files.exists(file)) return;
-        try {
-            JsonObject root = new JsonParser().parse(new String(Files.readAllBytes(file),StandardCharsets.UTF_8)).getAsJsonObject();
-            ProxyConfig loadedProxy = root.has("proxy") ? ProxyConfig.fromJson(root.getAsJsonObject("proxy")) : ProxyConfig.direct();
-            List<AltAccount> loadedAccounts = new ArrayList<AltAccount>();
-            if (root.has("accounts")) for (JsonElement e : root.getAsJsonArray("accounts")) {
-                loadedAccounts.add(AltAccount.fromJson(e.getAsJsonObject()));
+   public static AccountManager instance() {
+      return INSTANCE;
+   }
+
+   public ProxyConfig proxy() {
+      return this.proxy;
+   }
+
+   public synchronized ProxyConfig connectionProxy() {
+      if (!this.writable) {
+         throw new IllegalStateException(this.loadError);
+      } else {
+         return this.proxy;
+      }
+   }
+
+   public synchronized AltAccount active() {
+      return this.active;
+   }
+
+   public synchronized List<AltAccount> accounts() {
+      return new ArrayList<>(this.accounts);
+   }
+
+   public synchronized String loadError() {
+      return this.loadError;
+   }
+
+   public synchronized void load() {
+      if (!this.loaded) {
+         this.loaded = true;
+         if (Files.exists(this.file)) {
+            try {
+               JsonObject root = new JsonParser().parse(new String(Files.readAllBytes(this.file), StandardCharsets.UTF_8)).getAsJsonObject();
+               ProxyConfig loadedProxy = root.has("proxy") ? ProxyConfig.fromJson(root.getAsJsonObject("proxy")) : ProxyConfig.direct();
+               List<AltAccount> loadedAccounts = new ArrayList<>();
+               if (root.has("accounts")) {
+                  for (JsonElement e : root.getAsJsonArray("accounts")) {
+                     loadedAccounts.add(AltAccount.fromJson(e.getAsJsonObject()));
+                  }
+               }
+
+               this.proxy = loadedProxy;
+               this.accounts.addAll(loadedAccounts);
+               FisProxySession.configure(this.proxy);
+            } catch (IOException | RuntimeException e) {
+               this.writable = false;
+               this.loadError = "Could not read accounts.json; existing file has been preserved";
             }
-            proxy = loadedProxy;
-            accounts.addAll(loadedAccounts);
-            xyz.daikirai.account.fisproxy.FisProxySession.configure(proxy);
-        } catch (IOException | RuntimeException e) {
-            writable = false;
-            loadError = "Could not read accounts.json; existing file has been preserved";
-        }
-    }
+         }
+      }
+   }
 
-    public synchronized void save() throws IOException {
-        if (!writable) throw new IOException(loadError);
-        JsonObject root = new JsonObject(); root.addProperty("version",1);
-        JsonArray list = new JsonArray(); for (AltAccount a : accounts) list.add(a.toJson());
-        root.add("accounts",list); root.add("proxy",proxy.toJson());
-        Files.createDirectories(file.toAbsolutePath().getParent());
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.write(tmp,new GsonBuilder().setPrettyPrinting().create().toJson(root).getBytes(StandardCharsets.UTF_8));
-        try { Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING); }
-        catch (AtomicMoveNotSupportedException e) { Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING); }
-    }
+   public synchronized void save() throws IOException {
+      if (!this.writable) {
+         throw new IOException(this.loadError);
+      }
 
-    public synchronized void add(AltAccount account) throws IOException {
-        for (AltAccount a : accounts) if (a.type == account.type && a.uuid.equals(account.uuid))
+      JsonObject root = new JsonObject();
+      root.addProperty("version", 1);
+      JsonArray list = new JsonArray();
+
+      for (AltAccount a : this.accounts) {
+         list.add(a.toJson());
+      }
+
+      root.add("accounts", list);
+      root.add("proxy", this.proxy.toJson());
+      Files.createDirectories(this.file.toAbsolutePath().getParent());
+      Path tmp = this.file.resolveSibling(this.file.getFileName() + ".tmp");
+      Files.write(tmp, new GsonBuilder().setPrettyPrinting().create().toJson(root).getBytes(StandardCharsets.UTF_8));
+
+      try {
+         Files.move(tmp, this.file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      } catch (AtomicMoveNotSupportedException e) {
+         Files.move(tmp, this.file, StandardCopyOption.REPLACE_EXISTING);
+      }
+   }
+
+   public synchronized void add(AltAccount account) throws IOException {
+      for (AltAccount a : this.accounts) {
+         if (a.type == account.type && a.uuid.equals(account.uuid)) {
             throw new IOException("This account is already saved");
-        accounts.add(account);
-        try { save(); } catch (IOException e) { accounts.remove(account); throw e; }
-    }
+         }
+      }
 
-    public synchronized void remove(AltAccount account) throws IOException {
-        int index = accounts.indexOf(account); if (index < 0) return;
-        accounts.remove(index);
-        try { save(); } catch (IOException e) { accounts.add(index,account); throw e; }
-        if (active == account) active = null;
-    }
+      this.accounts.add(account);
 
-    public synchronized void proxy(ProxyConfig value) throws IOException {
-        ProxyConfig previous = proxy; proxy = value;
-        // Keep the FisProxy session pointed at the token/service/target that were just applied, so a
-        // connection made after a restart still finds the running session without opening the page.
-        xyz.daikirai.account.fisproxy.FisProxySession.configure(value);
-        try { save(); } catch (IOException e) { proxy = previous; throw e; }
-    }
+      try {
+         this.save();
+      } catch (IOException e) {
+         this.accounts.remove(account);
+         throw e;
+      }
+   }
 
-    public synchronized void activate(AltAccount a, Session session) throws IOException {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld != null) throw new IOException("Disconnect before switching accounts");
-        if (!accounts.contains(a)) throw new IOException("Account has been removed");
-        save();
-        if (launcher == null) launcher = mc.getSession();
-        ((IMinecraft)mc).setSession(session); active = a;
-    }
+   public synchronized void remove(AltAccount account) throws IOException {
+      int index = this.accounts.indexOf(account);
+      if (index >= 0) {
+         this.accounts.remove(index);
 
-    public synchronized void restoreLauncher() throws IOException {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld != null) throw new IOException("Disconnect before switching accounts");
-        if (launcher != null) ((IMinecraft)mc).setSession(launcher);
-        active = null;
-    }
+         try {
+            this.save();
+         } catch (IOException e) {
+            this.accounts.add(index, account);
+            throw e;
+         }
 
-    public static String string(JsonObject j, String key, String fallback) {
-        JsonElement e = j.get(key);
-        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() ? e.getAsString() : fallback;
-    }
+         if (this.active == account) {
+            this.active = null;
+         }
+      }
+   }
+
+   public synchronized void proxy(ProxyConfig value) throws IOException {
+      ProxyConfig previous = this.proxy;
+      this.proxy = value;
+      FisProxySession.configure(value);
+
+      try {
+         this.save();
+      } catch (IOException e) {
+         this.proxy = previous;
+         throw e;
+      }
+   }
+
+   public synchronized void activate(AltAccount a, Session session) throws IOException {
+      Minecraft mc = Minecraft.func_71410_x();
+      if (mc.field_71441_e != null) {
+         throw new IOException("Disconnect before switching accounts");
+      }
+
+      if (!this.accounts.contains(a)) {
+         throw new IOException("Account has been removed");
+      }
+
+      this.save();
+      if (this.launcher == null) {
+         this.launcher = mc.func_110432_I();
+      }
+
+      ((IMinecraft)mc).setSession(session);
+      this.active = a;
+   }
+
+   public synchronized void restoreLauncher() throws IOException {
+      Minecraft mc = Minecraft.func_71410_x();
+      if (mc.field_71441_e != null) {
+         throw new IOException("Disconnect before switching accounts");
+      }
+
+      if (this.launcher != null) {
+         ((IMinecraft)mc).setSession(this.launcher);
+      }
+
+      this.active = null;
+   }
+
+   public static String string(JsonObject j, String key, String fallback) {
+      JsonElement e = j.get(key);
+      return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() ? e.getAsString() : fallback;
+   }
 }

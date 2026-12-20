@@ -8,34 +8,50 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.ResourceLocation;
 
-/** Uses native GuiContainer clicks, dragging, hotkeys, tooltips and server window ownership. */
 public final class ViaSmithingScreen extends GuiContainer {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/gui/container/inventory.png");
-    private final String title;
-    public ViaSmithingScreen(InventoryPlayer inventory, IChatComponent title) {
-        super(new ViaSmithingContainer(inventory));
-        this.title = title.getUnformattedText();
-        this.ySize = 166;
-    }
-    @Override protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        drawRect(guiLeft, guiTop, guiLeft + xSize, guiTop + ySize, 0xFF373737);
-        drawRect(guiLeft + 1, guiTop + 1, guiLeft + xSize - 1, guiTop + ySize - 1, 0xFFF0F0F0);
-        drawRect(guiLeft + 3, guiTop + 3, guiLeft + xSize - 3, guiTop + ySize - 3, 0xFFC6C6C6);
-        GlStateManager.color(1F, 1F, 1F, 1F);
-        mc.getTextureManager().bindTexture(TEXTURE);
-        for (Object value : inventorySlots.inventorySlots) {
-            Slot slot = (Slot) value;
-            drawTexturedModalRect(guiLeft + slot.xDisplayPosition - 1, guiTop + slot.yDisplayPosition - 1, 143, 35, 18, 18);
-        }
-    }
-    @Override protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        fontRendererObj.drawString(title, 8, 6, 0x404040);
-        fontRendererObj.drawString(I18n.format("container.inventory"), 8, 72, 0x404040);
-        String[] labels = {"boop.smithing.template", "boop.smithing.base", "boop.smithing.addition", "boop.smithing.result"};
-        for (int i = 0; i < labels.length; i++) {
-            String label = I18n.format(labels[i]);
-            int center = (i == 3 ? 144 : 26 + i * 36) + 8;
-            fontRendererObj.drawString(label, center - fontRendererObj.getStringWidth(label) / 2, 23, 0x404040);
-        }
-    }
+   private static final ResourceLocation TEXTURE = new ResourceLocation("textures/gui/container/inventory.png");
+   private final String title;
+
+   public ViaSmithingScreen(InventoryPlayer inventory, IChatComponent title) {
+      super(new ViaSmithingContainer(inventory));
+      this.title = title.func_150260_c();
+      this.field_147000_g = 166;
+   }
+
+   protected void func_146976_a(float partialTicks, int mouseX, int mouseY) {
+      func_73734_a(this.field_147003_i, this.field_147009_r, this.field_147003_i + this.field_146999_f, this.field_147009_r + this.field_147000_g, -13158601);
+      func_73734_a(
+         this.field_147003_i + 1,
+         this.field_147009_r + 1,
+         this.field_147003_i + this.field_146999_f - 1,
+         this.field_147009_r + this.field_147000_g - 1,
+         -986896
+      );
+      func_73734_a(
+         this.field_147003_i + 3,
+         this.field_147009_r + 3,
+         this.field_147003_i + this.field_146999_f - 3,
+         this.field_147009_r + this.field_147000_g - 3,
+         -3750202
+      );
+      GlStateManager.func_179131_c(1.0F, 1.0F, 1.0F, 1.0F);
+      this.field_146297_k.func_110434_K().func_110577_a(TEXTURE);
+
+      for (Object value : this.field_147002_h.field_75151_b) {
+         Slot slot = (Slot)value;
+         this.func_73729_b(this.field_147003_i + slot.field_75223_e - 1, this.field_147009_r + slot.field_75221_f - 1, 143, 35, 18, 18);
+      }
+   }
+
+   protected void func_146979_b(int mouseX, int mouseY) {
+      this.field_146289_q.func_78276_b(this.title, 8, 6, 4210752);
+      this.field_146289_q.func_78276_b(I18n.func_135052_a("container.inventory", new Object[0]), 8, 72, 4210752);
+      String[] labels = new String[]{"boop.smithing.template", "boop.smithing.base", "boop.smithing.addition", "boop.smithing.result"};
+
+      for (int i = 0; i < labels.length; i++) {
+         String label = I18n.func_135052_a(labels[i], new Object[0]);
+         int center = (i == 3 ? 144 : 26 + i * 36) + 8;
+         this.field_146289_q.func_78276_b(label, center - this.field_146289_q.func_78256_a(label) / 2, 23, 4210752);
+      }
+   }
 }

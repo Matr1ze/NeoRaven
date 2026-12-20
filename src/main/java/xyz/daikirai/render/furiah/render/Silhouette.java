@@ -1,9 +1,9 @@
 package xyz.daikirai.render.furiah.render;
 
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.opengl.GL11;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class Silhouette {
    private static final int PARTS = 6;
@@ -341,11 +341,11 @@ public final class Silhouette {
             vertexAlpha(look, cam, offX, offY, offZ);
             if (look.prepass) {
                Vfx.flush();
-               GlStateManager.colorMask(false, false, false, false);
-               GlStateManager.depthMask(true);
+               GlStateManager.func_179135_a(false, false, false, false);
+               GlStateManager.func_179132_a(true);
                faces(offX, offY, offZ, look, cam, 0, true);
                Vfx.flush();
-               GlStateManager.colorMask(true, true, true, true);
+               GlStateManager.func_179135_a(true, true, true, true);
             }
 
             if (look.additive) {
@@ -416,45 +416,45 @@ public final class Silhouette {
             }
 
             Camera cam = Vfx.camera();
-            Minecraft mc = Minecraft.getMinecraft();
-            int h = mc.displayHeight;
-            int w = mc.displayWidth;
+            Minecraft mc = Minecraft.func_71410_x();
+            int h = mc.field_71440_d;
+            int w = mc.field_71443_c;
             double scale = cam.projectionScaleY > 0.1 ? cam.projectionScaleY : 1.428;
             double feet = screenY(pose.x - offX, pose.y - offY, pose.z - offZ, cam, scale, h);
             double head = screenY(pose.x - offX, pose.y + 1.95 - offY, pose.z - offZ, cam, scale, h);
-            if (!Double.isNaN(feet) && !Double.isNaN(head)) {
-               double lo = Math.min(feet, head);
-               double hi = Math.max(feet, head);
-               int n = Math.min(12, slices);
-               look.staticColor = -1;
-               look.alpha = alpha * 0.75F;
-               Vfx.flush();
-               GL11.glEnable(3089);
+            if (Double.isNaN(feet) || Double.isNaN(head)) {
+               return;
+            }
 
-               try {
-                  for (int k = 0; k < n; k++) {
-                     int hk = seed * 668265261 ^ (k + 374761393) * -1640531535;
-                     hk ^= hk >>> 15;
-                     hk *= -2048144789;
-                     float r;
-                     if (!((r = ((hk = hk ^ hk >>> 13) >>> 8) / 1.6777216E7F) >= 0.5F)) {
-                        double jump = (r / 0.5F * 2.0 - 1.0) * shift;
-                        int y0 = (int)Math.floor(lo + (hi - lo) * k / n);
-                        int y1 = (int)Math.ceil(lo + (hi - lo) * (k + 1) / n);
-                        GL11.glScissor(0, Math.max(0, y0), w, Math.max(1, y1 - y0));
-                        look.staticColor = (k & 1) == 0 ? colorA : colorB;
-                        look.shiftX = oldX + cam.rightX * jump;
-                        look.shiftY = oldY + cam.rightY * jump;
-                        look.shiftZ = oldZ + cam.rightZ * jump;
-                        draw(pose, offX, offY, offZ, look);
-                        Vfx.flush();
-                     }
+            double lo = Math.min(feet, head);
+            double hi = Math.max(feet, head);
+            int n = Math.min(12, slices);
+            look.staticColor = -1;
+            look.alpha = alpha * 0.75F;
+            Vfx.flush();
+            GL11.glEnable(3089);
+
+            try {
+               for (int k = 0; k < n; k++) {
+                  int hk = seed * 668265261 ^ (k + 374761393) * -1640531535;
+                  hk ^= hk >>> 15;
+                  hk *= -2048144789;
+                  float r;
+                  if (!((r = ((hk = hk ^ hk >>> 13) >>> 8) / 1.6777216E7F) >= 0.5F)) {
+                     double jump = (r / 0.5F * 2.0 - 1.0) * shift;
+                     int y0 = (int)Math.floor(lo + (hi - lo) * k / n);
+                     int y1 = (int)Math.ceil(lo + (hi - lo) * (k + 1) / n);
+                     GL11.glScissor(0, Math.max(0, y0), w, Math.max(1, y1 - y0));
+                     look.staticColor = (k & 1) == 0 ? colorA : colorB;
+                     look.shiftX = oldX + cam.rightX * jump;
+                     look.shiftY = oldY + cam.rightY * jump;
+                     look.shiftZ = oldZ + cam.rightZ * jump;
+                     draw(pose, offX, offY, offZ, look);
+                     Vfx.flush();
                   }
-
-                  return;
-               } finally {
-                  GL11.glDisable(3089);
                }
+            } finally {
+               GL11.glDisable(3089);
             }
          } finally {
             look.color = oldColor;
@@ -476,10 +476,10 @@ public final class Silhouette {
       double d = dx * cam.forwardX + dy * cam.forwardY + dz * cam.forwardZ;
       if (d < 0.05) {
          return Double.NaN;
-      } else {
-         double ndc = (dx * cam.upX + dy * cam.upY + dz * cam.upZ) / d * scale;
-         return (ndc + 1.0) * 0.5 * height;
       }
+
+      double ndc = (dx * cam.upX + dy * cam.upY + dz * cam.upZ) / d * scale;
+      return (ndc + 1.0) * 0.5 * height;
    }
 
    public static void drawPass(PoseSnapshot pose, double offX, double offY, double offZ, Silhouette.Look look, int pass) {
@@ -557,60 +557,58 @@ public final class Silhouette {
       double my = (VY[a] + VY[c]) * 0.5 - offY - cam.posY;
       double mz = (VZ[a] + VZ[c]) * 0.5 - offZ - cam.posZ;
       double facing = nx * mx + ny * my + nz * mz;
-      if (mode != 2 || !(facing <= 0.0)) {
-         if (!(facing > 0.0) || mode != 0 && mode != 3 && (mode != 1 || !look.prepass)) {
-            if (depthOnly) {
-               Vfx.quad(
-                  VX[a] - offX,
-                  VY[a] - offY,
-                  VZ[a] - offZ,
-                  VX[b] - offX,
-                  VY[b] - offY,
-                  VZ[b] - offZ,
-                  VX[c] - offX,
-                  VY[c] - offY,
-                  VZ[c] - offZ,
-                  VX[d] - offX,
-                  VY[d] - offY,
-                  VZ[d] - offZ,
-                  -1,
-                  -1,
-                  -1,
-                  -1
-               );
+      if ((mode != 2 || !(facing <= 0.0)) && (!(facing > 0.0) || mode != 0 && mode != 3 && (mode != 1 || !look.prepass))) {
+         if (depthOnly) {
+            Vfx.quad(
+               VX[a] - offX,
+               VY[a] - offY,
+               VZ[a] - offZ,
+               VX[b] - offX,
+               VY[b] - offY,
+               VZ[b] - offZ,
+               VX[c] - offX,
+               VY[c] - offY,
+               VZ[c] - offZ,
+               VX[d] - offX,
+               VY[d] - offY,
+               VZ[d] - offZ,
+               -1,
+               -1,
+               -1,
+               -1
+            );
+         } else {
+            double dist = Math.sqrt(mx * mx + my * my + mz * mz);
+            float edgeOn = dist < 1.0E-6 ? 0.0F : 1.0F - (float)Math.abs(facing / dist);
+            float mixCore;
+            float k;
+            if (mode == 2) {
+               k = look.rim * look.alpha;
+               mixCore = 0.45F;
             } else {
-               double dist = Math.sqrt(mx * mx + my * my + mz * mz);
-               float edgeOn = dist < 1.0E-6 ? 0.0F : 1.0F - (float)Math.abs(facing / dist);
-               float mixCore;
-               float k;
-               if (mode == 2) {
-                  k = look.rim * look.alpha;
-                  mixCore = 0.45F;
-               } else {
-                  float light = 0.78F + 0.22F * (float)Math.max(0.0, ny);
-                  k = look.fill * look.alpha * (0.72F + 0.55F * edgeOn * edgeOn) * light;
-                  mixCore = 0.15F + 0.4F * edgeOn * edgeOn;
-               }
-
-               Vfx.quad(
-                  VX[a] - offX,
-                  VY[a] - offY,
-                  VZ[a] - offZ,
-                  VX[b] - offX,
-                  VY[b] - offY,
-                  VZ[b] - offZ,
-                  VX[c] - offX,
-                  VY[c] - offY,
-                  VZ[c] - offZ,
-                  VX[d] - offX,
-                  VY[d] - offY,
-                  VZ[d] - offZ,
-                  color(look, a, k, mixCore),
-                  color(look, b, k, mixCore),
-                  color(look, c, k, mixCore),
-                  color(look, d, k, mixCore)
-               );
+               float light = 0.78F + 0.22F * (float)Math.max(0.0, ny);
+               k = look.fill * look.alpha * (0.72F + 0.55F * edgeOn * edgeOn) * light;
+               mixCore = 0.15F + 0.4F * edgeOn * edgeOn;
             }
+
+            Vfx.quad(
+               VX[a] - offX,
+               VY[a] - offY,
+               VZ[a] - offZ,
+               VX[b] - offX,
+               VY[b] - offY,
+               VZ[b] - offZ,
+               VX[c] - offX,
+               VY[c] - offY,
+               VZ[c] - offZ,
+               VX[d] - offX,
+               VY[d] - offY,
+               VZ[d] - offZ,
+               color(look, a, k, mixCore),
+               color(look, b, k, mixCore),
+               color(look, c, k, mixCore),
+               color(look, d, k, mixCore)
+            );
          }
       }
    }

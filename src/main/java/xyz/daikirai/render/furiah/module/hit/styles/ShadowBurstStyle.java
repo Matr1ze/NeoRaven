@@ -14,9 +14,9 @@ import xyz.daikirai.render.furiah.render.Camera;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ShadowBurstStyle extends HitStyleBase {
    private static final int MAX_PUFFS = 48;
@@ -36,11 +36,7 @@ public final class ShadowBurstStyle extends HitStyleBase {
    private final float[] wind = new float[3];
 
    public ShadowBurstStyle() {
-      super(
-         HitStyle.SHADOW_BURST,
-         0.7F,
-         ThemeTint.detail(-15593964)
-      );
+      super(HitStyle.SHADOW_BURST, 0.7F, ThemeTint.detail(-15593964));
       this.emberColor = ThemeTint.detail(-45778);
       this.edgeColor = ThemeTint.detail(-4124129);
       this.density = this.look(this.setting(new SliderSetting("shadowburst.density", "Density", "How thick the smoke is.", 0.0, 100.0, 60.0, 5.0).unit("%")));

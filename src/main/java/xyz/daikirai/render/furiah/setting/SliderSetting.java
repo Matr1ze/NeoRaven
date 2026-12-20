@@ -70,10 +70,10 @@ public class SliderSetting extends Setting {
    private double trackEnd() {
       if (this.trackMax == null) {
          return this.max;
-      } else {
-         double t = this.trackMax.getAsDouble();
-         return Double.isNaN(t) ? this.max : Math.max(this.min + this.step, Math.min(this.max, t));
       }
+
+      double t = this.trackMax.getAsDouble();
+      return Double.isNaN(t) ? this.max : Math.max(this.min + this.step, Math.min(this.max, t));
    }
 
    public double get() {

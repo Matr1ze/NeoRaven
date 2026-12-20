@@ -188,13 +188,11 @@ public enum HitStyle implements Displayable {
    private final boolean isNew;
    private final String[] keywords;
 
-   private HitStyle(String displayName, String description, Lifecycle lifecycle, Supplier<HitStyleBase> factory) {
+   HitStyle(String displayName, String description, Lifecycle lifecycle, Supplier<HitStyleBase> factory) {
       this(displayName, description, lifecycle, false, factory);
    }
 
-   private HitStyle(
-      String displayName, String description, Lifecycle lifecycle, boolean isNew, Supplier<HitStyleBase> factory, String... keywords
-   ) {
+   HitStyle(String displayName, String description, Lifecycle lifecycle, boolean isNew, Supplier<HitStyleBase> factory, String... keywords) {
       this.displayName = displayName;
       this.description = description;
       this.lifecycle = lifecycle;

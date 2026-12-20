@@ -52,15 +52,15 @@ final class PlexusStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         AmbientPool p = this.pool;
-         double ang = this.rng.next() * 6.283;
-         p.a[i] = (float)Math.cos(ang);
-         p.b[i] = (float)Math.sin(ang);
-         p.c[i] = this.rng.next() * 6.283F;
-         p.size[i] = this.rng.range(0.7F, 1.3F);
-         return true;
       }
+
+      AmbientPool p = this.pool;
+      double ang = this.rng.next() * 6.283;
+      p.a[i] = (float)Math.cos(ang);
+      p.b[i] = (float)Math.sin(ang);
+      p.c[i] = this.rng.next() * 6.283F;
+      p.size[i] = this.rng.range(0.7F, 1.3F);
+      return true;
    }
 
    @Override

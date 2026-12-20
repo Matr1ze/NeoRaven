@@ -10,11 +10,11 @@ import xyz.daikirai.render.furiah.fx.style.StyleMaterials;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SettingStyle;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public abstract class HitStyleBase implements SettingStyle {
    protected static final double TWO_PI = Math.PI * 2;
@@ -47,8 +47,7 @@ public abstract class HitStyleBase implements SettingStyle {
    }
 
    protected final ModeSetting<Material> materialSetting(String key, Material made, String description) {
-      ModeSetting<Material> m = this.setting(StyleMaterials.material(key, made, description));
-      return m;
+      return this.setting(StyleMaterials.material(key, made, description));
    }
 
    protected final ModeSetting<Finish> finishSetting(String key, Finish finish, ModeSetting<Material> material) {

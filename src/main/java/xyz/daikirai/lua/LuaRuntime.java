@@ -15,83 +15,94 @@ import org.luaj.vm2.lib.TableLib;
 import org.luaj.vm2.lib.jse.JseMathLib;
 
 final class LuaRuntime {
-    private final Globals globals = new Globals();
-    private final Budget budget = new Budget();
-    private boolean registering;
-    private boolean disabling;
+   private final Globals globals = new Globals();
+   private final LuaRuntime.Budget budget = new LuaRuntime.Budget();
+   private boolean registering;
+   private boolean disabling;
 
-    LuaRuntime() {
-        globals.load(new BaseLib());
-        globals.load(new PackageLib());
-        globals.load(new Bit32Lib());
-        globals.load(new TableLib());
-        globals.load(new StringLib());
-        globals.load(new JseMathLib());
-        globals.load(budget);
-        LuaC.install(globals);
-        for (String name : new String[]{"collectgarbage", "debug", "dofile", "load", "loadfile", "package", "require"}) {
-            globals.set(name, LuaValue.NIL);
-        }
-    }
+   LuaRuntime() {
+      this.globals.load(new BaseLib());
+      this.globals.load(new PackageLib());
+      this.globals.load(new Bit32Lib());
+      this.globals.load(new TableLib());
+      this.globals.load(new StringLib());
+      this.globals.load(new JseMathLib());
+      this.globals.load(this.budget);
+      LuaC.install(this.globals);
 
-    void add(String name, LuaValue value) {
-        globals.set(name, value);
-    }
+      for (String name : new String[]{"collectgarbage", "debug", "dofile", "load", "loadfile", "package", "require"}) {
+         this.globals.set(name, LuaValue.NIL);
+      }
+   }
 
-    boolean registering() {
-        return registering;
-    }
+   void add(String name, LuaValue value) {
+      this.globals.set(name, value);
+   }
 
-    void load(String source, String name) {
-        LuaValue chunk = globals.load(new StringReader(source), "@" + name);
-        registering = true;
-        try {
-            withBudget(1_000_000, chunk::call);
-        } finally {
-            registering = false;
-        }
-    }
+   boolean registering() {
+      return this.registering;
+   }
 
-    boolean disabling() {
-        return disabling;
-    }
+   void load(String source, String name) {
+      LuaValue chunk = this.globals.load(new StringReader(source), "@" + name);
+      this.registering = true;
 
-    void invoke(LuaValue function, LuaValue event, boolean onDisable) {
-        boolean previous = disabling;
-        disabling = previous || onDisable;
-        try {
-            withBudget(300_000, () -> event.isnil() ? function.call() : function.call(event));
-        } finally {
-            disabling = previous;
-        }
-    }
+      try {
+         this.withBudget(1000000, chunk::call);
+      } finally {
+         this.registering = false;
+      }
+   }
 
-    private void withBudget(int amount, Supplier<LuaValue> action) {
-        boolean outer = !budget.active;
-        if (outer) {
-            budget.active = true;
-            budget.remaining = amount;
-        }
-        try {
-            action.get();
-        } finally {
-            if (outer) budget.active = false;
-        }
-    }
+   boolean disabling() {
+      return this.disabling;
+   }
 
-    static final class LimitExceeded extends Error {
-        LimitExceeded() {
-            super("Lua instruction limit exceeded", null, false, false);
-        }
-    }
+   void invoke(LuaValue function, LuaValue event, boolean onDisable) {
+      boolean previous = this.disabling;
+      this.disabling = previous || onDisable;
 
-    private static final class Budget extends DebugLib {
-        private boolean active;
-        private int remaining;
+      try {
+         this.withBudget(300000, () -> event.isnil() ? function.call() : function.call(event));
+      } finally {
+         this.disabling = previous;
+      }
+   }
 
-        @Override
-        public void onInstruction(int pc, Varargs values, int top) {
-            if (--remaining < 0) throw new LimitExceeded();
-        }
-    }
+   private void withBudget(int amount, Supplier<LuaValue> action) {
+      boolean outer = !this.budget.active;
+      if (outer) {
+         this.budget.active = true;
+         this.budget.remaining = amount;
+      }
+
+      try {
+         action.get();
+      } finally {
+         if (outer) {
+            this.budget.active = false;
+         }
+      }
+   }
+
+   private static final class Budget extends DebugLib {
+      private boolean active;
+      private int remaining;
+
+      private Budget() {
+      }
+
+      @Override
+      public void onInstruction(int pc, Varargs values, int top) {
+         if (--this.remaining < 0) {
+            throw new LuaRuntime.LimitExceeded();
+         }
+      }
+   }
+
+   static final class LimitExceeded extends Error {
+      LimitExceeded() {
+         super("Lua instruction limit exceeded", null, false, false);
+      }
+   }
 }

@@ -11,9 +11,9 @@ import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ShadowVeilEffect extends AuraEffect {
    private static final int TENDRILS = 5;
@@ -41,12 +41,7 @@ public final class ShadowVeilEffect extends AuraEffect {
    private int puffs;
 
    public ShadowVeilEffect() {
-      super(
-         EffectType.SHADOW_VEIL,
-         "shadowveil",
-         ThemeTint.detail(-15593964),
-         true
-      );
+      super(EffectType.SHADOW_VEIL, "shadowveil", ThemeTint.detail(-15593964), true);
       this.emberColor = ThemeTint.detail(-45778);
       this.edgeColor = ThemeTint.detail(-4124129);
       this.density = this.look(this.setting(new SliderSetting("shadowveil.density", "Density", "How thick the smoke is.", 0.0, 100.0, 60.0, 5.0).unit("%")));

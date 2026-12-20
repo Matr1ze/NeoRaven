@@ -2,6 +2,8 @@ package xyz.daikirai.render.furiah.module.landing.styles;
 
 import java.util.HashMap;
 import java.util.Map.Entry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.WorldClient;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Neon;
 import xyz.daikirai.render.furiah.fx.Terrain;
@@ -14,10 +16,8 @@ import xyz.daikirai.render.furiah.render.Silhouette;
 import xyz.daikirai.render.furiah.render.Textures;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.WorldClient;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class XRayScanStyle extends LandingStyleBase {
    public final ThemeTint gridColor;
@@ -43,7 +43,7 @@ public final class XRayScanStyle extends LandingStyleBase {
    }
 
    private XRayScanStyle.Scan scan(LandingFx fx) {
-      WorldClient world = fx.preview ? null : Minecraft.getMinecraft().theWorld;
+      WorldClient world = fx.preview ? null : Minecraft.func_71410_x().field_71441_e;
       double r = this.radius.get() * Math.min(1.4F, Math.max(0.8F, fx.size));
       int cx = (int)Math.floor(fx.x());
       int cz = (int)Math.floor(fx.z());

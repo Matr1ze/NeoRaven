@@ -42,10 +42,10 @@ public final class Easing {
    public static float inOutCubic(float t) {
       if (t < 0.5F) {
          return 4.0F * t * t * t;
-      } else {
-         float u = -2.0F * t + 2.0F;
-         return 1.0F - u * u * u / 2.0F;
       }
+
+      float u = -2.0F * t + 2.0F;
+      return 1.0F - u * u * u / 2.0F;
    }
 
    public static float outQuart(float t) {

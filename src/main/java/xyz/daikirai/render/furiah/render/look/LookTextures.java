@@ -9,15 +9,17 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import net.minecraft.client.renderer.texture.TextureUtil;
+import net.minecraft.util.ResourceLocation;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.render.PlayerModel;
 import xyz.daikirai.render.furiah.render.SkinSampler;
 import xyz.daikirai.render.furiah.render.Textures;
-import net.minecraft.client.renderer.texture.TextureUtil;
-import net.minecraft.util.ResourceLocation;
 
 public final class LookTextures {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private static int S = 8;
    private static final int MAX_KEPT = 24;
    public static final int SKIN_WIDE = 0;
@@ -75,15 +77,15 @@ public final class LookTextures {
          LookTextures.Entry e = CACHE.get(probe);
          if (e == null && (e = start(new LookTextures.Key(source, look, (int[])PROBE.clone()))) == null) {
             return -1;
-         } else {
-            if (e.texture < 0 && e.levels != null && !uploadedThisFrame) {
-               uploadedThisFrame = true;
-               e.texture = Textures.uploadChain(e.levels, e.width, e.height, false);
-               e.levels = (int[][])null;
-            }
-
-            return e.texture;
          }
+
+         if (e.texture < 0 && e.levels != null && !uploadedThisFrame) {
+            uploadedThisFrame = true;
+            e.texture = Textures.uploadChain(e.levels, e.width, e.height, false);
+            e.levels = (int[][])null;
+         }
+
+         return e.texture;
       } else {
          return -1;
       }
@@ -113,13 +115,13 @@ public final class LookTextures {
       uploadedThisFrame = false;
 
       for (int id : TO_DELETE) {
-         TextureUtil.deleteTexture(id);
+         TextureUtil.func_147942_a(id);
       }
 
       TO_DELETE.clear();
    }
 
-   private static LookTextures.Entry start(final LookTextures.Key key) {
+   private static LookTextures.Entry start(LookTextures.Key key) {
       SkinSampler.Image img = SkinSampler.image(key.source);
       final LookTextures.Entry e = new LookTextures.Entry();
       CACHE.put(key, e);
@@ -142,7 +144,7 @@ public final class LookTextures {
                   e.levels = Textures.mipChain(out, w * scale, h * scale);
                } catch (RuntimeException | OutOfMemoryError var2) {
                   e.failed = true;
-                  LOG.warn("A body look's texture could not be made ({})", new Object[]{key.look, var2});
+                  LookTextures.LOG.warn("A body look's texture could not be made ({})", new Object[]{key.look, var2});
                }
             }
          });
@@ -179,12 +181,12 @@ public final class LookTextures {
       SkinSampler.Image img = SkinSampler.image(source);
       if (img == null) {
          return null;
-      } else {
-         int[] out = paint(look, params, img.pixels(), img.width, img.height);
-         size[0] = img.width * scaleFor(img.width, img.height);
-         size[1] = img.height * scaleFor(img.width, img.height);
-         return out;
       }
+
+      int[] out = paint(look, params, img.pixels(), img.width, img.height);
+      size[0] = img.width * scaleFor(img.width, img.height);
+      size[1] = img.height * scaleFor(img.width, img.height);
+      return out;
    }
 
    public static String stateForTest() {
@@ -433,20 +435,20 @@ public final class LookTextures {
       float[] hsv = hsv(c);
       if (hsv[1] < 0.18F) {
          return hsv[2] < 0.35F ? set[1] : (hsv[2] < 0.6F ? set[2] : set[3]);
-      } else {
-         int best = set[0];
-         float bestD = 9.0F;
-
-         for (int s : set) {
-            float d = Math.abs(hsv[0] - hsv(s)[0]);
-            if ((d = Math.min(d, 1.0F - d)) < bestD) {
-               bestD = d;
-               best = s;
-            }
-         }
-
-         return best;
       }
+
+      int best = set[0];
+      float bestD = 9.0F;
+
+      for (int s : set) {
+         float d = Math.abs(hsv[0] - hsv(s)[0]);
+         if ((d = Math.min(d, 1.0F - d)) < bestD) {
+            bestD = d;
+            best = s;
+         }
+      }
+
+      return best;
    }
 
    private static int[] paper(int[] src, int w, int h, boolean fibers, boolean plain) {
@@ -768,10 +770,10 @@ public final class LookTextures {
          int id = this.owner[y * this.w + x];
          if (id < 0) {
             return 99.0F;
-         } else {
-            float[] r = this.rects.get(id);
-            return Math.min(Math.min(px - r[0], r[2] - px), Math.min(py - r[1], r[3] - py));
          }
+
+         float[] r = this.rects.get(id);
+         return Math.min(Math.min(px - r[0], r[2] - px), Math.min(py - r[1], r[3] - py));
       }
 
       int sampleInFace(int[] src, int w, int h, int sx, int sy, float cx, float cy) {
@@ -807,10 +809,10 @@ public final class LookTextures {
       public boolean equals(Object o) {
          if (!(o instanceof LookTextures.Key)) {
             return false;
-         } else {
-            LookTextures.Key k = (LookTextures.Key)o;
-            return k.hash == this.hash && k.look == this.look && k.source.equals(this.source) && Arrays.equals(k.params, this.params);
          }
+
+         LookTextures.Key k = (LookTextures.Key)o;
+         return k.hash == this.hash && k.look == this.look && k.source.equals(this.source) && Arrays.equals(k.params, this.params);
       }
 
       @Override

@@ -68,10 +68,10 @@ final class WindStyle extends AmbientStyleBase {
    protected boolean spawn(AmbientEnv env, int i, float r, boolean fresh) {
       if (!this.randomPlace(env, i, r, 0.0F)) {
          return false;
-      } else {
-         this.setUp(env, i);
-         return true;
       }
+
+      this.setUp(env, i);
+      return true;
    }
 
    private void setUp(AmbientEnv env, int i) {
@@ -388,74 +388,74 @@ final class WindStyle extends AmbientStyleBase {
       int filled = p.filled[i];
       if (filled < 1) {
          return 0;
-      } else {
-         int samples = 0;
-         SX[samples] = this.rx;
-         SY[samples] = this.ry;
-         SZ[samples] = this.rz;
-         samples++;
-         int stride = detail >= 2 ? 2 : 1;
-
-         for (int k = 1; k < filled && samples < SX.length; k += stride) {
-            int h = p.historyIndex(i, k);
-            SX[samples] = p.hx[h] - env.viewX;
-            SY[samples] = p.hy[h] - env.viewY;
-            SZ[samples] = p.hz[h] - env.viewZ;
-            samples++;
-         }
-
-         int n = 0;
-         double used = 0.0;
-         double lx = SX[0];
-         double ly = SY[0];
-         double lz = SZ[0];
-         Vfx.X[n] = lx;
-         Vfx.Y[n] = ly;
-         Vfx.Z[n] = lz;
-         n++;
-
-         for (int s = 0; s + 1 < samples && n < 69; s++) {
-            int s0 = Math.max(0, s - 1);
-            int s2 = s + 1;
-            int s3 = Math.min(samples - 1, s + 2);
-            double gx = SX[s2] - SX[s];
-            double gy = SY[s2] - SY[s];
-            double gz = SZ[s2] - SZ[s];
-            double gap = gx * gx + gy * gy + gz * gz;
-            int subs = detail > 0 ? 1 : (gap > 0.12249999999999998 ? 3 : (gap > 0.0225 ? 2 : 1));
-
-            for (int sub = 1; sub <= subs; sub++) {
-               float t = (float)sub / subs;
-               double x = cr(SX[s0], SX[s], SX[s2], SX[s3], t);
-               double dx = x - lx;
-               double z;
-               double dz;
-               double y;
-               double dy;
-               double seg = Math.sqrt(
-                  dx * dx + (dy = (y = cr(SY[s0], SY[s], SY[s2], SY[s3], t)) - ly) * dy + (dz = (z = cr(SZ[s0], SZ[s], SZ[s2], SZ[s3], t)) - lz) * dz
-               );
-               if (used + seg >= maxLen) {
-                  double k = seg < 1.0E-9 ? 0.0 : (maxLen - used) / seg;
-                  Vfx.X[n] = lx + dx * k;
-                  Vfx.Y[n] = ly + dy * k;
-                  Vfx.Z[n] = lz + dz * k;
-                  return n + 1;
-               }
-
-               used += seg;
-               Vfx.X[n] = x;
-               Vfx.Y[n] = y;
-               Vfx.Z[n] = z;
-               n++;
-               lx = x;
-               ly = y;
-               lz = z;
-            }
-         }
-
-         return n;
       }
+
+      int samples = 0;
+      SX[samples] = this.rx;
+      SY[samples] = this.ry;
+      SZ[samples] = this.rz;
+      samples++;
+      int stride = detail >= 2 ? 2 : 1;
+
+      for (int k = 1; k < filled && samples < SX.length; k += stride) {
+         int h = p.historyIndex(i, k);
+         SX[samples] = p.hx[h] - env.viewX;
+         SY[samples] = p.hy[h] - env.viewY;
+         SZ[samples] = p.hz[h] - env.viewZ;
+         samples++;
+      }
+
+      int n = 0;
+      double used = 0.0;
+      double lx = SX[0];
+      double ly = SY[0];
+      double lz = SZ[0];
+      Vfx.X[n] = lx;
+      Vfx.Y[n] = ly;
+      Vfx.Z[n] = lz;
+      n++;
+
+      for (int s = 0; s + 1 < samples && n < 69; s++) {
+         int s0 = Math.max(0, s - 1);
+         int s2 = s + 1;
+         int s3 = Math.min(samples - 1, s + 2);
+         double gx = SX[s2] - SX[s];
+         double gy = SY[s2] - SY[s];
+         double gz = SZ[s2] - SZ[s];
+         double gap = gx * gx + gy * gy + gz * gz;
+         int subs = detail > 0 ? 1 : (gap > 0.12249999999999998 ? 3 : (gap > 0.0225 ? 2 : 1));
+
+         for (int sub = 1; sub <= subs; sub++) {
+            float t = (float)sub / subs;
+            double x = cr(SX[s0], SX[s], SX[s2], SX[s3], t);
+            double dx = x - lx;
+            double z;
+            double dz;
+            double y;
+            double dy;
+            double seg = Math.sqrt(
+               dx * dx + (dy = (y = cr(SY[s0], SY[s], SY[s2], SY[s3], t)) - ly) * dy + (dz = (z = cr(SZ[s0], SZ[s], SZ[s2], SZ[s3], t)) - lz) * dz
+            );
+            if (used + seg >= maxLen) {
+               double k = seg < 1.0E-9 ? 0.0 : (maxLen - used) / seg;
+               Vfx.X[n] = lx + dx * k;
+               Vfx.Y[n] = ly + dy * k;
+               Vfx.Z[n] = lz + dz * k;
+               return n + 1;
+            }
+
+            used += seg;
+            Vfx.X[n] = x;
+            Vfx.Y[n] = y;
+            Vfx.Z[n] = z;
+            n++;
+            lx = x;
+            ly = y;
+            lz = z;
+         }
+      }
+
+      return n;
    }
 
    private static double cr(double p0, double p1, double p2, double p3, float t) {

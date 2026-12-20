@@ -1,22 +1,14 @@
 package xyz.daikirai.mixin.via.client;
 
-import xyz.daikirai.via.modern.ViaModernItemUsePhysics;
-import xyz.daikirai.via.modern.ViaModernShieldRenderer;
-import xyz.daikirai.via.modern.ViaModernWeaponRenderer;
-import xyz.daikirai.via.modern.ViaOffhandBridge;
-import xyz.daikirai.via.modern.ViaOffhandState;
-import xyz.daikirai.via.modern.ViaSpyglass;
-import xyz.daikirai.gui.BlockAnimationChatEditor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.ItemRenderer;
 import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemSword;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,163 +18,224 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import xyz.daikirai.gui.BlockAnimationChatEditor;
+import xyz.daikirai.via.modern.ViaModernItemUsePhysics;
+import xyz.daikirai.via.modern.ViaModernShieldRenderer;
+import xyz.daikirai.via.modern.ViaModernWeaponRenderer;
+import xyz.daikirai.via.modern.ViaOffhandBridge;
+import xyz.daikirai.via.modern.ViaOffhandState;
+import xyz.daikirai.via.modern.ViaSpyglass;
 
-/** Renders the server-confirmed offhand using the native item renderer and its use transforms. */
 @Mixin(ItemRenderer.class)
 public abstract class MixinItemRendererOffhandVia {
-    @Shadow private Minecraft mc;
-    @Shadow private ItemStack itemToRender;
-    @Shadow private float equippedProgress;
-    @Shadow private float prevEquippedProgress;
-    @Unique private ItemStack boop$offhandToRender;
-    @Unique private float boop$offhandEquipped;
-    @Unique private float boop$previousOffhandEquipped;
-    @Unique private Object boop$offhandWorld;
-    @Unique private AbstractClientPlayer boop$offhandOwner;
+   @Shadow
+   private Minecraft field_78455_a;
+   @Shadow
+   private ItemStack field_78453_b;
+   @Shadow
+   private float field_78454_c;
+   @Shadow
+   private float field_78451_d;
+   @Unique
+   private ItemStack boop$offhandToRender;
+   @Unique
+   private float boop$offhandEquipped;
+   @Unique
+   private float boop$previousOffhandEquipped;
+   @Unique
+   private Object boop$offhandWorld;
+   @Unique
+   private AbstractClientPlayer boop$offhandOwner;
 
-    @Invoker("transformFirstPersonItem")
-    protected abstract void boop$offhandTransform(float equipProgress, float swingProgress);
+   @Invoker("transformFirstPersonItem")
+   protected abstract void boop$offhandTransform(float var1, float var2);
 
-    @Invoker("performDrinking")
-    protected abstract void boop$offhandDrink(AbstractClientPlayer player, float partialTicks);
+   @Invoker("performDrinking")
+   protected abstract void boop$offhandDrink(AbstractClientPlayer var1, float var2);
 
-    @Invoker("doBlockTransformations")
-    protected abstract void boop$offhandBlock();
+   @Invoker("doBlockTransformations")
+   protected abstract void boop$offhandBlock();
 
-    @Invoker("doBowTransformations")
-    protected abstract void boop$offhandBow(float partialTicks, AbstractClientPlayer player);
+   @Invoker("doBowTransformations")
+   protected abstract void boop$offhandBow(float var1, AbstractClientPlayer var2);
 
-    @Invoker("rotateArroundXAndY")
-    protected abstract void boop$shieldViewRotation(float pitch, float yaw);
+   @Invoker("rotateArroundXAndY")
+   protected abstract void boop$shieldViewRotation(float var1, float var2);
 
-    @Invoker("setLightMapFromPlayer")
-    protected abstract void boop$shieldLight(AbstractClientPlayer player);
+   @Invoker("setLightMapFromPlayer")
+   protected abstract void boop$shieldLight(AbstractClientPlayer var1);
 
-    @Invoker("rotateWithPlayerRotations")
-    protected abstract void boop$shieldPlayerRotation(EntityPlayerSP player, float partialTicks);
+   @Invoker("rotateWithPlayerRotations")
+   protected abstract void boop$shieldPlayerRotation(EntityPlayerSP var1, float var2);
 
-    /** A shield owns its hand transform; native sword/bow animations must not be accumulated. */
-    @Inject(method = "renderItemInFirstPerson", at = @At("HEAD"), cancellable = true,
-            require = 1, expect = 1, allow = 1)
-    private void boop$renderUnfairMainShield(float partialTicks, CallbackInfo callback) {
-        if (ViaSpyglass.firstPerson(mc)) {
-            callback.cancel();
-            return;
-        }
-        if (!ViaOffhandBridge.active() || mc == null || mc.thePlayer == null
-                || !(ViaModernItemUsePhysics.isShield(itemToRender) || ViaModernWeaponRenderer.handles(itemToRender)
-                || !ViaModernWeaponRenderer.shouldRenderHand(mc.thePlayer, false))) return;
-        EntityPlayerSP player = mc.thePlayer;
-        boop$shieldViewRotation(player.prevRotationPitch + (player.rotationPitch - player.prevRotationPitch) * partialTicks,
-                player.prevRotationYaw + (player.rotationYaw - player.prevRotationYaw) * partialTicks);
-        boop$shieldLight(player);
-        boop$shieldPlayerRotation(player, partialTicks);
-        GlStateManager.enableRescaleNormal();
-        GlStateManager.pushMatrix();
-        try {
-            boolean blocking = !ViaOffhandState.using(player)
-                    && ViaModernShieldRenderer.isActivelyBlocking(player, itemToRender);
-            float equip = 1F - (prevEquippedProgress + (equippedProgress - prevEquippedProgress) * partialTicks);
-            if (!ViaModernWeaponRenderer.shouldRenderHand(player, false)) {
-                // Charging a two-handed weapon in the offhand hides the main-hand item.
-            } else if (ViaModernWeaponRenderer.handles(itemToRender)) {
-                ViaModernWeaponRenderer.renderFirstPerson(player, itemToRender, false, equip,
-                        player.getSwingProgress(partialTicks), partialTicks);
-            } else ViaModernShieldRenderer.renderFirstPerson(player, itemToRender, false, blocking, equip,
-                    blocking ? 0F : player.getSwingProgress(partialTicks));
-        } finally {
-            GlStateManager.popMatrix();
-            GlStateManager.disableRescaleNormal();
-            RenderHelper.disableStandardItemLighting();
-        }
-        boop$renderOffhand(partialTicks, callback);
-        callback.cancel();
-    }
+   @Inject(method = "renderItemInFirstPerson", at = @At("HEAD"), cancellable = true, require = 1, expect = 1, allow = 1)
+   private void boop$renderUnfairMainShield(float partialTicks, CallbackInfo callback) {
+      if (ViaSpyglass.firstPerson(this.field_78455_a)) {
+         callback.cancel();
+      } else if (ViaOffhandBridge.active()
+         && this.field_78455_a != null
+         && this.field_78455_a.field_71439_g != null
+         && (
+            ViaModernItemUsePhysics.isShield(this.field_78453_b)
+               || ViaModernWeaponRenderer.handles(this.field_78453_b)
+               || !ViaModernWeaponRenderer.shouldRenderHand(this.field_78455_a.field_71439_g, false)
+         )) {
+         EntityPlayerSP player = this.field_78455_a.field_71439_g;
+         this.boop$shieldViewRotation(
+            player.field_70127_C + (player.field_70125_A - player.field_70127_C) * partialTicks,
+            player.field_70126_B + (player.field_70177_z - player.field_70126_B) * partialTicks
+         );
+         this.boop$shieldLight(player);
+         this.boop$shieldPlayerRotation(player, partialTicks);
+         GlStateManager.func_179091_B();
+         GlStateManager.func_179094_E();
 
-    @Inject(method = "updateEquippedItem", at = @At("HEAD"), require = 1, expect = 1, allow = 1)
-    private void boop$updateOffhandEquip(CallbackInfo callback) {
-        boop$previousOffhandEquipped = boop$offhandEquipped;
-        if (!ViaOffhandBridge.active() || mc == null || mc.thePlayer == null) {
-            boop$offhandToRender = null;
-            boop$offhandEquipped = boop$previousOffhandEquipped = 0.0F;
-            boop$offhandOwner = null;
-            boop$offhandWorld = null;
-            return;
-        }
-        if (boop$offhandOwner != mc.thePlayer || boop$offhandWorld != mc.theWorld) {
-            boop$offhandToRender = null;
-            boop$offhandEquipped = boop$previousOffhandEquipped = 0.0F;
-            boop$offhandOwner = mc.thePlayer;
-            boop$offhandWorld = mc.theWorld;
-        }
-        ItemStack stack = ViaOffhandState.get(mc.thePlayer);
-        boolean same = boop$offhandToRender == stack || boop$offhandToRender != null && stack != null
-                && boop$offhandToRender.isItemEqual(stack)
-                && ItemStack.areItemStackTagsEqual(boop$offhandToRender, stack);
-        if (same) boop$offhandToRender = stack;
-        float change = (same ? 1.0F : 0.0F) - boop$offhandEquipped;
-        boop$offhandEquipped += Math.max(-0.4F, Math.min(0.4F, change));
-        if (boop$offhandEquipped < 0.1F) boop$offhandToRender = stack;
-    }
-
-    // Only the main-hand branch is redirected: native drink/bow helpers still see the real use count.
-    @Redirect(method = "renderItemInFirstPerson", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/entity/AbstractClientPlayer;getItemInUseCount()I"),
-            require = 1, expect = 1, allow = 1)
-    private int boop$mainHandUseCount(AbstractClientPlayer player) {
-        if (ViaOffhandBridge.active() && ViaOffhandState.using(player)) return 0;
-        // Preview the module's block pose without putting the player into an item-use state.
-        if (BlockAnimationChatEditor.previewsSword(mc, itemToRender)) return 1;
-        return player.getItemInUseCount();
-    }
-
-    @Inject(method = "renderItemInFirstPerson", at = @At("TAIL"), require = 1, expect = 1, allow = 1)
-    private void boop$renderOffhand(float partialTicks, CallbackInfo callback) {
-        if (!ViaOffhandBridge.active() || mc == null || mc.thePlayer == null
-                || boop$offhandOwner != mc.thePlayer || boop$offhandWorld != mc.theWorld
-                || mc.gameSettings.thirdPersonView != 0 || mc.thePlayer.isSpectator()
-                || !ViaModernWeaponRenderer.shouldRenderHand(mc.thePlayer, true)) return;
-        ItemStack stack = boop$offhandToRender;
-        if (stack == null) return;
-        ItemStack saved = itemToRender;
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        GlStateManager.enableRescaleNormal();
-        RenderHelper.enableStandardItemLighting();
-        GlStateManager.pushMatrix();
-        try {
-            itemToRender = stack;
-            GlStateManager.disableCull();
-            float equip = 1.0F - (boop$previousOffhandEquipped
-                    + (boop$offhandEquipped - boop$previousOffhandEquipped) * partialTicks);
-            boolean using = ViaOffhandState.using(mc.thePlayer)
-                    && ViaOffhandState.get(mc.thePlayer) == stack;
-            if (ViaModernItemUsePhysics.isShield(stack)) {
-                ViaModernShieldRenderer.renderFirstPerson(mc.thePlayer, stack, true, using, equip,
-                        using ? 0F : ViaOffhandState.swingProgress(mc.thePlayer, partialTicks));
-                return;
+         try {
+            boolean blocking = !ViaOffhandState.using(player) && ViaModernShieldRenderer.isActivelyBlocking(player, this.field_78453_b);
+            float equip = 1.0F - (this.field_78451_d + (this.field_78454_c - this.field_78451_d) * partialTicks);
+            if (ViaModernWeaponRenderer.shouldRenderHand(player, false)) {
+               if (ViaModernWeaponRenderer.handles(this.field_78453_b)) {
+                  ViaModernWeaponRenderer.renderFirstPerson(player, this.field_78453_b, false, equip, player.func_70678_g(partialTicks), partialTicks);
+               } else {
+                  ViaModernShieldRenderer.renderFirstPerson(
+                     player, this.field_78453_b, false, blocking, equip, blocking ? 0.0F : player.func_70678_g(partialTicks)
+                  );
+               }
             }
-            if (ViaModernWeaponRenderer.handles(stack)) {
-                ViaModernWeaponRenderer.renderFirstPerson(mc.thePlayer, stack, true, equip,
-                        ViaOffhandState.swingProgress(mc.thePlayer, partialTicks), partialTicks);
-                return;
+         } finally {
+            GlStateManager.func_179121_F();
+            GlStateManager.func_179101_C();
+            RenderHelper.func_74518_a();
+         }
+
+         this.boop$renderOffhand(partialTicks, callback);
+         callback.cancel();
+      }
+   }
+
+   @Inject(method = "updateEquippedItem", at = @At("HEAD"), require = 1, expect = 1, allow = 1)
+   private void boop$updateOffhandEquip(CallbackInfo callback) {
+      this.boop$previousOffhandEquipped = this.boop$offhandEquipped;
+      if (ViaOffhandBridge.active() && this.field_78455_a != null && this.field_78455_a.field_71439_g != null) {
+         if (this.boop$offhandOwner != this.field_78455_a.field_71439_g || this.boop$offhandWorld != this.field_78455_a.field_71441_e) {
+            this.boop$offhandToRender = null;
+            this.boop$offhandEquipped = this.boop$previousOffhandEquipped = 0.0F;
+            this.boop$offhandOwner = this.field_78455_a.field_71439_g;
+            this.boop$offhandWorld = this.field_78455_a.field_71441_e;
+         }
+
+         ItemStack stack = ViaOffhandState.get(this.field_78455_a.field_71439_g);
+         boolean same = this.boop$offhandToRender == stack
+            || this.boop$offhandToRender != null
+               && stack != null
+               && this.boop$offhandToRender.func_77969_a(stack)
+               && ItemStack.func_77970_a(this.boop$offhandToRender, stack);
+         if (same) {
+            this.boop$offhandToRender = stack;
+         }
+
+         float change = (same ? 1.0F : 0.0F) - this.boop$offhandEquipped;
+         this.boop$offhandEquipped = this.boop$offhandEquipped + Math.max(-0.4F, Math.min(0.4F, change));
+         if (this.boop$offhandEquipped < 0.1F) {
+            this.boop$offhandToRender = stack;
+         }
+      } else {
+         this.boop$offhandToRender = null;
+         this.boop$offhandEquipped = this.boop$previousOffhandEquipped = 0.0F;
+         this.boop$offhandOwner = null;
+         this.boop$offhandWorld = null;
+      }
+   }
+
+   @Redirect(
+      method = "renderItemInFirstPerson",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/AbstractClientPlayer;getItemInUseCount()I"),
+      require = 1,
+      expect = 1,
+      allow = 1
+   )
+   private int boop$mainHandUseCount(AbstractClientPlayer player) {
+      if (ViaOffhandBridge.active() && ViaOffhandState.using(player)) {
+         return 0;
+      } else {
+         return BlockAnimationChatEditor.previewsSword(this.field_78455_a, this.field_78453_b) ? 1 : player.func_71052_bv();
+      }
+   }
+
+   @Inject(method = "renderItemInFirstPerson", at = @At("TAIL"), require = 1, expect = 1, allow = 1)
+   private void boop$renderOffhand(float partialTicks, CallbackInfo callback) {
+      if (ViaOffhandBridge.active()
+         && this.field_78455_a != null
+         && this.field_78455_a.field_71439_g != null
+         && this.boop$offhandOwner == this.field_78455_a.field_71439_g
+         && this.boop$offhandWorld == this.field_78455_a.field_71441_e
+         && this.field_78455_a.field_71474_y.field_74320_O == 0
+         && !this.field_78455_a.field_71439_g.func_175149_v()
+         && ViaModernWeaponRenderer.shouldRenderHand(this.field_78455_a.field_71439_g, true)) {
+         ItemStack stack = this.boop$offhandToRender;
+         if (stack != null) {
+            ItemStack saved = this.field_78453_b;
+            boolean culling = GL11.glIsEnabled(2884);
+            GlStateManager.func_179091_B();
+            RenderHelper.func_74519_b();
+            GlStateManager.func_179094_E();
+
+            try {
+               this.field_78453_b = stack;
+               GlStateManager.func_179129_p();
+               float equip = 1.0F - (this.boop$previousOffhandEquipped + (this.boop$offhandEquipped - this.boop$previousOffhandEquipped) * partialTicks);
+               boolean using = ViaOffhandState.using(this.field_78455_a.field_71439_g) && ViaOffhandState.get(this.field_78455_a.field_71439_g) == stack;
+               if (!ViaModernItemUsePhysics.isShield(stack)) {
+                  if (!ViaModernWeaponRenderer.handles(stack)) {
+                     GlStateManager.func_179152_a(-1.0F, 1.0F, 1.0F);
+                     EnumAction action = ViaModernItemUsePhysics.isShield(stack) ? EnumAction.BLOCK : stack.func_77975_n();
+                     if (using && (action == EnumAction.EAT || action == EnumAction.DRINK)) {
+                        this.boop$offhandDrink(this.field_78455_a.field_71439_g, partialTicks);
+                     }
+
+                     this.boop$offhandTransform(equip, using ? 0.0F : ViaOffhandState.swingProgress(this.field_78455_a.field_71439_g, partialTicks));
+                     if (using && action == EnumAction.BLOCK) {
+                        this.boop$offhandBlock();
+                     } else if (using && action == EnumAction.BOW) {
+                        this.boop$offhandBow(partialTicks, this.field_78455_a.field_71439_g);
+                     }
+
+                     ((ItemRenderer)(Object)this).func_178099_a(this.field_78455_a.field_71439_g, stack, TransformType.FIRST_PERSON);
+                     return;
+                  }
+
+                  ViaModernWeaponRenderer.renderFirstPerson(
+                     this.field_78455_a.field_71439_g,
+                     stack,
+                     true,
+                     equip,
+                     ViaOffhandState.swingProgress(this.field_78455_a.field_71439_g, partialTicks),
+                     partialTicks
+                  );
+                  return;
+               }
+
+               ViaModernShieldRenderer.renderFirstPerson(
+                  this.field_78455_a.field_71439_g,
+                  stack,
+                  true,
+                  using,
+                  equip,
+                  using ? 0.0F : ViaOffhandState.swingProgress(this.field_78455_a.field_71439_g, partialTicks)
+               );
+            } finally {
+               this.field_78453_b = saved;
+               GlStateManager.func_179121_F();
+               if (culling) {
+                  GlStateManager.func_179089_o();
+               } else {
+                  GlStateManager.func_179129_p();
+               }
+
+               GlStateManager.func_179101_C();
+               RenderHelper.func_74518_a();
             }
-            GlStateManager.scale(-1.0F, 1.0F, 1.0F);
-            EnumAction action = ViaModernItemUsePhysics.isShield(stack) ? EnumAction.BLOCK : stack.getItemUseAction();
-            if (using && (action == EnumAction.EAT || action == EnumAction.DRINK)) {
-                boop$offhandDrink(mc.thePlayer, partialTicks);
-            }
-            boop$offhandTransform(equip, using ? 0.0F : ViaOffhandState.swingProgress(mc.thePlayer, partialTicks));
-            if (using && action == EnumAction.BLOCK) boop$offhandBlock();
-            else if (using && action == EnumAction.BOW) boop$offhandBow(partialTicks, mc.thePlayer);
-            ((ItemRenderer) (Object) this).renderItem(mc.thePlayer, stack,
-                    ItemCameraTransforms.TransformType.FIRST_PERSON);
-        } finally {
-            itemToRender = saved;
-            GlStateManager.popMatrix();
-            if (culling) GlStateManager.enableCull();
-            else GlStateManager.disableCull();
-            GlStateManager.disableRescaleNormal();
-            RenderHelper.disableStandardItemLighting();
-        }
-    }
+         }
+      }
+   }
 }

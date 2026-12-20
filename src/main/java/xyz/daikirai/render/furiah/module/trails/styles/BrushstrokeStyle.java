@@ -2,29 +2,28 @@ package xyz.daikirai.render.furiah.module.trails.styles;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import net.minecraft.client.Minecraft;
 import xyz.daikirai.render.furiah.fx.kit.Ink;
 import xyz.daikirai.render.furiah.fx.look.NearCamera;
 import xyz.daikirai.render.furiah.fx.pass.FxPass;
 import xyz.daikirai.render.furiah.fx.trail.GroundCache;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
 import xyz.daikirai.render.furiah.fx.trail.TrailShape;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Vfx;
 import xyz.daikirai.render.furiah.render.stroke.Strokes;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
-import xyz.daikirai.render.furiah.setting.Setting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
-import net.minecraft.client.Minecraft;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class BrushstrokeStyle extends TrailStyleBase {
    private static final int MAX_DROPS = 48;
@@ -43,15 +42,10 @@ public final class BrushstrokeStyle extends TrailStyleBase {
       super(
          module,
          TrailStyle.BRUSHSTROKE,
-         spec()
-            .size(0.05, 0.6, 0.25, 0.01)
-            .taper(25.0)
-            .length(1.6)
-            .anchor(TrailAnchor.FEET, false)
-            .fade(TrailStyleBase.FadeCurve.LATE)
+         spec().size(0.05, 0.6, 0.25, 0.01).taper(25.0).length(1.6).anchor(TrailAnchor.FEET, false).fade(TrailStyleBase.FadeCurve.LATE)
       );
       this.seal = this.signatureColor("seal", "Seal", "The red seal stamped where you stop.", -3660241, -8776672);
-      this.doesNotApply(new Setting[]{this.glow});
+      this.doesNotApply(this.glow);
       this.orientation = this.setting(
          new ModeSetting<>(
                "brushstroke.orientation",
@@ -101,7 +95,7 @@ public final class BrushstrokeStyle extends TrailStyleBase {
    @Override
    public void renderPass(PlayerTrail p, TrailFrame f, FxPass pass) {
       TrailShape s = p.shape;
-      boolean mine = p.self && !f.preview && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0;
+      boolean mine = p.self && !f.preview && Minecraft.func_71410_x().field_71474_y.field_74320_O == 0;
       if (s != null) {
          for (int k = 0; k < s.runs; k++) {
             this.stroke(p, f, k, mine);
@@ -433,7 +427,7 @@ public final class BrushstrokeStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Orientation implements Displayable {
+   public enum Orientation implements Displayable {
       GROUND("On the ground", "Flat on the ground under your path"),
       FACING("Facing camera", "Always turned to you"),
       UPRIGHT("Upright", "A ribbon standing along your path");
@@ -441,7 +435,7 @@ public final class BrushstrokeStyle extends TrailStyleBase {
       private final String displayName;
       private final String description;
 
-      private Orientation(String displayName, String description) {
+      Orientation(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

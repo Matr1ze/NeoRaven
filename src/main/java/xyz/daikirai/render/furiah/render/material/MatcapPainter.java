@@ -232,7 +232,7 @@ final class MatcapPainter {
    }
 
    private static float decode(float screen) {
-      double t = Math.pow(Math.min(0.995, Math.max(0.0, (double)screen)), 2.2);
+      double t = Math.pow(Math.min(0.995, Math.max(0.0, screen)), 2.2);
       return (float)(-Math.log(1.0 - t) / 1.3);
    }
 

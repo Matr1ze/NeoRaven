@@ -1,7 +1,5 @@
 package xyz.daikirai.render.furiah.module.landing.styles;
 
-import java.util.Locale;
-import java.util.function.BooleanSupplier;
 import xyz.daikirai.render.furiah.fx.FxFrame;
 import xyz.daikirai.render.furiah.fx.Terrain;
 import xyz.daikirai.render.furiah.fx.kit.Chains;
@@ -21,10 +19,10 @@ import xyz.daikirai.render.furiah.render.material.Finish;
 import xyz.daikirai.render.furiah.render.material.Material;
 import xyz.daikirai.render.furiah.render.material.MeshBatch;
 import xyz.daikirai.render.furiah.setting.BooleanSetting;
-import xyz.daikirai.render.furiah.setting.ThemeTint;
 import xyz.daikirai.render.furiah.setting.Displayable;
 import xyz.daikirai.render.furiah.setting.ModeSetting;
 import xyz.daikirai.render.furiah.setting.SliderSetting;
+import xyz.daikirai.render.furiah.setting.ThemeTint;
 
 public final class ChainSlamStyle extends LandingStyleBase {
    private static final float WHIP = 0.25F;
@@ -54,12 +52,7 @@ public final class ChainSlamStyle extends LandingStyleBase {
    private final double[] b = new double[3];
 
    public ChainSlamStyle() {
-      super(
-         LandingStyle.CHAIN_SLAM,
-         1.2F,
-         4.3F,
-         new ThemeTint()
-      );
+      super(LandingStyle.CHAIN_SLAM, 1.2F, 4.3F, new ThemeTint());
       this.material = this.materialSetting("chainslam", Material.GOLD, "What the chains are made of. Custom takes the Tint, with a finish.");
       this.finish = this.finishSetting("chainslam", Finish.METALLIC, this.material);
       this.chains = this.look(this.setting(new SliderSetting("chainslam.chains", "Chains", "How many chains whip out.", 2.0, 8.0, 5.0, 1.0)));
@@ -313,33 +306,31 @@ public final class ChainSlamStyle extends LandingStyleBase {
    }
 
    private void dust(LandingFx fx, ChainSlamStyle.State s) {
-      if (!fx.lod) {
-         if (s.ring && !s.dusted && fx.styleTime() >= 0.17F) {
-            s.dusted = true;
-            int n = fx.count(14.0F);
+      if (!fx.lod && s.ring && !s.dusted && fx.styleTime() >= 0.17F) {
+         s.dusted = true;
+         int n = fx.count(14.0F);
 
-            for (int i = 0; i < n; i++) {
-               double ang = (Math.PI * 2) * i / n + fx.rand(70 + i) * 0.4;
-               double r = 0.92 * fx.size;
-               float v = 0.7F + fx.rand(90 + i) * 0.6F;
-               fx.particles
-                  .spawn(
-                     8,
-                     fx.x() + Math.cos(ang) * r,
-                     fx.y() + 0.05,
-                     fx.z() + Math.sin(ang) * r,
-                     (float)Math.cos(ang) * v,
-                     0.25F + fx.rand(110 + i) * 0.3F,
-                     (float)Math.sin(ang) * v,
-                     fx.seconds(0.8F),
-                     0.3F * fx.size
-                  )
-                  .end(0.7F)
-                  .drag(2.2F)
-                  .color(ColorUtil.lerp(fx.land.blockColor, -4675448, 0.5F))
-                  .alpha(0.55F * fx.alpha())
-                  .wind(0.3F);
-            }
+         for (int i = 0; i < n; i++) {
+            double ang = (Math.PI * 2) * i / n + fx.rand(70 + i) * 0.4;
+            double r = 0.92 * fx.size;
+            float v = 0.7F + fx.rand(90 + i) * 0.6F;
+            fx.particles
+               .spawn(
+                  8,
+                  fx.x() + Math.cos(ang) * r,
+                  fx.y() + 0.05,
+                  fx.z() + Math.sin(ang) * r,
+                  (float)Math.cos(ang) * v,
+                  0.25F + fx.rand(110 + i) * 0.3F,
+                  (float)Math.sin(ang) * v,
+                  fx.seconds(0.8F),
+                  0.3F * fx.size
+               )
+               .end(0.7F)
+               .drag(2.2F)
+               .color(ColorUtil.lerp(fx.land.blockColor, -4675448, 0.5F))
+               .alpha(0.55F * fx.alpha())
+               .wind(0.3F);
          }
       }
    }
@@ -417,7 +408,7 @@ public final class ChainSlamStyle extends LandingStyleBase {
       }
    }
 
-   public static enum Ring implements Displayable {
+   public enum Ring implements Displayable {
       BIG_DROPS("On big drops", "From 4 blocks of fall"),
       ALWAYS("Always", "On every landing"),
       NEVER("Never", "No ring");
@@ -425,7 +416,7 @@ public final class ChainSlamStyle extends LandingStyleBase {
       private final String displayName;
       private final String description;
 
-      private Ring(String displayName, String description) {
+      Ring(String displayName, String description) {
          this.displayName = displayName;
          this.description = description;
       }

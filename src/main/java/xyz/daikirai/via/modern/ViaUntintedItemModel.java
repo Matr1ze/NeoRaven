@@ -5,8 +5,10 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import javax.vecmath.Matrix4f;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.resources.model.IBakedModel;
@@ -14,95 +16,137 @@ import net.minecraft.util.EnumFacing;
 import net.minecraftforge.client.model.IFlexibleBakedModel;
 import net.minecraftforge.client.model.IPerspectiveAwareModel;
 import org.apache.commons.lang3.tuple.Pair;
-import javax.vecmath.Matrix4f;
 
-/** Fully colored modern icons must not inherit potion, egg, block or leather proxy tint. */
 class ViaUntintedItemModel implements IBakedModel {
-    private final IBakedModel source;
-    private final List<BakedQuad> general;
-    private final Map<EnumFacing, List<BakedQuad>> faces =
-            new EnumMap<EnumFacing, List<BakedQuad>>(EnumFacing.class);
+   private final IBakedModel source;
+   private final List<BakedQuad> general;
+   private final Map<EnumFacing, List<BakedQuad>> faces = new EnumMap<>(EnumFacing.class);
 
-    static IBakedModel wrap(IBakedModel source) {
-        if (source.isBuiltInRenderer()) return source;
-        boolean tinted = tinted(source.getGeneralQuads());
-        for (EnumFacing face : EnumFacing.values()) tinted |= tinted(source.getFaceQuads(face));
-        if (!tinted) return source;
-        if (source instanceof IPerspectiveAwareModel)
-            return new Perspective((IPerspectiveAwareModel) source);
-        if (source instanceof IFlexibleBakedModel) return new Flexible((IFlexibleBakedModel) source);
-        return new ViaUntintedItemModel(source);
-    }
+   static IBakedModel wrap(IBakedModel source) {
+      if (source.func_177553_d()) {
+         return source;
+      }
 
-    private ViaUntintedItemModel(IBakedModel source) {
-        this.source = source;
-        this.general = clearTint(source.getGeneralQuads());
-        for (EnumFacing face : EnumFacing.values()) faces.put(face, clearTint(source.getFaceQuads(face)));
-    }
+      boolean tinted = tinted(source.func_177550_a());
 
-    private static boolean tinted(List<BakedQuad> quads) {
-        if (quads != null) for (BakedQuad quad : quads) if (quad.hasTintIndex()) return true;
-        return false;
-    }
+      for (EnumFacing face : EnumFacing.values()) {
+         tinted |= tinted(source.func_177551_a(face));
+      }
 
-    private static List<BakedQuad> clearTint(List<BakedQuad> quads) {
-        if (quads == null || quads.isEmpty()) return Collections.emptyList();
-        List<BakedQuad> result = new ArrayList<BakedQuad>(quads.size());
-        for (BakedQuad quad : quads) result.add(quad.hasTintIndex()
-                ? new BakedQuad(quad.getVertexData(), -1, quad.getFace()) : quad);
-        return Collections.unmodifiableList(result);
-    }
+      if (!tinted) {
+         return source;
+      } else if (source instanceof IPerspectiveAwareModel) {
+         return new ViaUntintedItemModel.Perspective((IPerspectiveAwareModel)source);
+      } else {
+         return source instanceof IFlexibleBakedModel ? new ViaUntintedItemModel.Flexible((IFlexibleBakedModel)source) : new ViaUntintedItemModel(source);
+      }
+   }
 
-    public List<BakedQuad> getFaceQuads(EnumFacing face) { return faces.get(face); }
-    public List<BakedQuad> getGeneralQuads() { return general; }
-    public boolean isAmbientOcclusion() { return source.isAmbientOcclusion(); }
-    public boolean isGui3d() { return source.isGui3d(); }
-    public boolean isBuiltInRenderer() { return source.isBuiltInRenderer(); }
-    public TextureAtlasSprite getParticleTexture() { return source.getParticleTexture(); }
-    public ItemCameraTransforms getItemCameraTransforms() { return source.getItemCameraTransforms(); }
+   private ViaUntintedItemModel(IBakedModel source) {
+      this.source = source;
+      this.general = clearTint(source.func_177550_a());
 
-    /** Forge's generated models carry their vertex format separately from the vanilla model. */
-    private static class Flexible extends ViaUntintedItemModel implements IFlexibleBakedModel {
-        private final IFlexibleBakedModel flexible;
+      for (EnumFacing face : EnumFacing.values()) {
+         this.faces.put(face, clearTint(source.func_177551_a(face)));
+      }
+   }
 
-        Flexible(IFlexibleBakedModel source) {
-            super(source);
-            flexible = source;
-        }
-
-        public VertexFormat getFormat() { return flexible.getFormat(); }
-    }
-
-    /**
-     * Generated Forge items return DEFAULT from getItemCameraTransforms(); their real hand
-     * matrices live here. Keep this interface visible to ForgeHooksClient after removing tint.
-     */
-    private static final class Perspective extends Flexible implements IPerspectiveAwareModel {
-        private final IPerspectiveAwareModel perspective;
-        private final Map<ItemCameraTransforms.TransformType, IFlexibleBakedModel> originals =
-                new EnumMap<ItemCameraTransforms.TransformType, IFlexibleBakedModel>(ItemCameraTransforms.TransformType.class);
-        private final Map<ItemCameraTransforms.TransformType, IFlexibleBakedModel> views =
-                new EnumMap<ItemCameraTransforms.TransformType, IFlexibleBakedModel>(ItemCameraTransforms.TransformType.class);
-
-        Perspective(IPerspectiveAwareModel source) {
-            super(source);
-            perspective = source;
-        }
-
-        public Pair<? extends IFlexibleBakedModel, Matrix4f> handlePerspective(ItemCameraTransforms.TransformType type) {
-            Pair<? extends IFlexibleBakedModel, Matrix4f> result = perspective.handlePerspective(type);
-            IFlexibleBakedModel original = result.getLeft();
-            // The usual generated model returns itself. Returning this view avoids both lost
-            // tint protection and recursively wrapping the same perspective model.
-            if (original == perspective) return Pair.of(this, result.getRight());
-            if (original == null) return result;
-            IFlexibleBakedModel view = views.get(type);
-            if (originals.get(type) != original || view == null) {
-                view = (IFlexibleBakedModel) wrap(original);
-                originals.put(type, original);
-                views.put(type, view);
+   private static boolean tinted(List<BakedQuad> quads) {
+      if (quads != null) {
+         for (BakedQuad quad : quads) {
+            if (quad.func_178212_b()) {
+               return true;
             }
-            return Pair.of(view, result.getRight());
-        }
-    }
+         }
+      }
+
+      return false;
+   }
+
+   private static List<BakedQuad> clearTint(List<BakedQuad> quads) {
+      if (quads != null && !quads.isEmpty()) {
+         List<BakedQuad> result = new ArrayList<>(quads.size());
+
+         for (BakedQuad quad : quads) {
+            result.add(quad.func_178212_b() ? new BakedQuad(quad.func_178209_a(), -1, quad.func_178210_d()) : quad);
+         }
+
+         return Collections.unmodifiableList(result);
+      } else {
+         return Collections.emptyList();
+      }
+   }
+
+   public List<BakedQuad> func_177551_a(EnumFacing face) {
+      return this.faces.get(face);
+   }
+
+   public List<BakedQuad> func_177550_a() {
+      return this.general;
+   }
+
+   public boolean func_177555_b() {
+      return this.source.func_177555_b();
+   }
+
+   public boolean func_177556_c() {
+      return this.source.func_177556_c();
+   }
+
+   public boolean func_177553_d() {
+      return this.source.func_177553_d();
+   }
+
+   public TextureAtlasSprite func_177554_e() {
+      return this.source.func_177554_e();
+   }
+
+   public ItemCameraTransforms func_177552_f() {
+      return this.source.func_177552_f();
+   }
+
+   private static class Flexible extends ViaUntintedItemModel implements IFlexibleBakedModel {
+      private final IFlexibleBakedModel flexible;
+
+      Flexible(IFlexibleBakedModel source) {
+         super(source);
+         this.flexible = source;
+      }
+
+      public VertexFormat getFormat() {
+         return this.flexible.getFormat();
+      }
+   }
+
+   private static final class Perspective extends ViaUntintedItemModel.Flexible implements IPerspectiveAwareModel {
+      private final IPerspectiveAwareModel perspective;
+      private final Map<TransformType, IFlexibleBakedModel> originals = new EnumMap<>(TransformType.class);
+      private final Map<TransformType, IFlexibleBakedModel> views = new EnumMap<>(TransformType.class);
+
+      Perspective(IPerspectiveAwareModel source) {
+         super(source);
+         this.perspective = source;
+      }
+
+      public Pair<? extends IFlexibleBakedModel, Matrix4f> handlePerspective(TransformType type) {
+         Pair<? extends IFlexibleBakedModel, Matrix4f> result = this.perspective.handlePerspective(type);
+         IFlexibleBakedModel original = (IFlexibleBakedModel)result.getLeft();
+         if (original == this.perspective) {
+            return Pair.of(this, result.getRight());
+         }
+
+         if (original == null) {
+            return result;
+         }
+
+         IFlexibleBakedModel view = this.views.get(type);
+         if (this.originals.get(type) != original || view == null) {
+            view = (IFlexibleBakedModel)wrap(original);
+            this.originals.put(type, original);
+            this.views.put(type, view);
+         }
+
+         return Pair.of(view, result.getRight());
+      }
+   }
 }

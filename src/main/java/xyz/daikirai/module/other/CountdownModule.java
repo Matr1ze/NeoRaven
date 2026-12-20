@@ -1,176 +1,182 @@
 package xyz.daikirai.module.other;
 
-import net.minecraft.client.gui.GuiScreen;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.gui.GuiChat;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
 import xyz.daikirai.gui.onyx.countdown.CountdownAlertScreen;
 import xyz.daikirai.gui.onyx.countdown.CountdownPickerScreen;
 import xyz.daikirai.module.Category;
 import xyz.daikirai.module.Module;
 import xyz.daikirai.module.ModuleManager;
 
-import java.util.Locale;
-import java.util.concurrent.TimeUnit;
-
 public final class CountdownModule extends Module {
-    public static final String NAME = "Countdown";
-    private static final long NANOS_PER_SECOND = TimeUnit.SECONDS.toNanos(1);
-    private static final long ISLAND_EXPANSION = TimeUnit.SECONDS.toNanos(3);
-    private CountdownPickerScreen picker;
-    private int lastDurationSeconds = 5 * 60;
-    private long deadline;
-    private long pausedNanos;
-    private long islandExpandedUntil;
-    private int displayedSeconds;
-    private String remainingText;
-    private String islandTime;
+   public static final String NAME = "Countdown";
+   private static final long NANOS_PER_SECOND = TimeUnit.SECONDS.toNanos(1L);
+   private static final long ISLAND_EXPANSION = TimeUnit.SECONDS.toNanos(3L);
+   private CountdownPickerScreen picker;
+   private int lastDurationSeconds = 300;
+   private long deadline;
+   private long pausedNanos;
+   private long islandExpandedUntil;
+   private int displayedSeconds;
+   private String remainingText;
+   private String islandTime;
 
-    public CountdownModule(int key) {
-        super(NAME, Category.client, key);
-    }
+   public CountdownModule(int key) {
+      super("Countdown", Category.client, key);
+   }
 
-    public static CountdownModule active() {
-        Module module = ModuleManager.get(NAME);
-        if (!(module instanceof CountdownModule) || !module.isEnabled()) return null;
-        CountdownModule countdown = (CountdownModule) module;
-        return countdown.remainingText == null ? null : countdown;
-    }
+   public static CountdownModule active() {
+      Module module = ModuleManager.get("Countdown");
+      if (module instanceof CountdownModule && module.isEnabled()) {
+         CountdownModule countdown = (CountdownModule)module;
+         return countdown.remainingText == null ? null : countdown;
+      } else {
+         return null;
+      }
+   }
 
-    public boolean isPaused() {
-        return pausedNanos > 0;
-    }
+   public boolean isPaused() {
+      return this.pausedNanos > 0L;
+   }
 
-    public void togglePause() {
-        if (remainingText == null) return;
-        long now = System.nanoTime();
-        if (isPaused()) {
-            deadline = now + pausedNanos;
-            pausedNanos = 0;
-        } else {
-            long remaining = deadline - now;
-            if (remaining > 0) {
-                pausedNanos = remaining;
-                updateRemaining(ceilSeconds(remaining));
+   public void togglePause() {
+      if (this.remainingText != null) {
+         long now = System.nanoTime();
+         if (this.isPaused()) {
+            this.deadline = now + this.pausedNanos;
+            this.pausedNanos = 0L;
+         } else {
+            long remaining = this.deadline - now;
+            if (remaining > 0L) {
+               this.pausedNanos = remaining;
+               this.updateRemaining(ceilSeconds(remaining));
             }
-        }
-    }
+         }
+      }
+   }
 
-    public String islandTime() {
-        return islandTime;
-    }
+   public String islandTime() {
+      return this.islandTime;
+   }
 
-    public boolean isIslandExpanded() {
-        return remainingText != null && (mc.currentScreen instanceof GuiChat
-                || islandExpandedUntil - System.nanoTime() > 0);
-    }
+   public boolean isIslandExpanded() {
+      return this.remainingText != null && (mc.field_71462_r instanceof GuiChat || this.islandExpandedUntil - System.nanoTime() > 0L);
+   }
 
-    @Override
-    public boolean persistsEnabledState() {
-        return false;
-    }
+   @Override
+   public boolean persistsEnabledState() {
+      return false;
+   }
 
-    @Override
-    public boolean supportsHoldBind() {
-        return false;
-    }
+   @Override
+   public boolean supportsHoldBind() {
+      return false;
+   }
 
-    @Override
-    public void onEnable() {
-        openPicker();
-    }
+   @Override
+   public void onEnable() {
+      this.openPicker();
+   }
 
-    @Override
-    public void toggle() {
-        if (remainingText == null) {
-            super.toggle();
-        } else if (picker != null && mc.currentScreen == picker) {
-            picker.close();
-        } else {
-            openPicker();
-        }
-    }
+   @Override
+   public void toggle() {
+      if (this.remainingText == null) {
+         super.toggle();
+      } else if (this.picker != null && mc.field_71462_r == this.picker) {
+         this.picker.close();
+      } else {
+         this.openPicker();
+      }
+   }
 
-    private void openPicker() {
-        CountdownPickerScreen opened = new CountdownPickerScreen(this, mc.currentScreen, lastDurationSeconds);
-        picker = opened;
-        mc.displayGuiScreen(opened);
-        if (mc.currentScreen != opened) {
-            pickerClosed(opened);
-        }
-    }
+   private void openPicker() {
+      CountdownPickerScreen opened = new CountdownPickerScreen(this, mc.field_71462_r, this.lastDurationSeconds);
+      this.picker = opened;
+      mc.func_147108_a(opened);
+      if (mc.field_71462_r != opened) {
+         this.pickerClosed(opened);
+      }
+   }
 
-    public boolean start(CountdownPickerScreen source, int seconds) {
-        if (picker != source || seconds <= 0 || seconds >= 24 * 60 * 60) {
-            return false;
-        }
-        picker = null;
-        lastDurationSeconds = seconds;
-        long now = System.nanoTime();
-        pausedNanos = 0;
-        deadline = now + TimeUnit.SECONDS.toNanos(seconds);
-        islandExpandedUntil = now + ISLAND_EXPANSION;
-        updateRemaining(seconds);
-        return true;
-    }
+   public boolean start(CountdownPickerScreen source, int seconds) {
+      if (this.picker == source && seconds > 0 && seconds < 86400) {
+         this.picker = null;
+         this.lastDurationSeconds = seconds;
+         long now = System.nanoTime();
+         this.pausedNanos = 0L;
+         this.deadline = now + TimeUnit.SECONDS.toNanos(seconds);
+         this.islandExpandedUntil = now + ISLAND_EXPANSION;
+         this.updateRemaining(seconds);
+         return true;
+      } else {
+         return false;
+      }
+   }
 
-    public void pickerClosed(CountdownPickerScreen source) {
-        if (picker == source) {
-            picker = null;
-            if (remainingText == null) disable();
-            else islandExpandedUntil = System.nanoTime() + ISLAND_EXPANSION;
-        }
-    }
+   public void pickerClosed(CountdownPickerScreen source) {
+      if (this.picker == source) {
+         this.picker = null;
+         if (this.remainingText == null) {
+            this.disable();
+         } else {
+            this.islandExpandedUntil = System.nanoTime() + ISLAND_EXPANSION;
+         }
+      }
+   }
 
-    @Override
-    public void onDisable() {
-        pausedNanos = 0;
-        islandExpandedUntil = 0;
-        displayedSeconds = 0;
-        remainingText = null;
-        islandTime = null;
-        CountdownPickerScreen openPicker = picker;
-        picker = null;
-        if (openPicker != null && mc.currentScreen == openPicker) {
-            openPicker.close();
-        }
-    }
+   @Override
+   public void onDisable() {
+      this.pausedNanos = 0L;
+      this.islandExpandedUntil = 0L;
+      this.displayedSeconds = 0;
+      this.remainingText = null;
+      this.islandTime = null;
+      CountdownPickerScreen openPicker = this.picker;
+      this.picker = null;
+      if (openPicker != null && mc.field_71462_r == openPicker) {
+         openPicker.close();
+      }
+   }
 
-    @SubscribeEvent
-    public void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || remainingText == null || isPaused()) {
-            return;
-        }
-        long remaining = deadline - System.nanoTime();
-        if (remaining > 0) {
+   @SubscribeEvent
+   public void tick(ClientTickEvent event) {
+      if (event.phase == Phase.END && this.remainingText != null && !this.isPaused()) {
+         long remaining = this.deadline - System.nanoTime();
+         if (remaining > 0L) {
             int seconds = ceilSeconds(remaining);
-            if (seconds != displayedSeconds) {
-                updateRemaining(seconds);
+            if (seconds != this.displayedSeconds) {
+               this.updateRemaining(seconds);
             }
-            return;
-        }
-        GuiScreen parent = mc.currentScreen;
-        if (picker != null && parent == picker) {
-            parent = picker.parentScreen();
-            picker = null;
-        }
-        disable();
-        mc.displayGuiScreen(new CountdownAlertScreen(parent));
-    }
+         } else {
+            GuiScreen parent = mc.field_71462_r;
+            if (this.picker != null && parent == this.picker) {
+               parent = this.picker.parentScreen();
+               this.picker = null;
+            }
 
-    @Override
-    public String getInfo() {
-        return remainingText;
-    }
+            this.disable();
+            mc.func_147108_a(new CountdownAlertScreen(parent));
+         }
+      }
+   }
 
-    private void updateRemaining(int seconds) {
-        displayedSeconds = seconds;
-        remainingText = String.format(Locale.ROOT, "%02d:%02d:%02d",
-                seconds / 3600, seconds / 60 % 60, seconds % 60);
-        islandTime = seconds < 3600 ? remainingText.substring(3) : remainingText;
-    }
+   @Override
+   public String getInfo() {
+      return this.remainingText;
+   }
 
-    private static int ceilSeconds(long nanos) {
-        return (int) ((nanos + NANOS_PER_SECOND - 1) / NANOS_PER_SECOND);
-    }
+   private void updateRemaining(int seconds) {
+      this.displayedSeconds = seconds;
+      this.remainingText = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
+      this.islandTime = seconds < 3600 ? this.remainingText.substring(3) : this.remainingText;
+   }
+
+   private static int ceilSeconds(long nanos) {
+      return (int)((nanos + NANOS_PER_SECOND - 1L) / NANOS_PER_SECOND);
+   }
 }

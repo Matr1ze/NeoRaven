@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.world.World;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import xyz.daikirai.render.furiah.render.RenderState;
 import xyz.daikirai.render.furiah.render.Vfx;
-import net.minecraft.world.World;
 
 public final class EffectEngine<T extends EffectInstance> {
-   private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("NeoRaven/JumpCircles");
+   private static final Logger LOG = LogManager.getLogger("NeoRaven/JumpCircles");
    private final String name;
    private final List<T> live = new ArrayList<>();
    private final Set<String> reported = new HashSet<>();
@@ -55,17 +57,17 @@ public final class EffectEngine<T extends EffectInstance> {
    public boolean add(T fx) {
       if (!this.hasRoom(fx.entityId)) {
          return false;
-      } else {
-         try {
-            fx.start();
-         } catch (RuntimeException | LinkageError var3) {
-            this.report(fx, "start", var3);
-            return false;
-         }
-
-         this.live.add(fx);
-         return true;
       }
+
+      try {
+         fx.start();
+      } catch (RuntimeException | LinkageError var3) {
+         this.report(fx, "start", var3);
+         return false;
+      }
+
+      this.live.add(fx);
+      return true;
    }
 
    public void update(float dt, float partialTicks, World world) {
@@ -104,8 +106,7 @@ public final class EffectEngine<T extends EffectInstance> {
 
    private void report(T fx, String what, Throwable e) {
       if (this.reported.add(fx.getClass().getName() + ':' + what + ':' + e.getClass().getName())) {
-         LOG
-            .error("{} effect {} failed during {} (further identical errors are not logged)", new Object[]{this.name, fx.getClass().getSimpleName(), what, e});
+         LOG.error("{} effect {} failed during {} (further identical errors are not logged)", new Object[]{this.name, fx.getClass().getSimpleName(), what, e});
       }
    }
 

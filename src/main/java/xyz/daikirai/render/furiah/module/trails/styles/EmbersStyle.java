@@ -4,11 +4,11 @@ import java.util.List;
 import xyz.daikirai.render.furiah.fx.FxParticles;
 import xyz.daikirai.render.furiah.fx.Rng;
 import xyz.daikirai.render.furiah.fx.trail.TrailAnchor;
+import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.module.trails.PlayerTrail;
 import xyz.daikirai.render.furiah.module.trails.TrailFrame;
 import xyz.daikirai.render.furiah.module.trails.TrailStyle;
 import xyz.daikirai.render.furiah.module.trails.TrailStyleBase;
-import xyz.daikirai.render.furiah.module.trails.FuriahTrails;
 import xyz.daikirai.render.furiah.render.ColorUtil;
 import xyz.daikirai.render.furiah.render.Easing;
 import xyz.daikirai.render.furiah.render.RenderState;
@@ -28,9 +28,7 @@ public final class EmbersStyle extends TrailStyleBase {
    private int bursts;
 
    public EmbersStyle(FuriahTrails module) {
-      super(
-         module, TrailStyle.EMBERS, spec().size(0.02, 0.3, 0.12, 0.01).length(1.0).anchor(TrailAnchor.FEET, false).animated().windy()
-      );
+      super(module, TrailStyle.EMBERS, spec().size(0.02, 0.3, 0.12, 0.01).length(1.0).anchor(TrailAnchor.FEET, false).animated().windy());
       this.variant = this.setting(
          new ModeSetting<>("embers.variant", "Variant", "Sparks, embers or flames.", EmbersStyle.Variant.class, EmbersStyle.Variant.SPARKS)
       );
@@ -152,7 +150,7 @@ public final class EmbersStyle extends TrailStyleBase {
 
             if (p.growing) {
                st.vars[0] = 0.0;
-               st.vars[1] = Math.max((double)p.speed, st.vars[1] - 2.0 * f.dt);
+               st.vars[1] = Math.max(p.speed, st.vars[1] - 2.0 * f.dt);
             } else if (st.vars[0] == 0.0) {
                st.vars[0] = 1.0;
                if (st.vars[3] != 0.0 && st.vars[1] > 4.8) {
@@ -289,7 +287,7 @@ public final class EmbersStyle extends TrailStyleBase {
       }
    }
 
-   public static enum Variant implements Displayable {
+   public enum Variant implements Displayable {
       SPARKS("Sparks", "Fast sparks scraped off behind your feet, bouncing once"),
       EMBERS("Embers", "Glowing specks floating up, flickering and cooling"),
       FLAMES("Flames", "Soft flame wisps licking up from the path");
@@ -297,7 +295,7 @@ public final class EmbersStyle extends TrailStyleBase {
       private final String name;
       private final String description;
 
-      private Variant(String name, String description) {
+      Variant(String name, String description) {
          this.name = name;
          this.description = description;
       }
@@ -340,11 +338,11 @@ public final class EmbersStyle extends TrailStyleBase {
       int add() {
          if (this.n < 160) {
             return this.n++;
-         } else {
-            int i = this.oldest;
-            this.oldest = (this.oldest + 1) % 160;
-            return i;
          }
+
+         int i = this.oldest;
+         this.oldest = (this.oldest + 1) % 160;
+         return i;
       }
 
       @Override
