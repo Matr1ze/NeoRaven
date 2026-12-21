@@ -1,3 +1,8 @@
+# 人生有梦，各自精彩
+### 以后新版本将不再对外公开，直到高版本26.4 Fabric（[Nihilum](https://github.com/Matr1ze/Nihilum)）写好，大概27年1月左右
+
+
+
 # 特别鸣谢
 - [OpenB4](https://codeberg.org/abusez/OpenB4/)
 - [OpenOnyx](https://github.com/Corpselan/OpenOnxy)
